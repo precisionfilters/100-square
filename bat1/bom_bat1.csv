@@ -1,0 +1,39 @@
+Refs,Qty,Value,Package,Notes
+U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
+U3,1,MCP3421A0T-E/CH,SOT-23-6 (surface mount; hand-soldering pads),18-bit delta-sigma ADC across the shunt (I2C address 0x68). Tack one corner then solder the rest; 0.95 mm pitch
+R11 R12,2,1k 1%,1/4 W axial mounted upright,Shunt sense series resistors (filter + limit current if a sense wire touches 12 V)
+C11,1,100n 50 V X7R,Ceramic 2.5 mm pitch,Differential filter across the MCP3421 inputs (about 800 Hz with R11/R12)
+C14,1,100n,Ceramic 2.5 mm pitch,U3 decoupling
+R13 R14,2,10k,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL)
+R15,1,47k 1%,1/4 W axial mounted upright,Battery voltage divider top (0-18.8 V full scale; 47k keeps the divider's draw to 0.25 mA)
+R16,1,10k 1%,1/4 W axial mounted upright,Battery voltage divider bottom
+C15,1,100n,Ceramic 2.5 mm pitch,Battery voltage filter
+R17 R18,2,10k 1%,1/4 W axial mounted upright,NTC pull-ups to 3.3 V
+C16 C17,2,100n,Ceramic 2.5 mm pitch,NTC filters
+J2,1,JST XH B3B-XH-A (3-pin),2.5 mm vertical,SHUNT: 1 = shunt battery side; 2 = shunt load side; 3 = battery + sense. Cable side XHP-3 + SXH-001T-P0.6
+J3 J4,2,JST XH B2B-XH-A (2-pin),2.5 mm vertical,NTC1 / NTC2: 10k B3950 thermistor between pins 1 and 2. Cable side XHP-2
+U2,1,ULN2803A,DIP-18 + 18-pin socket,Alarm / disconnect outputs (OUT-SINK bank); COM (pin 10) to V+
+J1,1,20-pin (2x10) shrouded box header,2.54 mm vertical,OUT1-8 series OUT-SINK pinout (1+3 = V+; 5-19 odd = OUT1-8; evens GND)
+R1-R8,8,2k2,1/4 W axial mounted upright,Output LED resistors from V+
+D1-D8,8,3 mm LED,LED_D3.0mm,Output indicators; flat side / short lead = cathode (square pad)
+J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V from the battery (through F1), J50 = GND to the LOAD side of the shunt. 16-14 AWG insulated 1/4"" receptacles on the wires"
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
+U4,1,SP3485EN / SP3485CP (3.3 V RS485 transceiver),DIP-8 (8-pin socket optional),Standard 8-pin RS485 pinout
+C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
+R71,1,120,1/4 W axial mounted upright,Bus termination (switched by JP1)
+R72 R73,2,390,1/4 W axial mounted upright,Bus bias A to 3V3 / B to GND (switched by JP2)
+R74,1,10k,1/4 W axial mounted upright,DE pull-down: receive while the Pico boots
+R75,1,10k,1/4 W axial mounted upright,RO pull-up
+JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus
+JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
+J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
+U5,1,R-78E5.0-0.5 (Recom),SIP-3 in the TO-220 holes,0.5 A switching 5 V regulator: low self-draw (a 7805 would waste about 3x the battery current)
+D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
+D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
+C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input
+C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
+F1,1,2 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 1.05 A with the output bank fully loaded; about 10 mA on its own)
+Shunt,1,200 A / 75 mV shunt,Off-board,In the battery negative. Sense screws to J2 pins 1 (battery side) and 2 (load side)
+Sense fuses,3,0.5-1 A inline fuse,Off-board,One at the shunt end of each J2 wire (pins 1-3)
+NTC probes,up to 2,10k B3950 NTC with ring lug,Off-board,Battery case (NTC1) and ambient (NTC2)
+H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions

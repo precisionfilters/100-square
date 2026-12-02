@@ -1,0 +1,45 @@
+; Half-duplex RS485 UART (8N1) for an SP3485 on any three GPIOs.
+; Shared by the Pico boards of the rv_level_pcb series (io16, tc4).
+; Both programs run at 8 PIO clocks per bit: clkdiv = clk_sys / (8 * baud).
+
+; ---------------------------------------------------------------------------
+; Transmit.  OUT pin and side-set pin = TX (SP3485 DI); SET pin = DE (SP3485
+; DE and RE#).  The driver turns on one bit time before the first start bit
+; and turns off right after the stop bit of the last byte in the FIFO, so the
+; bus is released without the CPU having to time it.
+; Needs EXECCTRL STATUS_SEL = TX FIFO level < 1: STATUS reads all ones when
+; the TX FIFO is empty, all zeros when another byte is waiting.
+.program rs485_tx
+.side_set 1 opt
+.wrap_target
+    pull block          side 1        ; idle: line high, DE off - wait for a byte
+    set pins, 1             [7]       ; DE on; one bit time of idle-high first
+send:
+    set x, 7            side 0 [7]    ; start bit
+bitloop:
+    out pins, 1                       ; data bits, LSB first
+    jmp x-- bitloop         [6]
+    mov y, status       side 1 [6]    ; stop bit: 7 cycles here...
+    jmp !y next                       ; ...+1 here; another byte waiting -> send it
+    set pins, 0                       ; that was the last byte: DE off (receive)
+.wrap
+next:
+    pull block                        ; returns at once, the byte is there
+    jmp send
+
+; ---------------------------------------------------------------------------
+; Receive.  IN pin and JMP pin = RX (SP3485 RO).  Each good byte is pushed
+; into the top 8 bits of the RX FIFO word; a byte with a bad stop bit
+; (framing error or break) is dropped and the line waited out.
+.program rs485_rx
+start:
+    wait 0 pin 0                      ; start bit
+    set x, 7                [10]      ; to the middle of data bit 0
+bitloop:
+    in pins, 1
+    jmp x-- bitloop         [6]
+    jmp pin good_stop
+    wait 1 pin 0                      ; framing error: wait for idle, drop it
+    jmp start
+good_stop:
+    push

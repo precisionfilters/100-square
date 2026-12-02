@@ -1,0 +1,19 @@
+[package]
+name = "square_test"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eframe = "=0.38.0"
+serialport = "=4.10.1"
+
+[lib]
+name = "square_test"
+path = "src/lib.rs"
+
+[[bin]]
+name = "square_test"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3

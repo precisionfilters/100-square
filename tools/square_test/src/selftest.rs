@@ -1,0 +1,379 @@
+//! Scripted board checks. They never change the Modbus address or baud rate,
+//! never touch bat1 calibration or state of charge, and put back every value
+//! they change.
+
+use std::time::Duration;
+
+use crate::boards::{self, BoardType, SharedInfo, bat1, ui2};
+use crate::modbus::{Master, ModbusError, Table};
+
+/// One step of a self test.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Check {
+    pub name: String,
+    pub passed: bool,
+    pub detail: String,
+}
+
+impl Check {
+    fn pass(name: &str, detail: impl Into<String>) -> Self {
+        Check { name: name.to_string(), passed: true, detail: detail.into() }
+    }
+    fn fail(name: &str, detail: impl Into<String>) -> Self {
+        Check { name: name.to_string(), passed: false, detail: detail.into() }
+    }
+}
+
+type Step = Result<String, String>;
+
+fn me(e: ModbusError) -> String {
+    e.to_string()
+}
+
+struct Runner<'a> {
+    m: &'a mut Master,
+    slave: u8,
+    board: BoardType,
+    checks: Vec<Check>,
+    progress: &'a mut dyn FnMut(&Check),
+}
+
+impl Runner<'_> {
+    fn step(&mut self, name: &str, r: Step) -> bool {
+        let c = match r {
+            Ok(d) => Check::pass(name, d),
+            Err(d) => Check::fail(name, d),
+        };
+        (self.progress)(&c);
+        let ok = c.passed;
+        self.checks.push(c);
+        ok
+    }
+}
+
+/// Run the self test for `board` at `slave`. `progress` sees every check as it finishes.
+pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn FnMut(&Check)) -> Vec<Check> {
+    let mut r = Runner { m: master, slave, board, checks: Vec::new(), progress };
+
+    // -- identity ------------------------------------------------------------
+    let shared = r.m.read_input(slave, boards::INPUT_SHARED, boards::INPUT_SHARED_COUNT);
+    let good_before = shared.as_ref().ok().map(|v| v[1]);
+    let s = match shared {
+        Ok(v) => {
+            let info = SharedInfo::decode(&v).expect("4 registers");
+            if info.board_code == board.code() {
+                Ok(format!(
+                    "{} firmware {}, {} good / {} bad-CRC frames",
+                    board,
+                    info.version,
+                    info.good_frames,
+                    info.bad_crc_frames
+                ))
+            } else {
+                Err(format!("board type is {}, expected {}", boards::board_type_name(info.board_code), board))
+            }
+        }
+        Err(e) => Err(me(e)),
+    };
+    if !r.step("Identity (input 100-103)", s) {
+        return r.checks;
+    }
+
+    let s = match r.m.read_holding(slave, boards::HOLD_ADDRESS, 2) {
+        Ok(v) if v[0] != slave as u16 => Err(format!("holding 100 = {}, but the board answered at {}", v[0], slave)),
+        Ok(v) => match boards::reg_to_baud(v[1]) {
+            Some(b) => Ok(format!("address {}, {} baud", v[0], b)),
+            None => Err(format!("holding 101 = {} is not a valid baud / 100", v[1])),
+        },
+        Err(e) => Err(me(e)),
+    };
+    r.step("Address and baud (holding 100-101)", s);
+
+    // -- every range reads ---------------------------------------------------
+    let layout = board.layout();
+    for table in Table::ALL {
+        let n = layout.count(table);
+        if n == 0 {
+            continue;
+        }
+        let name = format!("Read {} 0-{}", table.name().to_lowercase(), n - 1);
+        let s = if table.is_bits() {
+            r.m.read_bits(slave, table, 0, n).map(|b| format!("{} items", b.len())).map_err(me)
+        } else {
+            r.m.read_regs(slave, table, 0, n).map(|v| format!("{} registers", v.len())).map_err(me)
+        };
+        r.step(&name, s);
+    }
+
+    // -- unknown address -----------------------------------------------------
+    let (t, a) = if layout.coils == 0 {
+        (Table::Coils, 0)
+    } else {
+        (Table::InputRegisters, layout.input)
+    };
+    let s = match r.m.execute(slave, &crate::modbus::Request::Read { table: t, start: a, count: 1 }) {
+        Err(ModbusError::Exception { code: 2, .. }) => Ok("exception 02 as expected".into()),
+        Err(e) => Err(format!("expected exception 02, got: {}", e)),
+        Ok(_) => Err("read succeeded, expected exception 02".into()),
+    };
+    r.step(&format!("Unknown address ({} {}) is refused", t.name().to_lowercase(), a), s);
+
+    // -- holding write / read back -------------------------------------------
+    let reg = match board {
+        BoardType::Io16 | BoardType::Tc4 => boards::io16::HOLD_DEBOUNCE,
+        BoardType::Ui2 => ui2::HOLD_DEBOUNCE,
+        BoardType::Level8 => boards::level8::HOLD_SLOSH,
+        BoardType::Bat1 => 13, // low SoC alarm (not calibration)
+    };
+    let s = holding_round_trip(r.m, slave, reg);
+    r.step(&format!("Write holding {} and read back (FC06, restore with FC16)", reg), s);
+
+    // -- invalid value refused (where REGISTERS.md gives a range) -------------
+    let bad = match board {
+        BoardType::Io16 => Some((boards::io16::HOLD_DEBOUNCE, boards::io16::DEBOUNCE_MAX + 1)),
+        BoardType::Ui2 => Some((ui2::HOLD_EDGES, 5)),
+        BoardType::Level8 => Some((boards::level8::HOLD_PROBES_FITTED, 9)),
+        _ => None,
+    };
+    if let Some((reg, value)) = bad {
+        let s = invalid_value(r.m, slave, reg, value);
+        r.step(&format!("Out-of-range value {} to holding {} is refused", value, reg), s);
+    }
+
+    // -- coils -------------------------------------------------------------------
+    if layout.coils > 0 {
+        coil_tests(&mut r, layout.coils);
+    }
+
+    // -- board specific ------------------------------------------------------
+    match board {
+        BoardType::Tc4 => {
+            let s = r.m.read_input(slave, 0, 13).map_err(me).and_then(|v| {
+                let i = boards::tc4::Inputs::decode(&v).expect("13 registers");
+                let mut parts = Vec::new();
+                for ch in 0..4 {
+                    let faulted = i.temps[ch].is_none();
+                    if faulted != (i.faults[ch] != 0) {
+                        return Err(format!(
+                            "TC{}: temperature {:?} but fault code {}",
+                            ch + 1,
+                            i.temps[ch],
+                            i.faults[ch]
+                        ));
+                    }
+                    parts.push(match i.temps[ch] {
+                        Some(t) => format!("TC{} {:.1} C", ch + 1, t),
+                        None => format!("TC{} {}", ch + 1, boards::tc4::fault_text(i.faults[ch])),
+                    });
+                }
+                Ok(parts.join(", "))
+            });
+            r.step("Temperatures agree with fault codes", s);
+        }
+        BoardType::Ui2 => {
+            for d in 0..ui2::DISPLAYS {
+                let s = text_round_trip(r.m, slave, d);
+                r.step(&format!("Display {} text write/read back (FC16)", d + 1), s);
+            }
+            let s = r.m.read_holding(slave, 7, 3).map_err(me).and_then(|v| {
+                if v.iter().all(|&x| x == 0) { Ok("read 0".into()) } else { Err(format!("read {:?}", v)) }
+            });
+            r.step("Reserved holding 7-9 read 0", s);
+        }
+        BoardType::Level8 => {
+            let s = r.m.read_input(slave, 0, 12).map_err(me).and_then(|v| {
+                let i = boards::level8::Inputs::decode(&v).expect("12 registers");
+                let contiguous = i.wet.iter().take_while(|&&w| w).count() as u16;
+                if i.level != contiguous {
+                    return Err(format!("level {} but {} probes wet from the bottom", i.level, contiguous));
+                }
+                if let Some(p) = i.swing.iter().position(|&s| s > boards::level8::ADC_MAX) {
+                    return Err(format!("probe {} swing {} > 4095", p + 1, i.swing[p]));
+                }
+                Ok(format!("level {}", i.level))
+            });
+            r.step("Level matches the wet bits, swings within 0-4095", s);
+        }
+        BoardType::Bat1 => {
+            let s = r.m.read_holding(slave, bat1::HOLD_COMMAND, 2).map_err(me).and_then(|v| {
+                if v[0] != 0 {
+                    Err(format!("command register reads {}", v[0]))
+                } else if v[1] > 1000 {
+                    Err(format!("state of charge {} > 1000", v[1]))
+                } else {
+                    Ok(format!("command 0, SoC {:.1} %", v[1] as f64 / 10.0))
+                }
+            });
+            r.step("Command register reads 0, SoC in range", s);
+            let s = r.m.read_input(slave, 0, 14).map_err(me).and_then(|v| {
+                let i = bat1::Inputs::decode(&v).expect("14 registers");
+                if i.soc > 1000 {
+                    return Err(format!("SoC {} > 1000", i.soc));
+                }
+                Ok(format!("{:.2} V, {:.2} A, {:.1} %", i.volts(), i.amps(), i.soc_percent()))
+            });
+            r.step("Measurements decode", s);
+        }
+        BoardType::Io16 => {}
+    }
+
+    // -- frame counter -------------------------------------------------------
+    let s = match (good_before, r.m.read_input(slave, 101, 1)) {
+        (Some(before), Ok(v)) => {
+            let grew = v[0].wrapping_sub(before);
+            if grew > 0 { Ok(format!("+{} good frames during the test", grew)) } else { Err("did not increase".into()) }
+        }
+        (_, Err(e)) => Err(me(e)),
+        (None, _) => Err("no first reading".into()),
+    };
+    r.step("Good-frame counter counts", s);
+
+    r.checks
+}
+
+fn holding_round_trip(m: &mut Master, slave: u8, reg: u16) -> Step {
+    let orig = m.read_holding(slave, reg, 1).map_err(me)?[0];
+    let test = if orig > 0 { orig - 1 } else { orig + 1 };
+    m.write_register(slave, reg, test).map_err(|e| format!("write {}: {}", test, e))?;
+    let back = m.read_holding(slave, reg, 1).map_err(me)?[0];
+    let restore = m.write_registers(slave, reg, &[orig]);
+    if back != test {
+        return Err(format!("wrote {}, read back {}", test, back));
+    }
+    restore.map_err(|e| format!("restoring {}: {}", orig, e))?;
+    let again = m.read_holding(slave, reg, 1).map_err(me)?[0];
+    if again != orig {
+        return Err(format!("restored {}, read back {}", orig, again));
+    }
+    Ok(format!("{} -> {} -> {}", orig, test, orig))
+}
+
+fn invalid_value(m: &mut Master, slave: u8, reg: u16, value: u16) -> Step {
+    let orig = m.read_holding(slave, reg, 1).map_err(me)?[0];
+    let r = m.write_register(slave, reg, value);
+    match r {
+        Err(ModbusError::Exception { code: 3, .. }) => Ok("exception 03 as expected".into()),
+        other => {
+            // put the original back if it was taken
+            let _ = m.write_register(slave, reg, orig);
+            match other {
+                Ok(()) => Err(format!("value accepted (restored {})", orig)),
+                Err(e) => Err(format!("expected exception 03, got: {}", e)),
+            }
+        }
+    }
+}
+
+fn coil_tests(r: &mut Runner<'_>, n: u16) {
+    let slave = r.slave;
+    let orig = match r.m.read_coils(slave, 0, n) {
+        Ok(v) => v,
+        Err(e) => {
+            r.step("Coils: read the present state", Err(me(e)));
+            return;
+        }
+    };
+    // bat1: only manual outputs drive the pin from the coil
+    let manual: Vec<bool> = if r.board == BoardType::Bat1 {
+        match r.m.read_holding(slave, bat1::HOLD_OUT_MODE, 8) {
+            Ok(v) => v.iter().map(|&m| m == 0).collect(),
+            Err(_) => vec![false; 8],
+        }
+    } else {
+        vec![false; n as usize]
+    };
+
+    let off = vec![false; n as usize];
+    let s = r.m.write_coils(slave, 0, &off).map_err(me).and_then(|_| {
+        let v = r.m.read_coils(slave, 0, n).map_err(me)?;
+        let h0 = r.m.read_holding(slave, 0, 1).map_err(me)?[0];
+        if v.iter().any(|&b| b) {
+            Err(format!("coils read {:?}", v))
+        } else if h0 != 0 {
+            Err(format!("holding 0 reads {:#06x}", h0))
+        } else {
+            Ok("all coils off, holding 0 = 0".into())
+        }
+    });
+    r.step("All outputs off (FC15)", s);
+
+    let mut failures = Vec::new();
+    let mut driven = Vec::new();
+    for i in 0..n {
+        let res: Result<(), String> = (|| {
+            r.m.write_coil(slave, i, true).map_err(me)?;
+            let v = r.m.read_coils(slave, 0, n).map_err(me)?;
+            let expect: Vec<bool> = (0..n).map(|k| k == i).collect();
+            if v != expect {
+                return Err(format!("on: coils read {}", bits_text(&v)));
+            }
+            let h0 = r.m.read_holding(slave, 0, 1).map_err(me)?[0];
+            if h0 != 1 << i {
+                return Err(format!("on: holding 0 = {:#06x}", h0));
+            }
+            if manual[i as usize] {
+                std::thread::sleep(Duration::from_millis(50));
+                let o = r.m.read_input(slave, 10, 1).map_err(me)?[0];
+                if o & (1 << i) == 0 {
+                    return Err(format!("manual output not driven (input 10 = {:#04x})", o));
+                }
+                driven.push(i + 1);
+            }
+            r.m.write_coil(slave, i, false).map_err(me)?;
+            let v = r.m.read_coils(slave, i, 1).map_err(me)?;
+            if v[0] {
+                return Err("off: still reads on".into());
+            }
+            Ok(())
+        })();
+        if let Err(e) = res {
+            failures.push(format!("OUT{}: {}", i + 1, e));
+        }
+    }
+    let s = if failures.is_empty() {
+        let mut d = format!("{} outputs switched on and off one at a time (FC05)", n);
+        if !driven.is_empty() {
+            d.push_str(&format!("; manual outputs {:?} driven (input 10)", driven));
+        }
+        Ok(d)
+    } else {
+        Err(failures.join("; "))
+    };
+    r.step("Toggle each output and read back", s);
+
+    // pattern through holding 0 (FC06), read as coils
+    let pattern: u16 = (0x5555u32 & ((1u32 << n) - 1)) as u16;
+    let s = r.m.write_register(slave, 0, pattern).map_err(me).and_then(|_| {
+        let v = r.m.read_coils(slave, 0, n).map_err(me)?;
+        let got = v.iter().enumerate().fold(0u16, |a, (i, &b)| a | ((b as u16) << i));
+        if got == pattern { Ok(format!("{:#06x}", pattern)) } else { Err(format!("wrote {:#06x}, coils read {:#06x}", pattern, got)) }
+    });
+    r.step("Outputs as bits (holding 0) match the coils", s);
+
+    let s = r.m.write_coils(slave, 0, &orig).map_err(me).and_then(|_| {
+        let v = r.m.read_coils(slave, 0, n).map_err(me)?;
+        if v == orig { Ok(format!("restored {}", bits_text(&orig))) } else { Err(format!("read {}", bits_text(&v))) }
+    });
+    r.step("Restore outputs (FC15)", s);
+}
+
+fn bits_text(v: &[bool]) -> String {
+    v.iter().map(|&b| if b { '1' } else { '0' }).collect()
+}
+
+fn text_round_trip(m: &mut Master, slave: u8, display: usize) -> Step {
+    let start = ui2::display_reg(display);
+    let orig = m.read_holding(slave, start, 40).map_err(me)?;
+    let pattern = ui2::test_pattern(display);
+    let lines: Vec<&str> = pattern.iter().map(|s| s.as_str()).collect();
+    let regs = ui2::pack_display(&lines);
+    m.write_registers(slave, start, &regs).map_err(me)?;
+    let back = m.read_holding(slave, start, 40).map_err(me)?;
+    let restored = m.write_registers(slave, start, &orig);
+    if back != regs {
+        let got = ui2::unpack_display(&back);
+        return Err(format!("read back {:?}", got));
+    }
+    restored.map_err(|e| format!("restoring text: {}", e))?;
+    Ok("4 lines written, read back and restored".into())
+}

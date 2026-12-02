@@ -1,0 +1,119 @@
+# BAT1 design
+
+A one-shunt battery monitor for a 12 V LiFePO4 battery. RS485, the 5 V supply
+and the output bank are the series' shared circuits
+([../DESIGN.md](../DESIGN.md)); this file covers the measurement and the
+state-of-charge logic. The firmware (`firmware/main.c`) does what
+is described here; its Modbus map is in
+[../lib/firmware/REGISTERS.md](../lib/firmware/REGISTERS.md).
+
+## Block diagram
+
+```
+shunt battery side ──[1k R11]──┬── MCP3421 Vin+ ┐
+                               = C11 100n        ├ 18-bit ΔΣ, PGA x8 ── I2C0 ── Pico GP20/GP21
+shunt load side    ──[1k R12]──┴── MCP3421 Vin- ┘
+battery + sense ──[47k R15]──┬──[10k R16]── GND        ┐
+                             └── C15 100n ── ADC0 GP26  │
+3V3 ──[10k R17]──┬── NTC1 (J3) ── GND, C16 ── ADC1 GP27 ├ Pico
+3V3 ──[10k R18]──┬── NTC2 (J4) ── GND, C17 ── ADC2 GP28 ┘
+GP15..GP8 ── ULN2803A ── J1 OUT1-8 (alarms, disconnect contactor via relay4)
+```
+
+## Current: the shunt and the MCP3421
+
+- **The shunt** is a precision resistor in the battery negative: 200 A /
+  75 mV = 0.375 milliohm. Every amp in or out drops 0.375 mV across it.
+  100 A gives 37.5 mV, and the shunt runs cool well inside its rating (a shunt
+  run near its full rating heats up and drifts).
+- **Why the negative side:** the voltage across the shunt then sits within a
+  few tens of mV of the board's ground, so a plain ADC can read it with no
+  high-voltage front end.
+- **The MCP3421** is an 18-bit delta-sigma ADC. With its gain set to x8, it
+  reads +/-256 mV differential in steps of 1.95 uV, which is **5.2 mA of
+  battery current per step**. At 18 bits it converts 3.75 times a second.
+  Each conversion averages over the whole 267 ms, so PWM ripple from a
+  trolling-motor controller or an inverter averages out instead of aliasing.
+- **Sign:** Vin+ is the shunt's battery side. During discharge, current flows
+  from the load side to the battery side, so the battery side is negative and
+  the reading is negative. Charging reads positive.
+- **The 1k + 1k + 100 nF filter** (about 800 Hz) keeps radio-frequency noise
+  out of the ADC. If a sense wire ever touches 12 V, it also limits the fault
+  current into the chip to under 9 mA. The 2k in series with the ADC's
+  input impedance causes a small fixed gain error (under 1 %); the
+  current-calibration setting removes it along with the shunt's own
+  tolerance.
+- **Offset:** the firmware zeros the current reading with no current flowing
+  (a USB command, done once with the battery disconnected or the loads off
+  and nothing charging).
+
+## Battery voltage
+
+The divider R15/R16 is 47k over 10k, a ratio of 5.7, so 0-18.8 V maps onto
+the Pico's 0-3.3 V ADC. It draws only 0.25 mA from the battery. C15 filters
+it. The Pico's ADC is only good to about 1 %, so the firmware averages many
+samples and applies a voltage calibration factor, set once against a
+multimeter. The voltage is needed only for the full and empty sync points,
+not for the amp-hour count.
+
+## Temperature
+
+Each NTC thermistor (10k at 25 C, B = 3950) pulls its ADC input down from a
+10k pull-up to 3.3 V. The ADC reference is the same 3.3 V, so the reading is
+ratiometric and supply changes cancel. The firmware converts with the beta
+equation:
+
+    R = 10k x V / (3.3 V - V)
+    1/T = 1/298.15 + ln(R / 10k) / 3950      (T in kelvin)
+
+An open (unplugged) NTC reads near 3.3 V and a shorted one near 0 V; both are
+reported as faults, not temperatures.
+
+## State of charge
+
+1. **Count:** every conversion (3.75 a second), add current x time to the
+   amp-hour counter. Charging current is multiplied by the charge efficiency
+   (99 %).
+2. **Full sync:** when the voltage is at least 14.2 V and the charge current
+   has tapered below 2 A (2 % of capacity) for 3 minutes, the battery is full:
+   set 100 % and zero the counter. LiFePO4 reaches this on every complete
+   charge, so drift doesn't accumulate.
+3. **Empty backstop:** if the voltage falls below 12.0 V with less than about
+   0.1 C of discharge current, the battery is nearly empty whatever the
+   counter says: pull the state of charge down to 5 %. This catches drift
+   if it hasn't seen a full charge for a long time.
+4. **Why not voltage:** a LiFePO4 cell holds about 3.25-3.35 V from about 20 %
+   to 90 %, so voltage can't tell 30 % from 80 %. Counting is the only way.
+5. **Saving:** the state of charge and counter go to flash every 10 minutes
+   (and on a USB request), so a power cut costs at most 10 minutes of
+   counting. Flash endures about 100 000 writes per sector, so a rotating
+   save over a few sectors lasts decades.
+6. **Time to go:** remaining Ah / average current over the last few minutes
+   gives time to empty while discharging and time to full while charging.
+
+## Own consumption
+
+| Load | Current from the battery |
+|---|---|
+| Pico at 125 MHz, through the switcher (about 85 % efficient) | about 9 mA |
+| Divider and NTCs | 0.25 mA + 0.3 mA |
+| SP3485 idle | about 0.3 mA |
+| **Total** | **about 10 mA, roughly 7 Ah a month** |
+
+The board is powered from the load side of the shunt, so this draw is counted
+like any other load. Slowing the Pico's clock when idle (a firmware option)
+can roughly halve it.
+
+## Alarm outputs
+
+The standard OUT-SINK bank: 8 outputs, up to about 300 mA each. Each output
+can be assigned to an alarm:
+- low state of charge
+- low or high voltage
+- too cold to charge
+- sensor fault
+
+A low-battery disconnect is an output driving a relay4 channel, whose 30 A
+contacts switch a contactor or the loads directly. The outputs only act
+when the battery monitor itself is powered, so the battery's own BMS remains
+the last line of protection.

@@ -1,0 +1,745 @@
+//! One tab per board: live values and friendly controls.
+
+use eframe::egui::{self, ComboBox, ProgressBar, RichText, TextEdit, TextStyle, Ui};
+
+use square_test::boards::{self, BoardType, bat1, level8, tc4, ui2};
+use square_test::modbus::{Request, Table};
+
+use super::widgets::*;
+use super::{Action, BoardEntry, Confirm, Pending, SelfTestView};
+
+/// Things a tab needs to know about the rest of the app.
+pub struct TabCtx {
+    pub connected: bool,
+    /// Addresses of the other known boards.
+    pub other_addresses: Vec<u8>,
+}
+
+pub fn show_board(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>) {
+    common(ui, b, cx, acts);
+    ui.separator();
+    match b.kind {
+        Some(BoardType::Io16) => io16(ui, b, acts),
+        Some(BoardType::Tc4) => tc4_tab(ui, b, acts),
+        Some(BoardType::Ui2) => ui2_tab(ui, b, cx, acts),
+        Some(BoardType::Level8) => level8_tab(ui, b, acts),
+        Some(BoardType::Bat1) => bat1_tab(ui, b, acts),
+        None => {
+            ui.label(format!(
+                "Board type code {} is not known to this program (REGISTERS.md lists 1-5). \
+                 Use the raw register tool.",
+                b.code
+            ));
+        }
+    }
+}
+
+// ---- common section ---------------------------------------------------------
+
+fn common(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>) {
+    let a = b.address;
+    ui.horizontal_wrapped(|ui| {
+        ui.heading(format!("{} at address {}", b.type_name(), a));
+        if let Some(info) = b.info() {
+            ui.label(format!("firmware {}", info.version));
+            ui.label(format!("good frames {}", info.good_frames));
+            ui.label(format!("bad-CRC frames {}", info.bad_crc_frames))
+                .on_hover_text("frames with a bad CRC seen by this board, for any address");
+        }
+        if let (Some(ad), Some(bd)) = (b.cache.h(boards::HOLD_ADDRESS), b.cache.h(boards::HOLD_BAUD)) {
+            let baud = boards::reg_to_baud(bd).map_or(format!("? ({})", bd), |x| x.to_string());
+            ui.label(format!("holding 100 = {}, 101 = {} baud", ad, baud));
+        }
+    });
+    ui.horizontal(|ui| {
+        match &b.last_error {
+            Some(e) => {
+                ui.colored_label(RED, format!("last error: {}", e));
+            }
+            None if b.last_ok.is_some() => {
+                ui.colored_label(GREEN, "answering");
+            }
+            None => {
+                ui.weak("no reply yet");
+            }
+        }
+        if let Some(t) = b.last_ok {
+            ui.weak(format!("(last good reply {:.1} s ago)", t.elapsed().as_secs_f32()));
+        }
+        if ui
+            .add_enabled(cx.connected, egui::Button::new("Read all now"))
+            .on_hover_text("read every range of this board once (also works with polling off)")
+            .clicked()
+        {
+            for (slave, req) in b.poll_list() {
+                acts.push(Action::Request { slave, req, kind: Pending::Read });
+            }
+        }
+    });
+
+    ui.horizontal(|ui| {
+        let running = b.ui.selftest.as_ref().is_some_and(|s| s.running);
+        if let Some(kind) = b.kind
+            && ui
+                .add_enabled(cx.connected && !running, egui::Button::new("Run self test"))
+                .on_hover_text(
+                    "Reads every range, writes a setting and reads it back (then restores it), \
+                     toggles each output, and for ui2 writes and reads back text. \
+                     Never changes the address, baud rate or bat1 calibration.",
+                )
+                .clicked()
+        {
+            b.ui.selftest = Some(SelfTestView { running: true, checks: Vec::new() });
+            acts.push(Action::SelfTest { slave: a, board: kind });
+        }
+        if running {
+            ui.spinner();
+            ui.label("self test running...");
+        }
+        if b.ui.selftest.as_ref().is_some_and(|s| !s.running) && ui.small_button("clear results").clicked() {
+            b.ui.selftest = None;
+        }
+    });
+    if let Some(st) = &b.ui.selftest
+        && !st.checks.is_empty()
+    {
+        let passed = st.checks.iter().filter(|c| c.passed).count();
+        let all = st.checks.len();
+        ui.label(
+            RichText::new(format!("Self test: {} of {} checks passed", passed, all))
+                .strong()
+                .color(ok_color(passed == all)),
+        );
+        egui::Grid::new(("selftest", a)).striped(true).show(ui, |ui| {
+            for c in &st.checks {
+                ui.label(RichText::new(if c.passed { "PASS" } else { "FAIL" }).strong().color(ok_color(c.passed)));
+                ui.label(&c.name);
+                ui.label(&c.detail);
+                ui.end_row();
+            }
+        });
+    }
+
+    ui.collapsing("Change address / baud rate", |ui| {
+        ui.label(
+            RichText::new(
+                "The board stores the new value in flash and answers at the new address or \
+                 baud rate from the next frame on. This program follows it once the board has \
+                 acknowledged the write. Other boards on the bus keep their own settings.",
+            )
+            .color(AMBER),
+        );
+        ui.horizontal(|ui| {
+            ui.label("New address");
+            ui.add(egui::DragValue::new(&mut b.ui.new_address).range(1..=247));
+            let new = b.ui.new_address;
+            let clash = cx.other_addresses.contains(&new);
+            let ok = cx.connected && new != a && !clash;
+            if ui.add_enabled(ok, egui::Button::new("Change address...")).clicked() {
+                acts.push(Action::Confirm(Confirm {
+                    title: "Change Modbus address".into(),
+                    text: format!(
+                        "Move the {} at address {} to address {}?\nThe board answers at {} from now on.",
+                        b.type_name(),
+                        a,
+                        new,
+                        new
+                    ),
+                    ok_label: format!("Move to {}", new),
+                    actions: vec![Action::Request {
+                        slave: a,
+                        req: Request::WriteRegister { addr: boards::HOLD_ADDRESS, value: new as u16 },
+                        kind: Pending::AddressChange { old: a, new },
+                    }],
+                }));
+            }
+            if clash {
+                ui.colored_label(RED, format!("address {} is already used by another board", new));
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("New baud rate");
+            ComboBox::from_id_salt(("newbaud", a)).selected_text(b.ui.new_baud.to_string()).show_ui(ui, |ui| {
+                for bd in boards::BAUDS {
+                    ui.selectable_value(&mut b.ui.new_baud, bd, bd.to_string());
+                }
+            });
+            let nb = b.ui.new_baud;
+            if ui.add_enabled(cx.connected, egui::Button::new("Change baud...")).clicked() {
+                acts.push(Action::Confirm(Confirm {
+                    title: "Change baud rate".into(),
+                    text: format!(
+                        "Switch the {} at address {} to {} baud?\nThis program switches the port to {} baud \
+                         after the board acknowledges. Boards still at the old rate will stop answering \
+                         until you switch back.",
+                        b.type_name(),
+                        a,
+                        nb,
+                        nb
+                    ),
+                    ok_label: format!("Switch to {}", nb),
+                    actions: vec![Action::Request {
+                        slave: a,
+                        req: Request::WriteRegister {
+                            addr: boards::HOLD_BAUD,
+                            value: boards::baud_to_reg(nb).unwrap_or(192),
+                        },
+                        kind: Pending::BaudChange { baud: nb },
+                    }],
+                }));
+            }
+        });
+        if ui.button("Forget this board").on_hover_text("remove it from the list (no bus traffic)").clicked() {
+            acts.push(Action::Forget(a));
+        }
+    });
+}
+
+// ---- shared blocks ------------------------------------------------------------
+
+fn outputs_block(ui: &mut Ui, b: &BoardEntry, n: u16, prefix: &str, acts: &mut Vec<Action>) {
+    let a = b.address;
+    ui.horizontal_wrapped(|ui| {
+        for i in 0..n {
+            let st = b.cache.coil(i);
+            let name = format!("{}{}", prefix, i + 1);
+            if output_button(ui, &name, st).clicked() {
+                acts.push(Action::write_coil(a, i, !st.unwrap_or(false), name));
+            }
+        }
+    });
+    ui.horizontal(|ui| {
+        if ui.button("All on").clicked() {
+            acts.push(Action::write_coils(a, 0, vec![true; n as usize], format!("all {} on", prefix)));
+        }
+        if ui.button("All off").clicked() {
+            acts.push(Action::write_coils(a, 0, vec![false; n as usize], format!("all {} off", prefix)));
+        }
+        if let Some(h0) = b.cache.h(0) {
+            ui.weak(format!("holding 0 = {:#06x}", h0));
+        }
+    });
+}
+
+fn inputs_block(ui: &mut Ui, b: &BoardEntry, n: u16, prefix: &str) {
+    ui.horizontal_wrapped(|ui| {
+        for i in 0..n {
+            let st = b.cache.di(i).or_else(|| b.cache.i(0).map(|v| boards::bit(v, i as usize)));
+            led_label(ui, st, GREEN, format!("{}{}", prefix, i + 1));
+            ui.add_space(6.0);
+        }
+    });
+}
+
+/// Watchdog (holding 1) and debounce (holding 2) of io16 / tc4.
+fn watchdog_debounce(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>, debounce_max: f64) {
+    let a = b.address;
+    egui::Grid::new(("wd_db", a)).num_columns(3).show(ui, |ui| {
+        ui.label("Comms watchdog").on_hover_text(
+            "All outputs switch off if no command arrives for this long. 0 = off. Holding 1, 0.1 s steps.",
+        );
+        let cur = b.cache.h(1).map(|v| v as f64 / 10.0);
+        ui.label(match b.cache.h(1) {
+            Some(0) => "off".to_string(),
+            Some(v) => format!("{:.1} s", v as f64 / 10.0),
+            None => "--".into(),
+        });
+        if let Some(v) = num_edit(ui, &mut b.ui.edits, 1, cur, 0.0..=6553.5, 1, " s") {
+            acts.push(Action::write_reg(a, 1, boards::io16::watchdog_reg(v), "comms watchdog"));
+        }
+        ui.end_row();
+        ui.label("Input debounce").on_hover_text("Holding 2, ms");
+        let cur = b.cache.h(2).map(|v| v as f64);
+        ui.label(opt_num(cur, 0) + " ms");
+        if let Some(v) = num_edit(ui, &mut b.ui.edits, 2, cur, 0.0..=debounce_max, 0, " ms") {
+            acts.push(Action::write_reg(a, 2, v.round() as u16, "input debounce"));
+        }
+        ui.end_row();
+    });
+}
+
+// ---- io16 -------------------------------------------------------------------
+
+fn io16(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    ui.strong("Outputs (coils 0-15)");
+    outputs_block(ui, b, 16, "OUT", acts);
+    ui.add_space(6.0);
+    ui.strong("Inputs (discrete inputs 0-6)");
+    inputs_block(ui, b, 7, "IN");
+    ui.add_space(6.0);
+    ui.strong("Settings");
+    watchdog_debounce(ui, b, acts, boards::io16::DEBOUNCE_MAX as f64);
+}
+
+// ---- tc4 --------------------------------------------------------------------
+
+fn tc4_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    ui.strong("Outputs (coils 0-7)");
+    outputs_block(ui, b, 8, "OUT", acts);
+    ui.add_space(6.0);
+    ui.strong("Inputs (discrete inputs 0-7)");
+    inputs_block(ui, b, 8, "IN");
+    ui.add_space(6.0);
+    ui.strong("Thermocouples");
+    let inputs = b.cache.regs(Table::InputRegisters, 0, 13).and_then(|r| tc4::Inputs::decode(&r));
+    egui::Grid::new(("tc4_temps", b.address)).striped(true).num_columns(4).show(ui, |ui| {
+        ui.label("Channel");
+        ui.label("Temperature");
+        ui.label("Fault");
+        ui.label("Cold junction");
+        ui.end_row();
+        for ch in 0..tc4::CHANNELS {
+            ui.label(format!("TC{}", ch + 1));
+            match &inputs {
+                Some(i) => {
+                    match i.temps[ch] {
+                        Some(t) => ui.label(RichText::new(format!("{:.1} \u{b0}C", t)).size(18.0).strong()),
+                        None => ui.label(RichText::new("fault").size(18.0).color(RED)),
+                    };
+                    if i.faults[ch] == 0 {
+                        ui.colored_label(GREEN, "OK");
+                    } else {
+                        ui.colored_label(RED, format!("{} ({})", tc4::fault_text(i.faults[ch]), i.faults[ch]));
+                    }
+                    ui.label(match i.cold_junction[ch] {
+                        Some(c) => format!("{:.2} \u{b0}C", c),
+                        None => "not available".into(),
+                    });
+                }
+                None => {
+                    ui.label("--");
+                    ui.label("--");
+                    ui.label("--");
+                }
+            }
+            ui.end_row();
+        }
+    });
+    ui.add_space(6.0);
+    ui.strong("Settings");
+    watchdog_debounce(ui, b, acts, 10000.0);
+}
+
+// ---- ui2 --------------------------------------------------------------------
+
+fn ui2_tab(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>) {
+    let a = b.address;
+    if cx.connected && !b.ui.text_requested {
+        b.ui.text_requested = true;
+        for d in 0..ui2::DISPLAYS {
+            acts.push(Action::read(a, Table::HoldingRegisters, ui2::display_reg(d), 40, Pending::UiText { display: d }));
+        }
+    }
+
+    ui.strong("LEDs (coils 0-7)");
+    outputs_block(ui, b, 8, "LED", acts);
+    ui.add_space(6.0);
+
+    let inputs = b.cache.regs(Table::InputRegisters, 0, 14).and_then(|r| ui2::Inputs::decode(&r));
+    ui.columns(2, |cols| {
+        let ui = &mut cols[0];
+        ui.strong("Buttons");
+        egui::Grid::new(("ui2_buttons", a)).num_columns(3).show(ui, |ui| {
+            for i in 0..ui2::BUTTONS {
+                let st = b.cache.di(i as u16).or(inputs.as_ref().map(|x| x.buttons[i]));
+                led(ui, st, GREEN);
+                ui.label(format!("Button {}", i + 1));
+                ui.label(inputs.as_ref().map_or("--".into(), |x| format!("{} presses", x.button_presses[i])));
+                ui.end_row();
+            }
+        });
+        let ui = &mut cols[1];
+        ui.strong("Encoders");
+        egui::Grid::new(("ui2_enc", a)).num_columns(4).show(ui, |ui| {
+            for e in 0..ui2::ENCODERS {
+                let st = b.cache.di(ui2::DISC_ENC_SWITCH + e as u16).or(inputs.as_ref().map(|x| x.encoder_switch[e]));
+                led(ui, st, GREEN);
+                ui.label(format!("Encoder {}", e + 1));
+                ui.label(
+                    RichText::new(inputs.as_ref().map_or("--".into(), |x| format!("position {}", x.encoder_pos[e])))
+                        .strong(),
+                );
+                ui.label(
+                    inputs.as_ref().map_or("--".into(), |x| format!("switch {} presses", x.encoder_switch_presses[e])),
+                );
+                ui.end_row();
+            }
+        });
+        ui.add_space(6.0);
+        ui.strong("Status (input 13)");
+        led_label(ui, inputs.as_ref().map(|x| x.mcp_ok()), GREEN, "MCP23017 answering");
+        led_label(ui, inputs.as_ref().map(|x| x.backlights_idle()), AMBER, "backlights idle (timed out)");
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Backlights and input settings");
+    egui::Grid::new(("ui2_settings", a)).num_columns(3).show(ui, |ui| {
+        for i in 0..2 {
+            let reg = ui2::HOLD_BACKLIGHT1 + i as u16;
+            ui.label(format!("Backlight {}", i + 1));
+            let cur = b.cache.h(reg).map(|v| v as f64);
+            let mut v = b.ui.backlight[i].or(cur).unwrap_or(0.0);
+            let r = ui.add(egui::Slider::new(&mut v, 0.0..=100.0).suffix(" %").fixed_decimals(0));
+            if r.changed() {
+                b.ui.backlight[i] = Some(v);
+            }
+            if r.drag_stopped() || (r.changed() && !r.dragged()) {
+                acts.push(Action::write_reg(a, reg, v.round() as u16, format!("backlight {}", i + 1)));
+                b.ui.backlight[i] = None;
+            }
+            ui.weak("written when you let go");
+            ui.end_row();
+        }
+        let rows: [(u16, &str, &str, f64, f64, &str); 4] = [
+            (ui2::HOLD_IDLE_TIMEOUT, "Idle timeout", "0 = never", 0.0, 65535.0, " s"),
+            (ui2::HOLD_IDLE_LEVEL, "Idle level", "backlight level when idle", 0.0, 100.0, " %"),
+            (ui2::HOLD_EDGES, "Encoder edges per detent", "1-4", 1.0, 4.0, ""),
+            (ui2::HOLD_DEBOUNCE, "Button debounce", "", 0.0, 65535.0, " ms"),
+        ];
+        for (reg, name, hint, lo, hi, unit) in rows {
+            let l = ui.label(name);
+            if !hint.is_empty() {
+                l.on_hover_text(hint);
+            }
+            let cur = b.cache.h(reg).map(|v| v as f64);
+            if let Some(v) = num_edit(ui, &mut b.ui.edits, reg, cur, lo..=hi, 0, unit) {
+                acts.push(Action::write_reg(a, reg, v.round() as u16, name.to_lowercase()));
+            }
+            ui.weak(format!("holding {}", reg));
+            ui.end_row();
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        ui.strong("Display text (4 lines x 20 characters, holding 10-89)");
+        if ui.button("Test pattern on both").clicked() {
+            for d in 0..ui2::DISPLAYS {
+                b.ui.text[d] = ui2::test_pattern(d).join("\n");
+                acts.push(send_text(a, d, &b.ui.text[d]));
+            }
+        }
+    });
+    ui.columns(2, |cols| {
+        for (d, ui) in cols.iter_mut().enumerate() {
+            ui.label(format!("Display {}", d + 1));
+            let font_id = TextStyle::Monospace.resolve(ui.style());
+            let char_w = ui.ctx().fonts_mut(|f| f.glyph_width(&font_id, 'M'));
+            ui.add(
+                TextEdit::multiline(&mut b.ui.text[d])
+                    .font(TextStyle::Monospace)
+                    .desired_rows(4)
+                    .desired_width(char_w * 21.0 + 12.0)
+                    .id_salt(("ui2text", a, d)),
+            );
+            let lines: Vec<&str> = b.ui.text[d].lines().collect();
+            if lines.len() > 4 {
+                ui.colored_label(AMBER, "only the first 4 lines are sent");
+            }
+            for (i, l) in lines.iter().take(4).enumerate() {
+                let n = l.chars().count();
+                if n > 20 {
+                    ui.colored_label(AMBER, format!("line {} has {} characters; cut at 20", i + 1, n));
+                }
+                if l.chars().any(|c| !(' '..='~').contains(&c)) {
+                    ui.colored_label(AMBER, format!("line {}: non-ASCII characters are sent as '?'", i + 1));
+                }
+            }
+            ui.horizontal(|ui| {
+                if ui.button("Send").on_hover_text("function 16, 40 registers").clicked() {
+                    acts.push(send_text(a, d, &b.ui.text[d]));
+                }
+                if ui.button("Read").on_hover_text("load the text the board holds").clicked() {
+                    acts.push(Action::read(a, Table::HoldingRegisters, ui2::display_reg(d), 40, Pending::UiText { display: d }));
+                }
+                if ui.button("Test pattern").clicked() {
+                    b.ui.text[d] = ui2::test_pattern(d).join("\n");
+                    acts.push(send_text(a, d, &b.ui.text[d]));
+                }
+                if ui.button("Clear").clicked() {
+                    b.ui.text[d].clear();
+                    acts.push(send_text(a, d, ""));
+                }
+            });
+        }
+    });
+}
+
+fn send_text(slave: u8, display: usize, text: &str) -> Action {
+    let lines = ui2::editor_lines(text);
+    let refs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
+    Action::write_regs(slave, ui2::display_reg(display), ui2::pack_display(&refs), format!("display {} text", display + 1))
+}
+
+// ---- level8 -----------------------------------------------------------------
+
+fn level8_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    let a = b.address;
+    let inputs = b.cache.regs(Table::InputRegisters, 0, 12).and_then(|r| level8::Inputs::decode(&r));
+    let settings = b.cache.regs(Table::HoldingRegisters, 0, 12).and_then(|r| level8::Settings::decode(&r));
+    let fitted = settings.map_or(8, |s| s.probes_fitted as usize);
+
+    ui.horizontal(|ui| {
+        let level = inputs.as_ref().map(|i| i.level);
+        big_value(ui, "Level (probes wet from the bottom)", level.map_or("--".into(), |l| format!("{} / 8", l)), Some(BLUE));
+        ui.add_space(12.0);
+        ui.vertical(|ui| {
+            ui.add_space(14.0);
+            ui.add(ProgressBar::new(level.map_or(0.0, |l| l as f32 / 8.0)).desired_width(240.0).fill(BLUE));
+        });
+    });
+    ui.add_space(4.0);
+    ui.weak("Probe 1 is the lowest. Bar: raw swing; red line = wet threshold, amber line = dry again (hysteresis).");
+    egui::Grid::new(("level8_probes", a)).striped(true).num_columns(8).show(ui, |ui| {
+        ui.label("Probe");
+        ui.label("Wet");
+        ui.label("Changing");
+        ui.label("Fault");
+        ui.label("Raw swing");
+        ui.label("Counts");
+        ui.label("Threshold (holding 0-7)");
+        ui.label("");
+        ui.end_row();
+        for p in (0..level8::PROBES).rev() {
+            let used = p < fitted;
+            ui.label(if used { RichText::new(format!("{}", p + 1)).strong() } else { RichText::new(format!("{}", p + 1)).weak() });
+            let i = inputs.as_ref();
+            led(ui, i.map(|x| x.wet[p]), BLUE);
+            led(ui, i.map(|x| x.changing[p]), AMBER);
+            led(ui, i.map(|x| x.fault[p]), RED);
+            let thr = settings.map(|s| s.thresholds[p]);
+            let dry = settings.map(|s| s.dry_threshold(p));
+            swing_bar(ui, i.map(|x| x.swing[p]), thr, dry, i.is_some_and(|x| x.wet[p]), level8::ADC_MAX);
+            ui.label(i.map_or("--".into(), |x| format!("{:4} ({:.2} Vpp)", x.swing[p], level8::counts_to_vpp(x.swing[p]))));
+            if let Some(v) = num_edit(ui, &mut b.ui.edits, p as u16, thr.map(|t| t as f64), 0.0..=4095.0, 0, "") {
+                acts.push(Action::write_reg(a, p as u16, v.round() as u16, format!("threshold {}", p + 1)));
+            }
+            ui.label(if used { "" } else { "not fitted" });
+            ui.end_row();
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.label("Set all thresholds to");
+        ui.add(egui::DragValue::new(&mut b.ui.all_thresholds).range(0.0..=4095.0).speed(1.0).fixed_decimals(0));
+        if ui.button("Write all 8").on_hover_text("function 16, holding 0-7").clicked() {
+            let v = b.ui.all_thresholds.round() as u16;
+            acts.push(Action::write_regs(a, 0, vec![v; 8], "all thresholds"));
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Settings");
+    egui::Grid::new(("level8_settings", a)).num_columns(4).show(ui, |ui| {
+        let rows: [(u16, &str, f64, f64, usize, &str, f64); 4] = [
+            (level8::HOLD_HYSTERESIS, "Hysteresis (dry again below this % of the threshold)", 0.0, 100.0, 0, " %", 1.0),
+            (level8::HOLD_SLOSH, "Slosh delay", 0.0, 6553.5, 1, " s", 0.1),
+            (level8::HOLD_DRIVE_HZ, "Drive frequency", 100.0, 2000.0, 0, " Hz", 1.0),
+            (level8::HOLD_PROBES_FITTED, "Probes fitted", 1.0, 8.0, 0, "", 1.0),
+        ];
+        for (reg, name, lo, hi, dec, unit, scale) in rows {
+            ui.label(name);
+            let cur = b.cache.h(reg).map(|v| v as f64 * scale);
+            ui.label(opt_num(cur, dec) + unit);
+            if let Some(v) = num_edit(ui, &mut b.ui.edits, reg, cur, lo..=hi, dec, unit) {
+                acts.push(Action::write_reg(a, reg, (v / scale).round() as u16, name.to_lowercase()));
+            }
+            ui.weak(format!("holding {}", reg));
+            ui.end_row();
+        }
+    });
+}
+
+// ---- bat1 -------------------------------------------------------------------
+
+fn bat1_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    let a = b.address;
+    let inp = b.cache.regs(Table::InputRegisters, 0, 14).and_then(|r| bat1::Inputs::decode(&r));
+    let i = inp.as_ref();
+
+    ui.horizontal_wrapped(|ui| {
+        big_value(ui, "Voltage", i.map_or("--".into(), |x| format!("{:.3} V", x.volts())), None);
+        ui.add_space(10.0);
+        let col = i.map(|x| if x.current_ca > 0 { GREEN } else if x.current_ca < 0 { AMBER } else { GREY });
+        big_value(ui, "Current (+ = charging)", i.map_or("--".into(), |x| format!("{:+.2} A", x.amps())), col);
+        ui.add_space(10.0);
+        big_value(ui, "Power", i.map_or("--".into(), |x| format!("{:+} W", x.power_w)), None);
+        ui.add_space(10.0);
+        big_value(ui, "Remaining", i.map_or("--".into(), |x| format!("{:.2} Ah", x.remaining_ah())), None);
+        ui.add_space(10.0);
+        big_value(ui, "Time to empty", bat1::minutes_text(i.and_then(|x| x.time_to_empty_min)), None);
+        ui.add_space(10.0);
+        big_value(ui, "Time to full", bat1::minutes_text(i.and_then(|x| x.time_to_full_min)), None);
+    });
+    ui.horizontal(|ui| {
+        ui.label("State of charge");
+        let soc = i.map(|x| x.soc_percent());
+        let col = match soc {
+            Some(s) if s < 20.0 => RED,
+            Some(s) if s < 50.0 => AMBER,
+            _ => GREEN,
+        };
+        ui.add(
+            ProgressBar::new(soc.map_or(0.0, |s| (s / 100.0) as f32))
+                .desired_width(320.0)
+                .fill(col)
+                .text(soc.map_or("--".into(), |s| format!("{:.1} %", s))),
+        );
+    });
+    ui.horizontal_wrapped(|ui| {
+        for (n, t) in ["NTC1", "NTC2"].iter().enumerate() {
+            let s = match i {
+                None => "--".into(),
+                Some(x) => match x.ntc[n] {
+                    Some(c) => format!("{:.1} \u{b0}C", c),
+                    None => "open or shorted".into(),
+                },
+            };
+            ui.label(format!("{}: {}", t, s));
+            ui.separator();
+        }
+        ui.label(format!("Shunt: {}", i.map_or("--".into(), |x| format!("{:+.2} mV", x.shunt_mv()))))
+            .on_hover_text("after the offset; input 12, 0.01 mV");
+        ui.separator();
+        ui.label(format!(
+            "Hours since full: {}",
+            match i {
+                None => "--".into(),
+                Some(x) => x.hours_since_full.map_or("never".into(), |h| h.to_string()),
+            }
+        ));
+    });
+
+    ui.add_space(6.0);
+    ui.columns(2, |cols| {
+        let ui = &mut cols[0];
+        ui.strong("Alarms (discrete inputs 0-6)");
+        for (n, name) in bat1::ALARM_NAMES.iter().enumerate() {
+            let st = b.cache.di(n as u16).or(i.map(|x| x.alarm(n)));
+            led_label(ui, st, RED, format!("{}: {}", n, name));
+        }
+        let ui = &mut cols[1];
+        ui.strong("Status (input 11)");
+        for (n, name) in bat1::STATUS_NAMES.iter().enumerate() {
+            led_label(ui, i.map(|x| x.status_bit(n)), GREEN, *name);
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Outputs");
+    egui::Grid::new(("bat1_outputs", a)).striped(true).num_columns(4).show(ui, |ui| {
+        ui.label("Coil (manual)");
+        ui.label("Driven");
+        ui.label("Mode (holding 18-25)");
+        ui.label("");
+        ui.end_row();
+        for n in 0..bat1::OUTPUTS {
+            let name = format!("OUT{}", n + 1);
+            let st = b.cache.coil(n as u16);
+            if output_button(ui, &name, st).clicked() {
+                acts.push(Action::write_coil(a, n as u16, !st.unwrap_or(false), name.clone()));
+            }
+            led(ui, i.map(|x| x.output(n)), GREEN).on_hover_text("input 10: output as driven");
+            let reg = bat1::HOLD_OUT_MODE + n as u16;
+            let cur = b.cache.h(reg).map(bat1::OutputMode::decode);
+            let text = cur.map_or("--".into(), |m| format!("{} ({})", m.label(), m.encode()));
+            ComboBox::from_id_salt(("bat1_mode", a, n)).width(300.0).selected_text(text).show_ui(ui, |ui| {
+                for m in bat1::OutputMode::all() {
+                    if ui.selectable_label(cur == Some(m), format!("{} ({})", m.label(), m.encode())).clicked() {
+                        acts.push(Action::write_reg(a, reg, m.encode(), format!("{} mode", name)));
+                    }
+                }
+            });
+            if cur.is_some_and(|m| m != bat1::OutputMode::Manual) {
+                ui.weak("follows its alarm; the coil has no effect");
+            } else {
+                ui.label("");
+            }
+            ui.end_row();
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Settings (holding 1-17, saved in flash)");
+    egui::Grid::new(("bat1_settings", a)).striped(true).num_columns(5).show(ui, |ui| {
+        ui.label("Setting");
+        ui.label("Board value");
+        ui.label("New value");
+        ui.label("Default");
+        ui.label("");
+        ui.end_row();
+        for d in bat1::SETTINGS.iter() {
+            let label = ui.label(d.name);
+            label.on_hover_text(format!("holding {}", d.addr));
+            let cur = b.cache.h(d.addr).map(|r| d.to_value(r));
+            let dec = d.decimals();
+            ui.label(format!("{} {}", opt_num(cur, dec), d.unit));
+            let (lo, hi) = if d.signed {
+                (-32768.0 * d.scale, 32767.0 * d.scale)
+            } else {
+                (0.0, 65535.0 * d.scale)
+            };
+            let suffix = format!(" {}", d.unit);
+            if let Some(v) = num_edit(ui, &mut b.ui.edits, d.addr, cur, lo..=hi, dec, &suffix) {
+                match d.to_raw(v) {
+                    Some(raw) if d.calibration => acts.push(Action::Confirm(Confirm {
+                        title: "Change calibration".into(),
+                        text: format!(
+                            "{} is a calibration value.\nWrite {:.*} {} (raw {}) to holding {}?",
+                            d.name, dec, v, d.unit, raw as i16, d.addr
+                        ),
+                        ok_label: "Write".into(),
+                        actions: vec![Action::write_reg(a, d.addr, raw, d.name)],
+                    })),
+                    Some(raw) => acts.push(Action::write_reg(a, d.addr, raw, d.name)),
+                    None => acts.push(Action::Status(format!("{}: value out of range", d.name), true)),
+                }
+            }
+            ui.weak(format!("{:.*} {}", dec, d.default_value(), d.unit));
+            if d.calibration {
+                ui.colored_label(AMBER, "calibration");
+            } else {
+                ui.label("");
+            }
+            ui.end_row();
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Commands (holding 26) and state of charge (holding 27)");
+    ui.horizontal_wrapped(|ui| {
+        for c in [bat1::Command::ZeroCurrent, bat1::Command::SetFull, bat1::Command::SaveSoc, bat1::Command::LoadDefaults] {
+            let r = ui.button(c.label()).on_hover_text(c.warning());
+            if r.clicked() {
+                let act = Action::write_reg(a, bat1::HOLD_COMMAND, c.code(), c.label());
+                if c.is_destructive() {
+                    acts.push(Action::Confirm(Confirm {
+                        title: c.label().into(),
+                        text: c.warning().into(),
+                        ok_label: c.label().into(),
+                        actions: vec![act],
+                    }));
+                } else {
+                    acts.push(act);
+                }
+            }
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.label("Set state of charge to");
+        ui.add(egui::DragValue::new(&mut b.ui.soc_set).range(0.0..=100.0).speed(0.1).fixed_decimals(1).suffix(" %"));
+        if ui.button("Set SoC...").clicked() {
+            match bat1::soc_reg(b.ui.soc_set) {
+                Some(raw) => acts.push(Action::Confirm(Confirm {
+                    title: "Set state of charge".into(),
+                    text: format!("Overwrite the state of charge with {:.1} %?", b.ui.soc_set),
+                    ok_label: "Set".into(),
+                    actions: vec![Action::write_reg(a, bat1::HOLD_SOC, raw, "state of charge")],
+                })),
+                None => acts.push(Action::Status("state of charge must be 0-100 %".into(), true)),
+            }
+        }
+        if let Some(s) = b.cache.h(bat1::HOLD_SOC) {
+            ui.weak(format!("holding 27 = {:.1} %", s as f64 / 10.0));
+        }
+    });
+}

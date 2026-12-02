@@ -1,0 +1,295 @@
+//! Board decoders per REGISTERS.md.
+
+use square_test::boards::*;
+
+#[test]
+fn shared_registers() {
+    let info = SharedInfo::decode(&[0x0201, 17, 2, 1]).unwrap();
+    assert_eq!(info.version.to_string(), "2.1");
+    assert_eq!(Version(0x0100).to_string(), "1.0");
+    assert_eq!(Version(0x020A).to_string(), "2.10");
+    assert_eq!(info.good_frames, 17);
+    assert_eq!(info.bad_crc_frames, 2);
+    assert_eq!(info.board_type(), Some(BoardType::Io16));
+    assert!(SharedInfo::decode(&[1, 2, 3]).is_none());
+    for t in BoardType::ALL {
+        assert_eq!(BoardType::from_code(t.code()), Some(t));
+    }
+    assert_eq!(BoardType::from_code(0), None);
+    assert_eq!(BoardType::from_code(6), None);
+    assert_eq!(board_type_name(4), "level8");
+    assert_eq!(board_type_name(9), "unknown (9)");
+}
+
+#[test]
+fn baud_registers() {
+    assert_eq!(baud_to_reg(19200), Some(192));
+    assert_eq!(baud_to_reg(115200), Some(1152));
+    assert_eq!(baud_to_reg(14400), None);
+    for b in BAUDS {
+        assert_eq!(reg_to_baud(baud_to_reg(b).unwrap()), Some(b));
+    }
+    assert_eq!(reg_to_baud(0), None);
+    assert_eq!(reg_to_baud(100), None);
+}
+
+#[test]
+fn layouts_match_contract() {
+    let l = BoardType::Io16.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (16, 7, 1, 3));
+    let l = BoardType::Tc4.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 8, 13, 3));
+    let l = BoardType::Ui2.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 10, 14, 90));
+    let l = BoardType::Level8.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 8, 12, 12));
+    let l = BoardType::Bat1.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 7, 14, 28));
+}
+
+#[test]
+fn s16_and_sentinels() {
+    assert_eq!(s16(0xFFFF), -1);
+    assert_eq!(s16(0x8000), -32768);
+    assert_eq!(scaled_s16(0x8000, 0.1), None);
+    assert_eq!(scaled_s16(0xFFFF, 0.1), Some(-0.1));
+    assert_eq!(opt_u16(65535), None);
+    assert_eq!(opt_u16(65534), Some(65534));
+}
+
+#[test]
+fn io16_decode() {
+    let i = io16::inputs(0b101_0001);
+    assert_eq!(i, [true, false, false, false, true, false, true]);
+    let s = io16::Settings::decode(&[0x8001, 25, 30]).unwrap();
+    assert_eq!(s.outputs, 0x8001);
+    assert_eq!(s.watchdog_s(), Some(2.5));
+    assert_eq!(s.debounce_ms, 30);
+    assert_eq!(io16::Settings::decode(&[0, 0, 0]).unwrap().watchdog_s(), None);
+    assert_eq!(io16::watchdog_reg(2.5), 25);
+    assert_eq!(io16::watchdog_reg(-1.0), 0);
+}
+
+#[test]
+fn tc4_decode() {
+    let mut r = [0u16; 13];
+    r[0] = 0b1000_0001;
+    r[1] = 215; // 21.5 C
+    r[2] = (-123i16) as u16; // -12.3 C
+    r[3] = 0x8000; // fault
+    r[4] = 10000; // 1000.0 C
+    r[7] = 1; // TC3 open
+    r[9] = 2345; // 23.45 C
+    r[10] = (-50i16) as u16; // -0.5 C
+    r[11] = 0x8000;
+    let i = tc4::Inputs::decode(&r).unwrap();
+    assert!(i.inputs[0] && i.inputs[7] && !i.inputs[1]);
+    assert!((i.temps[0].unwrap() - 21.5).abs() < 1e-9);
+    assert!((i.temps[1].unwrap() + 12.3).abs() < 1e-9);
+    assert_eq!(i.temps[2], None);
+    assert!((i.temps[3].unwrap() - 1000.0).abs() < 1e-9);
+    assert_eq!(i.faults[2], 1);
+    assert!((i.cold_junction[0].unwrap() - 23.45).abs() < 1e-9);
+    assert!((i.cold_junction[1].unwrap() + 0.5).abs() < 1e-9);
+    assert_eq!(i.cold_junction[2], None);
+    assert!(tc4::Inputs::decode(&r[..12]).is_none());
+}
+
+#[test]
+fn tc4_fault_text() {
+    assert_eq!(tc4::fault_text(0), "OK");
+    assert_eq!(tc4::fault_text(1), "open circuit");
+    assert_eq!(tc4::fault_text(2), "short to GND");
+    assert_eq!(tc4::fault_text(4), "short to VCC");
+    assert_eq!(tc4::fault_text(8), "converter not answering");
+    assert_eq!(tc4::fault_text(6), "short to GND, short to VCC");
+    assert_eq!(tc4::fault_text(16), "fault code 16");
+}
+
+#[test]
+fn ui2_text_packing() {
+    let p = ui2::pack_line("AB");
+    assert_eq!(p[0], 0x4142);
+    assert_eq!(p[1], 0x2020);
+    assert_eq!(p.len(), 10);
+    // round trip of a full line
+    let line = "Hello, world! 123456";
+    assert_eq!(line.len(), 20);
+    assert_eq!(ui2::unpack_line(&ui2::pack_line(line)), line);
+    // too long: cut at 20
+    assert_eq!(ui2::unpack_line(&ui2::pack_line("abcdefghijklmnopqrstuvwxyz")), "abcdefghijklmnopqrst");
+    // short: padded with spaces
+    assert_eq!(ui2::unpack_line(&ui2::pack_line("x")), format!("x{}", " ".repeat(19)));
+    // control characters show as spaces, non-ASCII is replaced on packing
+    assert_eq!(ui2::unpack_line(&[0x0041, 0x4200]), " AB ");
+    assert_eq!(ui2::pack_line("\u{e9}")[0], (b'?' as u16) << 8 | b' ' as u16);
+    // whole display
+    let regs = ui2::pack_display(&["one", "two", "three", "four"]);
+    assert_eq!(regs.len(), 40);
+    let lines = ui2::unpack_display(&regs);
+    assert_eq!(lines.len(), 4);
+    assert_eq!(lines[2].trim_end(), "three");
+    for d in 0..2 {
+        let pat = ui2::test_pattern(d);
+        let refs: Vec<&str> = pat.iter().map(|s| s.as_str()).collect();
+        let back = ui2::unpack_display(&ui2::pack_display(&refs));
+        for (a, b) in pat.iter().zip(back.iter()) {
+            assert_eq!(a.trim_end(), b.trim_end());
+        }
+    }
+}
+
+#[test]
+fn ui2_registers() {
+    assert_eq!(ui2::line_reg(0, 0), 10);
+    assert_eq!(ui2::line_reg(0, 1), 20);
+    assert_eq!(ui2::line_reg(0, 3), 40);
+    assert_eq!(ui2::line_reg(1, 0), 50);
+    assert_eq!(ui2::line_reg(1, 3), 80);
+    let lines = ui2::editor_lines("first\nsecond line that is far too long\n");
+    assert_eq!(lines[0], "first");
+    assert_eq!(lines[1], "second line that is ");
+    assert_eq!(lines[2], "");
+}
+
+#[test]
+fn ui2_decode() {
+    let mut r = [0u16; 14];
+    r[0] = 0b10_0000_0101; // buttons 1, 3, encoder 2 switch
+    r[1] = (-3i16) as u16;
+    r[2] = 7;
+    r[3] = 11;
+    r[10] = 18;
+    r[11] = 4;
+    r[12] = 5;
+    r[13] = 0b11;
+    let i = ui2::Inputs::decode(&r).unwrap();
+    assert_eq!(i.buttons, [true, false, true, false, false, false, false, false]);
+    assert_eq!(i.encoder_switch, [false, true]);
+    assert_eq!(i.encoder_pos, [-3, 7]);
+    assert_eq!(i.button_presses[0], 11);
+    assert_eq!(i.button_presses[7], 18);
+    assert_eq!(i.encoder_switch_presses, [4, 5]);
+    assert!(i.mcp_ok() && i.backlights_idle());
+    let s = ui2::Settings::decode(&[0x81, 80, 50, 60, 10, 4, 20]).unwrap();
+    assert_eq!(s.backlight, [80, 50]);
+    assert_eq!(s.edges_per_detent, 4);
+    assert_eq!(s.encode(), [0x81, 80, 50, 60, 10, 4, 20]);
+}
+
+#[test]
+fn level8_decode() {
+    let mut r = [0u16; 12];
+    r[0] = 0b0000_1011; // 1, 2, 4 wet (gap at 3)
+    r[1] = 0b0000_1000; // 4 fault
+    r[2] = 0b0000_0100; // 3 changing
+    r[3] = 2;
+    r[4] = 4095;
+    r[11] = 12;
+    let i = level8::Inputs::decode(&r).unwrap();
+    assert_eq!(i.wet, [true, true, false, true, false, false, false, false]);
+    assert!(i.fault[3] && !i.fault[0]);
+    assert!(i.changing[2]);
+    assert_eq!(i.level, 2);
+    assert_eq!(i.swing[0], 4095);
+    assert_eq!(i.swing[7], 12);
+    assert!((level8::counts_to_vpp(4095) - 3.3).abs() < 1e-9);
+    let s = level8::Settings::decode(&[300, 300, 300, 300, 300, 300, 300, 500, 70, 20, 1000, 8]).unwrap();
+    assert_eq!(s.dry_threshold(0), 210);
+    assert_eq!(s.dry_threshold(7), 350);
+    assert!((s.slosh_s() - 2.0).abs() < 1e-9);
+    assert_eq!(s.encode()[10], 1000);
+}
+
+#[test]
+fn bat1_decode() {
+    let r = [
+        12850,
+        (-1234i16) as u16, // -12.34 A
+        (-158i16) as u16,  // -158 W
+        756,               // 75.6 %
+        7560,              // 75.60 Ah
+        367,               // 6 h 07 min
+        65535,             // not charging
+        215,               // 21.5 C
+        0x8000,            // NTC2 open
+        0b100_0010,        // low voltage + any
+        0b0000_0011,
+        0b1001,
+        (-575i16) as u16, // -5.75 mV
+        65535,
+    ];
+    let i = bat1::Inputs::decode(&r).unwrap();
+    assert!((i.volts() - 12.85).abs() < 1e-9);
+    assert!((i.amps() + 12.34).abs() < 1e-9);
+    assert_eq!(i.power_w, -158);
+    assert!((i.soc_percent() - 75.6).abs() < 1e-9);
+    assert!((i.remaining_ah() - 75.6).abs() < 1e-9);
+    assert_eq!(i.time_to_empty_min, Some(367));
+    assert_eq!(i.time_to_full_min, None);
+    assert_eq!(bat1::minutes_text(i.time_to_empty_min), "6 h 07 min");
+    assert_eq!(bat1::minutes_text(Some(42)), "42 min");
+    assert_eq!(bat1::minutes_text(None), "--");
+    assert!((i.ntc[0].unwrap() - 21.5).abs() < 1e-9);
+    assert_eq!(i.ntc[1], None);
+    assert!(i.alarm(1) && i.alarm(6) && !i.alarm(0));
+    assert!(i.output(0) && i.output(1) && !i.output(2));
+    assert!(i.status_bit(0) && i.status_bit(3) && !i.status_bit(2));
+    assert!((i.shunt_mv() + 5.75).abs() < 1e-9);
+    assert_eq!(i.hours_since_full, None);
+}
+
+#[test]
+fn bat1_settings_scaling() {
+    assert_eq!(bat1::SETTINGS.len(), 17);
+    for (k, d) in bat1::SETTINGS.iter().enumerate() {
+        assert_eq!(d.addr as usize, k + 1);
+        // defaults survive a round trip
+        let raw = d.default as i16 as u16;
+        assert_eq!(d.to_raw(d.to_value(raw)), Some(raw), "{}", d.name);
+    }
+    let cap = bat1::setting(1).unwrap();
+    assert_eq!(cap.unit, "Ah");
+    assert!((cap.default_value() - 100.0).abs() < 1e-9);
+    assert_eq!(cap.to_raw(100.0), Some(1000));
+    assert_eq!(cap.to_raw(-1.0), None);
+    let v = bat1::setting(2).unwrap();
+    assert_eq!(v.to_raw(14.2), Some(14200));
+    assert!((v.to_value(14200) - 14.2).abs() < 1e-9);
+    let t = bat1::setting(16).unwrap();
+    assert!(t.signed);
+    assert_eq!(t.to_raw(-5.0), Some((-50i16) as u16));
+    assert!((t.to_value((-50i16) as u16) + 5.0).abs() < 1e-9);
+    let off = bat1::setting(11).unwrap();
+    assert!(off.calibration && off.signed);
+    assert_eq!(off.to_raw(-0.123), Some((-123i16) as u16));
+    let k = bat1::setting(10).unwrap();
+    assert_eq!(k.to_raw(1.0), Some(10000));
+    assert_eq!(k.decimals(), 4);
+    assert!(bat1::setting(18).is_none());
+    assert_eq!(bat1::soc_reg(55.5), Some(555));
+    assert_eq!(bat1::soc_reg(101.0), None);
+}
+
+#[test]
+fn bat1_output_modes() {
+    use bat1::OutputMode;
+    assert_eq!(OutputMode::decode(0), OutputMode::Manual);
+    assert_eq!(OutputMode::decode(1), OutputMode::Follow { alarm: 0, inverted: false });
+    assert_eq!(OutputMode::decode(7), OutputMode::Follow { alarm: 6, inverted: false });
+    // 9 = 1 + 8: follow alarm 0 (low SoC), inverted. REGISTERS.md example text
+    // says "low voltage" here, which contradicts its own "1-7 = alarm 0-6" rule.
+    assert_eq!(OutputMode::decode(9), OutputMode::Follow { alarm: 0, inverted: true });
+    assert_eq!(OutputMode::decode(10), OutputMode::Follow { alarm: 1, inverted: true });
+    assert_eq!(OutputMode::decode(8), OutputMode::Other(8));
+    assert_eq!(OutputMode::decode(16), OutputMode::Other(16));
+    let all = OutputMode::all();
+    assert_eq!(all.len(), 15);
+    for m in all {
+        assert_eq!(OutputMode::decode(m.encode()), m);
+    }
+    assert_eq!(OutputMode::Follow { alarm: 1, inverted: true }.label(), "on while NOT low voltage");
+    assert!(bat1::Command::LoadDefaults.is_destructive());
+    assert!(!bat1::Command::SaveSoc.is_destructive());
+    assert_eq!(bat1::Command::SetFull.code(), 2);
+}

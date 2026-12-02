@@ -1,0 +1,481 @@
+//! A Modbus RTU slave that behaves like the board firmware's `modbus_rtu.c`
+//! (same function codes, limits, exceptions and shared registers 100+), backed
+//! by plain register tables. Used for tests and for simulated boards.
+
+use std::collections::HashMap;
+
+use crate::boards::{self, BoardType, Layout};
+use crate::modbus::{Table, append_crc, crc_ok, pack_bits, unpack_bits};
+
+pub const EX_FUNCTION: u8 = 1;
+pub const EX_ADDRESS: u8 = 2;
+pub const EX_VALUE: u8 = 3;
+
+/// A board's own registers (addresses below 100).
+#[derive(Debug, Clone)]
+pub struct RegisterBank {
+    pub coils: Vec<bool>,
+    pub discrete: Vec<bool>,
+    pub input: Vec<u16>,
+    pub holding: Vec<u16>,
+    /// Allowed value range per holding register; others take any value.
+    pub limits: HashMap<u16, (u16, u16)>,
+    /// Holding registers that read as 0 (commands).
+    pub write_only: Vec<u16>,
+    /// Holding registers whose writes are ignored (reserved).
+    pub ignored: Vec<u16>,
+    /// Holding 0 mirrors the coils as bits (io16, tc4, ui2, bat1).
+    pub coils_in_holding0: bool,
+    /// Called after every write so derived values can follow.
+    pub after_write: Option<fn(&mut RegisterBank)>,
+}
+
+impl RegisterBank {
+    pub fn new(layout: Layout) -> Self {
+        RegisterBank {
+            coils: vec![false; layout.coils as usize],
+            discrete: vec![false; layout.discrete as usize],
+            input: vec![0; layout.input as usize],
+            holding: vec![0; layout.holding as usize],
+            limits: HashMap::new(),
+            write_only: Vec::new(),
+            ignored: Vec::new(),
+            coils_in_holding0: false,
+            after_write: None,
+        }
+    }
+
+    pub fn count(&self, table: Table) -> u16 {
+        (match table {
+            Table::Coils => self.coils.len(),
+            Table::DiscreteInputs => self.discrete.len(),
+            Table::InputRegisters => self.input.len(),
+            Table::HoldingRegisters => self.holding.len(),
+        }) as u16
+    }
+
+    fn sync_holding0(&mut self) {
+        if self.coils_in_holding0 && !self.holding.is_empty() {
+            self.holding[0] = self.coils.iter().enumerate().fold(0, |a, (i, &c)| a | ((c as u16) << i));
+        }
+    }
+
+    fn set_coil(&mut self, addr: u16, on: bool) {
+        self.coils[addr as usize] = on;
+        self.sync_holding0();
+    }
+
+    fn get_holding(&self, addr: u16) -> u16 {
+        if self.write_only.contains(&addr) { 0 } else { self.holding[addr as usize] }
+    }
+
+    fn set_holding(&mut self, addr: u16, value: u16) -> Result<(), u8> {
+        if let Some(&(lo, hi)) = self.limits.get(&addr)
+            && !(lo..=hi).contains(&value)
+        {
+            return Err(EX_VALUE);
+        }
+        if self.ignored.contains(&addr) {
+            return Ok(());
+        }
+        if addr == 0 && self.coils_in_holding0 {
+            if (value as u32) >> self.coils.len() != 0 {
+                return Err(EX_VALUE);
+            }
+            for (i, c) in self.coils.iter_mut().enumerate() {
+                *c = (value >> i) & 1 != 0;
+            }
+        }
+        self.holding[addr as usize] = value;
+        Ok(())
+    }
+
+    /// A bank shaped and filled like a freshly started board of `board`.
+    pub fn for_board(board: BoardType) -> Self {
+        let mut b = RegisterBank::new(board.layout());
+        match board {
+            BoardType::Io16 | BoardType::Tc4 => {
+                b.coils_in_holding0 = true;
+                b.holding[2] = 20;
+                b.limits.insert(2, (0, boards::io16::DEBOUNCE_MAX));
+                if board == BoardType::Tc4 {
+                    // 21.5 C on TC1, TC2 open, cold junctions 20.00 C
+                    b.input[1] = 215;
+                    b.input[2] = boards::S16_FAULT;
+                    b.input[6] = 1;
+                    b.input[3] = (-50i16) as u16;
+                    for i in 9..13 {
+                        b.input[i] = 2000;
+                    }
+                }
+            }
+            BoardType::Ui2 => {
+                b.coils_in_holding0 = true;
+                b.holding[1] = 80;
+                b.holding[2] = 80;
+                b.holding[3] = 60;
+                b.holding[5] = 4;
+                b.holding[6] = 20;
+                b.limits.insert(1, (0, 100));
+                b.limits.insert(2, (0, 100));
+                b.limits.insert(4, (0, 100));
+                b.limits.insert(5, (1, 4));
+                b.ignored = vec![7, 8, 9];
+                b.input[13] = 1;
+                for (i, line) in ["ui2", "address 1", "waiting for master", ""].iter().enumerate() {
+                    let p = boards::ui2::pack_line(line);
+                    for d in 0..2 {
+                        let r = boards::ui2::line_reg(d, i) as usize;
+                        b.holding[r..r + 10].copy_from_slice(&p);
+                    }
+                }
+            }
+            BoardType::Level8 => {
+                for i in 0..8 {
+                    b.holding[i] = 300;
+                    b.limits.insert(i as u16, (0, 4095));
+                }
+                b.holding[8] = 70;
+                b.holding[9] = 20;
+                b.holding[10] = 1000;
+                b.holding[11] = 8;
+                b.limits.insert(8, (0, 100));
+                b.limits.insert(10, (100, 2000));
+                b.limits.insert(11, (1, 8));
+                // probes 1-3 wet
+                b.input[0] = 0b111;
+                b.input[3] = 3;
+                for i in 0..8 {
+                    b.input[4 + i] = if i < 3 { 1800 } else { 40 };
+                }
+                for i in 0..3 {
+                    b.discrete[i] = true;
+                }
+            }
+            BoardType::Bat1 => {
+                b.coils_in_holding0 = true;
+                for d in boards::bat1::SETTINGS.iter() {
+                    b.holding[d.addr as usize] = d.default as i16 as u16;
+                }
+                b.holding[27] = 800;
+                b.limits.insert(26, (0, 4));
+                b.limits.insert(27, (0, 1000));
+                for a in 18..26 {
+                    b.limits.insert(a, (0, 15));
+                }
+                b.write_only = vec![26];
+                b.input[0] = 12850;
+                b.input[1] = (-350i16) as u16;
+                b.input[2] = (-45i16) as u16;
+                b.input[3] = 800;
+                b.input[4] = 8000;
+                b.input[5] = 1371;
+                b.input[6] = boards::U16_NONE;
+                b.input[7] = 215;
+                b.input[8] = boards::S16_FAULT;
+                b.input[11] = 0b1001;
+                b.input[13] = boards::U16_NONE;
+                b.after_write = Some(bat1_after_write);
+            }
+        }
+        b
+    }
+}
+
+fn bat1_after_write(b: &mut RegisterBank) {
+    // Manual outputs follow their coil; the others follow their (absent) alarm.
+    let mut out = 0u16;
+    for i in 0..8 {
+        let mode = boards::bat1::OutputMode::decode(b.holding[18 + i]);
+        let on = match mode {
+            boards::bat1::OutputMode::Manual => b.coils[i],
+            boards::bat1::OutputMode::Follow { alarm, inverted } => ((b.input[9] >> alarm) & 1 != 0) != inverted,
+            boards::bat1::OutputMode::Other(_) => false,
+        };
+        out |= (on as u16) << i;
+    }
+    b.input[10] = out;
+    b.input[3] = b.holding[27];
+}
+
+/// A simulated slave node.
+#[derive(Debug, Clone)]
+pub struct SimSlave {
+    pub bank: RegisterBank,
+    pub address: u8,
+    pub baud: u32,
+    pub version: u16,
+    pub board_code: u16,
+    pub frames_ok: u16,
+    pub frames_bad_crc: u16,
+    /// Holding 100/101 writes take effect (address change etc.).
+    pub allow_config: bool,
+}
+
+impl SimSlave {
+    pub fn new(board: BoardType, address: u8) -> Self {
+        let version = match board {
+            BoardType::Io16 | BoardType::Tc4 => 0x0201,
+            _ => 0x0100,
+        };
+        SimSlave {
+            bank: RegisterBank::for_board(board),
+            address,
+            baud: boards::DEFAULT_BAUD,
+            version,
+            board_code: board.code(),
+            frames_ok: 0,
+            frames_bad_crc: 0,
+            allow_config: true,
+        }
+    }
+
+    fn reg_exists(&self, table: Table, a: u16) -> bool {
+        if a < self.bank.count(table) {
+            return true;
+        }
+        match table {
+            Table::HoldingRegisters => a == 100 || a == 101,
+            Table::InputRegisters => (100..=103).contains(&a),
+            _ => false,
+        }
+    }
+
+    fn range_ok(&self, table: Table, start: u16, n: u16) -> bool {
+        (start as u32..start as u32 + n as u32).all(|a| a <= 0xFFFF && self.reg_exists(table, a as u16))
+    }
+
+    fn reg_read(&self, table: Table, a: u16) -> u16 {
+        if a < self.bank.count(table) {
+            return match table {
+                Table::HoldingRegisters => self.bank.get_holding(a),
+                _ => self.bank.input[a as usize],
+            };
+        }
+        match (table, a) {
+            (Table::HoldingRegisters, 100) => self.address as u16,
+            (Table::HoldingRegisters, _) => (self.baud / 100) as u16,
+            (_, 100) => self.version,
+            (_, 101) => self.frames_ok,
+            (_, 102) => self.frames_bad_crc,
+            _ => self.board_code,
+        }
+    }
+
+    fn reg_write(&mut self, a: u16, v: u16) -> Result<(), u8> {
+        if a < self.bank.count(Table::HoldingRegisters) {
+            return self.bank.set_holding(a, v);
+        }
+        if a == 100 {
+            if !(1..=247).contains(&v) {
+                return Err(EX_VALUE);
+            }
+            if self.allow_config {
+                self.address = v as u8;
+            }
+            return Ok(());
+        }
+        match boards::reg_to_baud(v) {
+            Some(b) => {
+                if self.allow_config {
+                    self.baud = b;
+                }
+                Ok(())
+            }
+            None => Err(EX_VALUE),
+        }
+    }
+
+    /// Handle one complete request frame; returns the reply, if any.
+    pub fn handle(&mut self, f: &[u8]) -> Option<Vec<u8>> {
+        if f.len() < 4 {
+            return None;
+        }
+        if !crc_ok(f) {
+            self.frames_bad_crc = self.frames_bad_crc.wrapping_add(1);
+            return None;
+        }
+        let broadcast = f[0] == 0;
+        if f[0] != self.address && !broadcast {
+            return None;
+        }
+        self.frames_ok = self.frames_ok.wrapping_add(1);
+        let p = &f[1..f.len() - 2];
+        let fc = p[0];
+        let be = |i: usize| u16::from_be_bytes([p[i], p[i + 1]]);
+        let mut out = vec![self.address, fc];
+        let result: Result<(), u8> = (|| {
+            match fc {
+                1 | 2 => {
+                    let table = if fc == 1 { Table::Coils } else { Table::DiscreteInputs };
+                    if p.len() != 5 {
+                        return Err(EX_VALUE);
+                    }
+                    let (start, cnt) = (be(1), be(3));
+                    if !(1..=2000).contains(&cnt) {
+                        return Err(EX_VALUE);
+                    }
+                    if start as u32 + cnt as u32 > self.bank.count(table) as u32 {
+                        return Err(EX_ADDRESS);
+                    }
+                    let src = if fc == 1 { &self.bank.coils } else { &self.bank.discrete };
+                    let bits = &src[start as usize..(start + cnt) as usize];
+                    let packed = pack_bits(bits);
+                    out.push(packed.len() as u8);
+                    out.extend_from_slice(&packed);
+                }
+                3 | 4 => {
+                    let table = if fc == 3 { Table::HoldingRegisters } else { Table::InputRegisters };
+                    if p.len() != 5 {
+                        return Err(EX_VALUE);
+                    }
+                    let (start, cnt) = (be(1), be(3));
+                    if !(1..=125).contains(&cnt) {
+                        return Err(EX_VALUE);
+                    }
+                    if !self.range_ok(table, start, cnt) {
+                        return Err(EX_ADDRESS);
+                    }
+                    out.push((cnt * 2) as u8);
+                    for i in 0..cnt {
+                        out.extend_from_slice(&self.reg_read(table, start + i).to_be_bytes());
+                    }
+                }
+                5 => {
+                    if p.len() != 5 {
+                        return Err(EX_VALUE);
+                    }
+                    let (a, v) = (be(1), be(3));
+                    if v != 0xFF00 && v != 0 {
+                        return Err(EX_VALUE);
+                    }
+                    if a >= self.bank.count(Table::Coils) {
+                        return Err(EX_ADDRESS);
+                    }
+                    self.bank.set_coil(a, v == 0xFF00);
+                    out.extend_from_slice(&p[1..5]);
+                }
+                6 => {
+                    if p.len() != 5 {
+                        return Err(EX_VALUE);
+                    }
+                    let a = be(1);
+                    if !self.reg_exists(Table::HoldingRegisters, a) {
+                        return Err(EX_ADDRESS);
+                    }
+                    self.reg_write(a, be(3))?;
+                    out.extend_from_slice(&p[1..5]);
+                }
+                15 => {
+                    if p.len() < 6 {
+                        return Err(EX_VALUE);
+                    }
+                    let (start, cnt, nb) = (be(1), be(3), p[5] as usize);
+                    if !(1..=1968).contains(&cnt) || nb != (cnt as usize).div_ceil(8) || p.len() != 6 + nb {
+                        return Err(EX_VALUE);
+                    }
+                    if start as u32 + cnt as u32 > self.bank.count(Table::Coils) as u32 {
+                        return Err(EX_ADDRESS);
+                    }
+                    let bits = unpack_bits(&p[6..], cnt as usize);
+                    for (i, b) in bits.into_iter().enumerate() {
+                        self.bank.set_coil(start + i as u16, b);
+                    }
+                    out.extend_from_slice(&p[1..5]);
+                }
+                16 => {
+                    if p.len() < 6 {
+                        return Err(EX_VALUE);
+                    }
+                    let (start, cnt, nb) = (be(1), be(3), p[5] as usize);
+                    if !(1..=123).contains(&cnt) || nb != cnt as usize * 2 || p.len() != 6 + nb {
+                        return Err(EX_VALUE);
+                    }
+                    if !self.range_ok(Table::HoldingRegisters, start, cnt) {
+                        return Err(EX_ADDRESS);
+                    }
+                    for i in 0..cnt as usize {
+                        self.reg_write(start + i as u16, be(6 + 2 * i))?;
+                    }
+                    out.extend_from_slice(&p[1..5]);
+                }
+                _ => return Err(EX_FUNCTION),
+            }
+            Ok(())
+        })();
+        if fc != 1 && fc != 2 && fc != 3 && fc != 4
+            && let Some(f) = self.bank.after_write
+        {
+            f(&mut self.bank);
+        }
+        if broadcast {
+            return None;
+        }
+        if let Err(ex) = result {
+            out = vec![out[0], fc | 0x80, ex];
+        }
+        append_crc(&mut out);
+        Some(out)
+    }
+}
+
+/// Several simulated slaves on one bus (each answers its own address).
+#[derive(Debug, Clone, Default)]
+pub struct SimBus {
+    pub slaves: Vec<SimSlave>,
+}
+
+impl SimBus {
+    pub fn handle(&mut self, frame: &[u8]) -> Option<Vec<u8>> {
+        let mut reply = None;
+        for s in self.slaves.iter_mut() {
+            if let Some(r) = s.handle(frame) {
+                reply = Some(r);
+            }
+        }
+        reply
+    }
+}
+
+/// Length of a request frame judging from its first bytes (`None` until known).
+pub fn request_len(partial: &[u8]) -> Option<usize> {
+    let fc = *partial.get(1)?;
+    match fc {
+        1..=6 => Some(8),
+        15 | 16 => partial.get(6).map(|&n| 7 + n as usize + 2),
+        // unknown function: take what has arrived (the slave answers exception 01)
+        _ => Some(partial.len().max(4)),
+    }
+}
+
+/// Serve a simulated bus over TCP, raw RTU frames in both directions (what
+/// [`crate::transport::TcpTransport`] speaks). Handles one client at a time
+/// and returns when the listener fails.
+pub fn serve_tcp(listener: std::net::TcpListener, bus: std::sync::Arc<std::sync::Mutex<SimBus>>) {
+    use std::io::{Read, Write};
+    for stream in listener.incoming() {
+        let Ok(mut s) = stream else { return };
+        let _ = s.set_nodelay(true);
+        let mut buf: Vec<u8> = Vec::new();
+        let mut chunk = [0u8; 512];
+        loop {
+            let n = match s.read(&mut chunk) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => n,
+            };
+            buf.extend_from_slice(&chunk[..n]);
+            while let Some(len) = request_len(&buf) {
+                if buf.len() < len {
+                    break;
+                }
+                let frame: Vec<u8> = buf.drain(..len).collect();
+                let reply = bus.lock().map(|mut b| b.handle(&frame)).unwrap_or(None);
+                if let Some(r) = reply
+                    && s.write_all(&r).is_err()
+                {
+                    break;
+                }
+            }
+        }
+    }
+}

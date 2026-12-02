@@ -1,0 +1,12 @@
+#VRML V2.0 utf8
+# Omega PCC-SMP miniature thermocouple socket body, 15.5 x 16.0 x 6.3 mm,
+# yellow (type K), origin at the body centre on the board (KiCad VRML unit = 2.54 mm).
+Transform {
+  translation 0 0 1.24
+  children [
+    Shape {
+      appearance Appearance { material Material { diffuseColor 0.95 0.78 0.1 specularColor 0.3 0.3 0.2 shininess 0.3 } }
+      geometry Box { size 6.102 6.299 2.48 }
+    }
+  ]
+}

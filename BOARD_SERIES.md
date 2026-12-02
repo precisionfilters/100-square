@@ -1,0 +1,197 @@
+# 100-square - interface standard
+
+Every board in this folder that joins the series follows these rules, so boards
+stack on the same standoffs, fit the same enclosure, and connect with the same
+ribbon cables without damage.
+
+## 1. Outline and mounting (identical on every board)
+
+| Item | Value |
+|---|---|
+| Board outline | **99.5 x 99.5 mm** rectangle, origin at top-left (0, 0) |
+| Mounting holes | 4 x M3, 3.2 mm non-plated (`MountingHole_3.2mm_M3`) |
+| Hole centres | **(4.0, 4.0), (95.5, 4.0), (4.0, 95.5), (95.5, 95.5)** - 4.0 mm in from every edge |
+| Hole keep-out | nothing within 3.5 mm of a hole centre (courtyard) |
+| Layers | 2, 1.6 mm, 1 oz copper |
+| Fab size | 99.5 mm + outline line = 99.6 mm in the Gerber job file: inside the 100 x 100 mm price tier |
+
+Hole spacing is 91.5 mm in both directions, so boards stack with M3 standoffs
+in any of the four 90-degree orientations.
+
+## 2. Bank connector (one part, every bank, every board)
+
+- **20-pin (2 x 10) shrouded box header, 2.54 mm, vertical**
+  (KiCad `Connector_IDC:IDC-Header_2x10_P2.54mm_Vertical`), mating with a
+  20-way IDC ribbon socket.
+- The **ground row (even pins) faces the nearest board edge**; the signal row
+  faces inward. Pin 1 is marked on the silkscreen.
+
+### Pinout
+
+| Pins | Function |
+|---|---|
+| 1, 3 | **Bank supply or common** - V+ on output banks (up to 2 A over the two wires), the probe common on probe banks. **Never ground.** Left not connected on banks that don't use it. |
+| 5, 7, 9, 11, 13, 15, 17, 19 | Channels 1-8 |
+| 2, 4, ... 20 (all even) | GND |
+
+Because pins 1 and 3 are never ground, plugging a cable into the wrong bank
+can't short a supply. On a ribbon every signal wire sits beside a ground wire.
+
+### Bank types
+
+Each header is labelled on the silkscreen with its type and pinout.
+
+| Type | Channels | Electrical |
+|---|---|---|
+| **OUT-SINK** | 8 | Open-collector, sinks to GND (ULN2803A). Up to about 300 mA per channel when driven from 3.3 V logic, about 1 A per bank. Flyback diodes to bank V+. Loads go between bank V+ (pins 1, 3) and a channel pin. |
+| **IN** | up to 8 | Voltage inputs, on above about 2.4 V (resistor-adjustable), 5-24 V tolerant, about 60 k input impedance. Pins 1, 3 n/c; unused channel pins n/c. |
+| **IN-SW** | 8 | Contact-closure inputs: each switch goes between its channel pin and the GND pin beside it. 10 k pull-up to 3.3 V and 10 k series on the board. Pins 1, 3 n/c. For panel buttons. |
+| **ANALOG** | up to 8 | 0-16 V full scale (resistor-adjustable), about 49 k input impedance. Pins 1, 3 n/c. Unused channel pins are GND. |
+| **OUT-LOGIC** | 8 | Push-pull logic level, about 9 V high / 0 V low, through 1 k. Pins 1, 3 n/c. Drives IN banks directly. |
+| **THERMOCOUPLE** | - | Not a bank: thermocouple wire must land on the board right at its converter (any extra copper junction off-board is an uncompensated error), so these use miniature TC sockets on the board edge, not the 20-pin header. |
+| **PROBE** | 8 | Conductive level probes. Pins 1, 3 = common probe (AC drive behind a capacitor), channels = level probes (AC-coupled). |
+| **THRU** | 4 | Pass-through on a board that uses only part of a bank: it takes channels 1-4 and passes the bank's channels 5-8 out on pins 5-11, so an identical board plugged into THRU picks them up as its 1-4. Pins 1, 3 = the bank's V+; pins 13-19 not connected. |
+
+Compatibility rules:
+- **OUT-SINK to a load board** (relays, lamps, solenoids): the load board puts
+  each load between pins 1/3 (bank V+) and the channel pin. Fully compatible.
+  The 4-relay board does exactly this and chains in pairs through THRU.
+- **IN to a board that drives voltages** (5-24 V high = on): fully compatible.
+- **OUT-LOGIC to IN** (e.g. level board to IO16): fully compatible - this is
+  how a PC reads the level sensors.
+- **OUT-SINK straight into IN** does not work without pull-ups (a sinking output
+  only pulls low). A future revision of IN banks may add pull-up footprints to
+  bank V+; until then, use a load board in between.
+
+## 3. Ground and power
+
+- **Every board has a 12 V DC input** on two 6.35 mm (1/4") male
+  quick-connect tabs (Keystone 1287-ST), standing upright at the **standard
+  position** on the Pico boards, top left, blades along Y: **J50 = GND at
+  (5.0, 14.0)** and **J5 = +12 V at (17.0, 14.0)**, 12 mm apart so each
+  receptacle has 6 mm of finger room on both sides; the diode D80 stands at
+  (31.4, 16.0), beyond that room, and the 5 V supply sits on the top edge
+  right of the Pico. relay4 has relays in that corner, so its tabs sit on its
+  lower-left edge (see its README). Wire with insulated 1/4" receptacles
+  (16-14 AWG for most boards).
+- **Every board blocks a reversed supply:** a 1N5822 Schottky in series with
+  +12 V (D80 on the Pico boards, D1 on relay4) feeds the board's V+, so a
+  reversed feed reaches nothing, output banks included. It drops about 0.45 V.
+- Boards that power themselves (e.g. from USB) still fit the tabs so a GND
+  connection is always available; their +12 V tab feeds the board's bank V+.
+- GND is common to every board through the even bank pins and the power
+  terminal; nothing in the series is isolated unless a board says so.
+- **Every board states its maximum 12 V current and the fuse to use**, on the
+  silkscreen next to the power terminal and in its README (worst case: every
+  output bank at its limit plus logic and LEDs). Fuse the 12 V feed off-board at
+  about 1.5 x that maximum, rounded up to a standard blade-fuse value.
+
+## 4. RS485 bus (boards with a microcontroller)
+
+Boards that talk to a PC or to each other do it over one shared RS485 bus,
+**Modbus RTU**, default **address 1, 19200 baud, 8N1** (address and baud set
+per board and kept in flash). USB stays as a second port where a board has it.
+
+- **Connector:** two **JST XH 3-pin, 2.5 mm, vertical** (B3B-XH-A) on the
+  right edge, wired straight through so boards daisy-chain:
+  **1 = A, 2 = B, 3 = GND.** Twisted pair for A/B; always run the GND wire.
+- **Standard position:** pin 1 of the two connectors at **(95.5, 63.0)** and
+  **(95.5, 79.0)**, rotated 270 (pins downward), below the right-edge bank
+  header: 16 mm apart, clear of the corner standoff, with the TERM / BIAS
+  jumpers and their resistors kept out of the connectors' finger room.
+- **Termination:** 120 R across A-B on a jumper (**TERM**), fitted only on the
+  two boards at the physical ends of the cable.
+- **Bias:** 390 R A to 3.3 V and B to GND on two jumpers (**BIAS**), fitted on
+  exactly one board per bus (or none if the master biases the line). With both
+  ends terminated that gives 0.24 V across A-B (receivers need 0.2 V).
+- **Transceiver:** 3.3 V half-duplex in the standard 8-pin pinout (SP3485,
+  DIP-8), direction driven by the microcontroller (DE + RE# tied, pulled down
+  so a booting board only listens).
+- **Power:** a board with an RS485 port must run from the 12 V input alone (the
+  Pico boards: 1N5822 -> V+ -> 1N4001 -> 7805 -> 1N5819 -> VSYS, next to the 12 V tabs).
+- The Pico boards share this whole section as code: `lib/pico_rs485_block.py`
+  (parts and placement), `lib/pico_rs485_silk.py` (silkscreen) and
+  `lib/firmware/` (PIO UART + Modbus RTU slave). Modbus registers 100 and up
+  are the same on every board: holding 100 = address, 101 = baud / 100;
+  input 100 = firmware version, 101 / 102 = good / bad-CRC frame counts.
+
+## 4a. Room around connectors
+
+Every connector leaves room for its mating part and for the fingers that
+unplug it, not just a clean courtyard. `lib/check_connector_room.py <board>`
+checks it, and a board isn't done until it reports 0 problems:
+
+| Connector | Keep clear (no other part) |
+|---|---|
+| 1/4" quick-connect tab | the insulated receptacle (8.5 x 6.5 mm) plus 6 mm on both faces you pinch |
+| 20-pin box header | 4 mm at both ends (to pull the plug), 1.5 mm along the sides |
+| JST-XH | 3 mm all round |
+| Pin headers (jumpers, cables) | 1.5 mm all round |
+| Thermocouple socket | 1.5 mm round the socket (its plug pushes in from outside the board edge) |
+| Mounting holes | a 4 mm radius for the standoff |
+
+Finger room may overlap another connector's finger room (you unplug one at a
+time) or run off the board edge. Beyond the minimum: spread parts out
+wherever the board has room.
+
+## 5. Silkscreen conventions
+
+- Front: bank name, pin 1 marker and a pinout legend beside every header; part
+  values above each column of repeated parts.
+- Back: the resistor math a user would need to change thresholds, ranges or
+  LED brightness in the field.
+
+## 6. Files per board
+
+Each board lives in its own subfolder with `build_*.py` (+ `silk_*.py`), the
+`.kicad_pcb`, `*_gerbers.zip`, `bom_*.csv`, `README.md` and renders. Every
+board also has a **one-page schematic**, `<board>.kicad_sch` and
+`<board>_schematic.pdf`, in the traditional style (wires flowing left to
+right, power and ground symbols). It is generated from the board by
+`lib/make_schematic.py`, so it never drifts from the PCB; regenerate it
+whenever the board changes. It also has a **`DESIGN.md`** (theory of operation for its
+own circuits; the shared ones are in the root `DESIGN.md`) and a **`TESTING.md`**
+(power-up and test steps after the common ones in the root `TESTING.md`). Parts come
+from the common kit in `PARTS_REVIEW.md` wherever the circuit allows. Every
+board folder must have **`render_top.png`, a top-down 3D view** (KiCad
+`kicad-cli pcb render --side top -w 1600 -h 1600 --quality high`), refreshed
+whenever the board changes; `render_bottom.png` and `render_angle.png` are
+optional extras. Boards are
+generated with KiCad 10's Python and checked with KiCad DRC (all severities)
+before export.
+
+Only the Gerber zip is kept: export Gerbers and drill files to a temporary
+folder and zip them, rather than leaving a `gerbers/` folder beside the zip.
+DRC reports (`drc.json`) and KiCad's per-user `*.kicad_prl` files are not kept
+either.
+
+A board's `build_*.py` holds only its parts, placement and routing order. The
+shared generator is `lib/pcb_router.py` (nets, footprints, grid maze router)
+and `lib/pcb_finish.py` (stub cleanup, GND stitching, outline, pours,
+silkscreen, save); Pico boards also exec `lib/pico_rs485_block.py` and
+`lib/pico_rs485_silk.py`. Fix the router once, in `lib/`.
+
+Shared parts not in KiCad's library live in `lib/rv_series.pretty` (footprints)
+and `lib/rv_series.3dshapes` (simple 3D bodies), with the scripts that
+generate them; the source datasheets are in `lib/datasheets/`.
+
+## 7. Boards
+
+| Folder | Board | 12 V max | Fuse | Series status |
+|---|---|---|---|---|
+| `io16/` | IO16 v2: Raspberry Pi Pico, 2 x OUT-SINK (16), 1 x IN (7, pin 19 n/c), RS485 Modbus + USB | 2.2 A | 3 A | **Compliant** |
+| `tc4/` | TC4 v2 (I/O + thermocouples): Pico, 1 x OUT-SINK (8), 1 x IN (8), 4 x type-K (MAX31855K under each socket on the board's underside; Omega PCC-SMP sockets, TC1 on the left edge, TC2-TC4 on the bottom edge), RS485 Modbus + USB | 1.15 A | 2 A | **Compliant** |
+| `ui2/` | UI board: Pico, 2 x 20x4 HD44780 displays, 1 x OUT-SINK (8 LEDs, via MCP23017 + ULN2803A), 1 x IN-SW (8 buttons), 2 rotary encoders, RS485 Modbus + USB | 1.25 A | 2 A | **Compliant** |
+| `level8/` | RV level sensor, 8 probes + common: Raspberry Pi Pico, 1 x PROBE (8), per-channel LEDs, RS485 Modbus + USB | 0.1 A | 1 A | **Compliant** |
+| `bat1/` | Battery monitor, one 200 A / 75 mV shunt: Pico, MCP3421 shunt ADC, battery voltage, 2 NTC inputs, 1 x OUT-SINK (8 alarm outputs), RS485 Modbus + USB | 1.05 A (about 10 mA itself) | 2 A | **Compliant** |
+| `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 1 A | **Compliant** |
+| `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines up to 20 A each) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
+
+### Archive (`archive/`, not part of the series)
+
+| Folder | Board | 12 V max | Fuse | Status |
+|---|---|---|---|---|
+| `archive/rv_level_1ch/` | RV antifreeze level sensor, 1 channel (the first design) | 0.51 A | 1 A | Not compliant: 80 x 56.5 mm, screw terminals |
+| `archive/level4/` | RV level sensor, 4 channels, analog detectors, OUT-SINK + OUT-LOGIC; superseded by `level8/` | 1.05 A | 2 A | Compliant, retired |
+| `archive/rv_level_4ch/` | RV antifreeze level sensor, 4 channels, superseded by `level8/` | 0.64 A | 1 A | Not compliant: 99.5 x 82.5 mm, screw terminals |
+| `archive/level8_unfinished/` | 8-channel level sensor - too dense to route on 2 layers with this generator | - | - | Unfinished - do not order (no Gerbers) |

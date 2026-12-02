@@ -1,0 +1,826 @@
+//! Typed views of each board's registers, following
+//! `lib/firmware/REGISTERS.md` (the contract with the firmware).
+
+use std::fmt;
+
+use crate::modbus::Table;
+
+// ---- shared registers -------------------------------------------------------
+
+/// Holding register: Modbus address 1-247.
+pub const HOLD_ADDRESS: u16 = 100;
+/// Holding register: baud rate / 100.
+pub const HOLD_BAUD: u16 = 101;
+/// Input registers 100-103: version, good frames, bad-CRC frames, board type.
+pub const INPUT_SHARED: u16 = 100;
+pub const INPUT_SHARED_COUNT: u16 = 4;
+
+/// Baud rates a board accepts (holding 101 holds these / 100).
+pub const BAUDS: [u32; 8] = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
+pub const DEFAULT_BAUD: u32 = 19200;
+pub const DEFAULT_ADDRESS: u8 = 1;
+
+pub fn baud_to_reg(baud: u32) -> Option<u16> {
+    BAUDS.contains(&baud).then_some((baud / 100) as u16)
+}
+
+pub fn reg_to_baud(reg: u16) -> Option<u32> {
+    let b = reg as u32 * 100;
+    BAUDS.contains(&b).then_some(b)
+}
+
+/// Reinterpret a register as s16.
+pub fn s16(v: u16) -> i16 {
+    v as i16
+}
+
+/// Fault / "not available" sentinel for s16 values.
+pub const S16_FAULT: u16 = 0x8000;
+/// "Never / not applicable" sentinel for unsigned counters and times.
+pub const U16_NONE: u16 = 0xFFFF;
+
+/// Scaled s16 with the -32768 fault sentinel: `None` when faulted.
+pub fn scaled_s16(v: u16, scale: f64) -> Option<f64> {
+    if v == S16_FAULT { None } else { Some(s16(v) as f64 * scale) }
+}
+
+/// Unsigned value with the 65535 "none" sentinel.
+pub fn opt_u16(v: u16) -> Option<u16> {
+    if v == U16_NONE { None } else { Some(v) }
+}
+
+pub fn bit(v: u16, n: usize) -> bool {
+    (v >> n) & 1 != 0
+}
+
+pub fn bits_of(v: u16, n: usize) -> Vec<bool> {
+    (0..n).map(|i| bit(v, i)).collect()
+}
+
+/// Board type (input register 103).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum BoardType {
+    Io16 = 1,
+    Tc4 = 2,
+    Ui2 = 3,
+    Level8 = 4,
+    Bat1 = 5,
+}
+
+impl BoardType {
+    pub const ALL: [BoardType; 5] =
+        [BoardType::Io16, BoardType::Tc4, BoardType::Ui2, BoardType::Level8, BoardType::Bat1];
+
+    pub fn from_code(code: u16) -> Option<Self> {
+        match code {
+            1 => Some(BoardType::Io16),
+            2 => Some(BoardType::Tc4),
+            3 => Some(BoardType::Ui2),
+            4 => Some(BoardType::Level8),
+            5 => Some(BoardType::Bat1),
+            _ => None,
+        }
+    }
+
+    pub fn code(self) -> u16 {
+        self as u16
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            BoardType::Io16 => "io16",
+            BoardType::Tc4 => "tc4",
+            BoardType::Ui2 => "ui2",
+            BoardType::Level8 => "level8",
+            BoardType::Bat1 => "bat1",
+        }
+    }
+
+    /// Number of board items in each table (addresses 0 .. n-1).
+    pub fn layout(self) -> Layout {
+        match self {
+            BoardType::Io16 => Layout { coils: 16, discrete: 7, input: 1, holding: 3 },
+            BoardType::Tc4 => Layout { coils: 8, discrete: 8, input: 13, holding: 3 },
+            BoardType::Ui2 => Layout { coils: 8, discrete: 10, input: 14, holding: 90 },
+            BoardType::Level8 => Layout { coils: 0, discrete: 8, input: 12, holding: 12 },
+            BoardType::Bat1 => Layout { coils: 8, discrete: 7, input: 14, holding: 28 },
+        }
+    }
+}
+
+impl fmt::Display for BoardType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// Name for a raw board type code, "unknown (7)" when not known.
+pub fn board_type_name(code: u16) -> String {
+    match BoardType::from_code(code) {
+        Some(t) => t.name().to_string(),
+        None if code == 0 => "not set (0)".to_string(),
+        None => format!("unknown ({})", code),
+    }
+}
+
+/// Item counts of a board's own tables.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Layout {
+    pub coils: u16,
+    pub discrete: u16,
+    pub input: u16,
+    pub holding: u16,
+}
+
+impl Layout {
+    pub fn count(&self, table: Table) -> u16 {
+        match table {
+            Table::Coils => self.coils,
+            Table::DiscreteInputs => self.discrete,
+            Table::InputRegisters => self.input,
+            Table::HoldingRegisters => self.holding,
+        }
+    }
+}
+
+/// Firmware version register: high byte major, low byte minor (0x0201 = 2.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Version(pub u16);
+
+impl fmt::Display for Version {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}.{}", self.0 >> 8, self.0 & 0xFF)
+    }
+}
+
+/// Input registers 100-103.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SharedInfo {
+    pub version: Version,
+    pub good_frames: u16,
+    pub bad_crc_frames: u16,
+    pub board_code: u16,
+}
+
+impl SharedInfo {
+    pub fn decode(r: &[u16]) -> Option<Self> {
+        if r.len() < 4 {
+            return None;
+        }
+        Some(SharedInfo { version: Version(r[0]), good_frames: r[1], bad_crc_frames: r[2], board_code: r[3] })
+    }
+
+    pub fn board_type(&self) -> Option<BoardType> {
+        BoardType::from_code(self.board_code)
+    }
+}
+
+// ---- io16 -------------------------------------------------------------------
+
+pub mod io16 {
+    use super::*;
+
+    pub const OUTPUTS: usize = 16;
+    pub const INPUTS: usize = 7;
+    pub const HOLD_OUTPUTS: u16 = 0;
+    pub const HOLD_WATCHDOG: u16 = 1;
+    pub const HOLD_DEBOUNCE: u16 = 2;
+    pub const DEBOUNCE_MAX: u16 = 10000;
+
+    /// Input register 0: IN1-7 as bits.
+    pub fn inputs(input0: u16) -> [bool; INPUTS] {
+        std::array::from_fn(|i| bit(input0, i))
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct Settings {
+        pub outputs: u16,
+        /// 0.1 s steps, 0 = off.
+        pub watchdog: u16,
+        pub debounce_ms: u16,
+    }
+
+    impl Settings {
+        pub fn decode(h: &[u16]) -> Option<Self> {
+            (h.len() >= 3).then(|| Settings { outputs: h[0], watchdog: h[1], debounce_ms: h[2] })
+        }
+        pub fn watchdog_s(&self) -> Option<f64> {
+            (self.watchdog != 0).then(|| self.watchdog as f64 / 10.0)
+        }
+    }
+
+    /// Seconds -> watchdog register (0.1 s steps).
+    pub fn watchdog_reg(seconds: f64) -> u16 {
+        (seconds * 10.0).round().clamp(0.0, 65535.0) as u16
+    }
+}
+
+// ---- tc4 --------------------------------------------------------------------
+
+pub mod tc4 {
+    use super::*;
+
+    pub const OUTPUTS: usize = 8;
+    pub const INPUTS: usize = 8;
+    pub const CHANNELS: usize = 4;
+    pub const HOLD_OUTPUTS: u16 = 0;
+    pub const HOLD_WATCHDOG: u16 = 1;
+    pub const HOLD_DEBOUNCE: u16 = 2;
+
+    /// Fault text for input registers 5-8. Codes are bits; several may be set.
+    pub fn fault_text(code: u16) -> String {
+        if code == 0 {
+            return "OK".into();
+        }
+        let mut parts = Vec::new();
+        if code & 1 != 0 {
+            parts.push("open circuit");
+        }
+        if code & 2 != 0 {
+            parts.push("short to GND");
+        }
+        if code & 4 != 0 {
+            parts.push("short to VCC");
+        }
+        if code & 8 != 0 {
+            parts.push("converter not answering");
+        }
+        if code & !0x0F != 0 || parts.is_empty() {
+            return format!("fault code {}", code);
+        }
+        parts.join(", ")
+    }
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Inputs {
+        pub inputs: [bool; INPUTS],
+        /// TC1-4 in deg C; `None` = fault (register -32768).
+        pub temps: [Option<f64>; CHANNELS],
+        pub faults: [u16; CHANNELS],
+        /// Cold junction of TC1-4 in deg C; `None` if -32768 (converter not answering).
+        pub cold_junction: [Option<f64>; CHANNELS],
+    }
+
+    impl Inputs {
+        /// Decode input registers 0-12.
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < 13 {
+                return None;
+            }
+            Some(Inputs {
+                inputs: std::array::from_fn(|i| bit(r[0], i)),
+                temps: std::array::from_fn(|i| scaled_s16(r[1 + i], 0.1)),
+                faults: std::array::from_fn(|i| r[5 + i]),
+                cold_junction: std::array::from_fn(|i| scaled_s16(r[9 + i], 0.01)),
+            })
+        }
+    }
+
+    pub use super::io16::{Settings, watchdog_reg};
+}
+
+// ---- ui2 --------------------------------------------------------------------
+
+pub mod ui2 {
+    use super::*;
+
+    pub const LEDS: usize = 8;
+    pub const BUTTONS: usize = 8;
+    pub const ENCODERS: usize = 2;
+    pub const DISPLAYS: usize = 2;
+    pub const LINES: usize = 4;
+    pub const LINE_CHARS: usize = 20;
+    pub const REGS_PER_LINE: u16 = 10;
+    pub const DISC_ENC_SWITCH: u16 = 8;
+
+    pub const HOLD_LEDS: u16 = 0;
+    pub const HOLD_BACKLIGHT1: u16 = 1;
+    pub const HOLD_BACKLIGHT2: u16 = 2;
+    pub const HOLD_IDLE_TIMEOUT: u16 = 3;
+    pub const HOLD_IDLE_LEVEL: u16 = 4;
+    pub const HOLD_EDGES: u16 = 5;
+    pub const HOLD_DEBOUNCE: u16 = 6;
+    pub const HOLD_TEXT: u16 = 10;
+    pub const TEXT_REGS: u16 = 80;
+
+    /// First holding register of a display (0 or 1) line (0-3).
+    pub fn line_reg(display: usize, line: usize) -> u16 {
+        HOLD_TEXT + (display as u16) * 40 + (line as u16) * REGS_PER_LINE
+    }
+
+    /// First holding register of a whole display (0 or 1).
+    pub fn display_reg(display: usize) -> u16 {
+        line_reg(display, 0)
+    }
+
+    /// Byte for one character: ASCII printable as is, anything else '?'.
+    fn char_byte(c: char) -> u8 {
+        if (' '..='~').contains(&c) { c as u8 } else { b'?' }
+    }
+
+    /// Pack a line into 10 registers, two characters per register, first
+    /// character in the high byte. Shorter text is padded with spaces, longer
+    /// text cut at 20 characters.
+    pub fn pack_line(text: &str) -> [u16; 10] {
+        let mut bytes = [b' '; LINE_CHARS];
+        for (i, c) in text.chars().take(LINE_CHARS).enumerate() {
+            bytes[i] = char_byte(c);
+        }
+        std::array::from_fn(|i| ((bytes[2 * i] as u16) << 8) | bytes[2 * i + 1] as u16)
+    }
+
+    /// Unpack registers to text (characters below 0x20 show as a space, as on
+    /// the LCD; bytes above 0x7E as '?'). Trailing spaces are kept.
+    pub fn unpack_line(regs: &[u16]) -> String {
+        let mut s = String::with_capacity(regs.len() * 2);
+        for &r in regs {
+            for b in [(r >> 8) as u8, r as u8] {
+                s.push(match b {
+                    0..=0x1F => ' ',
+                    0x20..=0x7E => b as char,
+                    _ => '?',
+                });
+            }
+        }
+        s
+    }
+
+    /// Pack four lines (40 registers) for one display.
+    pub fn pack_display(lines: &[&str]) -> Vec<u16> {
+        let mut out = Vec::with_capacity(40);
+        for i in 0..LINES {
+            out.extend_from_slice(&pack_line(lines.get(i).copied().unwrap_or("")));
+        }
+        out
+    }
+
+    /// Unpack 40 registers into four lines.
+    pub fn unpack_display(regs: &[u16]) -> Vec<String> {
+        regs.chunks(REGS_PER_LINE as usize).take(LINES).map(unpack_line).collect()
+    }
+
+    /// Split multi-line editor text into four lines of at most 20 characters.
+    pub fn editor_lines(text: &str) -> [String; LINES] {
+        let mut out: [String; LINES] = Default::default();
+        for (i, l) in text.lines().take(LINES).enumerate() {
+            out[i] = l.chars().take(LINE_CHARS).collect();
+        }
+        out
+    }
+
+    /// A recognisable pattern for display `d`: line numbers, a ruler, and
+    /// the character set.
+    pub fn test_pattern(display: usize) -> [String; LINES] {
+        [
+            format!("ui2 display {} test", display + 1),
+            "12345678901234567890".to_string(),
+            " !\"#$%&'()*+,-./0123".to_string(),
+            "ABCDEFGHIJKLMNOPQRST".to_string(),
+        ]
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Inputs {
+        pub buttons: [bool; BUTTONS],
+        pub encoder_switch: [bool; ENCODERS],
+        /// Detents, wrapping s16.
+        pub encoder_pos: [i16; ENCODERS],
+        pub button_presses: [u16; BUTTONS],
+        pub encoder_switch_presses: [u16; ENCODERS],
+        pub status: u16,
+    }
+
+    impl Inputs {
+        /// Decode input registers 0-13.
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < 14 {
+                return None;
+            }
+            Some(Inputs {
+                buttons: std::array::from_fn(|i| bit(r[0], i)),
+                encoder_switch: std::array::from_fn(|i| bit(r[0], 8 + i)),
+                encoder_pos: [s16(r[1]), s16(r[2])],
+                button_presses: std::array::from_fn(|i| r[3 + i]),
+                encoder_switch_presses: [r[11], r[12]],
+                status: r[13],
+            })
+        }
+        pub fn mcp_ok(&self) -> bool {
+            bit(self.status, 0)
+        }
+        pub fn backlights_idle(&self) -> bool {
+            bit(self.status, 1)
+        }
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct Settings {
+        pub leds: u16,
+        pub backlight: [u16; 2],
+        pub idle_timeout_s: u16,
+        pub idle_level: u16,
+        pub edges_per_detent: u16,
+        pub debounce_ms: u16,
+    }
+
+    impl Settings {
+        /// Decode holding registers 0-6.
+        pub fn decode(h: &[u16]) -> Option<Self> {
+            if h.len() < 7 {
+                return None;
+            }
+            Some(Settings {
+                leds: h[0],
+                backlight: [h[1], h[2]],
+                idle_timeout_s: h[3],
+                idle_level: h[4],
+                edges_per_detent: h[5],
+                debounce_ms: h[6],
+            })
+        }
+        pub fn encode(&self) -> [u16; 7] {
+            [
+                self.leds,
+                self.backlight[0],
+                self.backlight[1],
+                self.idle_timeout_s,
+                self.idle_level,
+                self.edges_per_detent,
+                self.debounce_ms,
+            ]
+        }
+    }
+}
+
+// ---- level8 -----------------------------------------------------------------
+
+pub mod level8 {
+    use super::*;
+
+    pub const PROBES: usize = 8;
+    pub const HOLD_THRESHOLD: u16 = 0;
+    pub const HOLD_HYSTERESIS: u16 = 8;
+    pub const HOLD_SLOSH: u16 = 9;
+    pub const HOLD_DRIVE_HZ: u16 = 10;
+    pub const HOLD_PROBES_FITTED: u16 = 11;
+    pub const ADC_MAX: u16 = 4095;
+    pub const DRIVE_HZ_MIN: u16 = 100;
+    pub const DRIVE_HZ_MAX: u16 = 2000;
+
+    /// ADC counts to volts peak to peak (4095 = 3.3 V).
+    pub fn counts_to_vpp(counts: u16) -> f64 {
+        counts as f64 * 3.3 / 4095.0
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Inputs {
+        pub wet: [bool; PROBES],
+        pub fault: [bool; PROBES],
+        pub changing: [bool; PROBES],
+        pub level: u16,
+        pub swing: [u16; PROBES],
+    }
+
+    impl Inputs {
+        /// Decode input registers 0-11.
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < 12 {
+                return None;
+            }
+            Some(Inputs {
+                wet: std::array::from_fn(|i| bit(r[0], i)),
+                fault: std::array::from_fn(|i| bit(r[1], i)),
+                changing: std::array::from_fn(|i| bit(r[2], i)),
+                level: r[3],
+                swing: std::array::from_fn(|i| r[4 + i]),
+            })
+        }
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct Settings {
+        pub thresholds: [u16; PROBES],
+        pub hysteresis_pct: u16,
+        /// 0.1 s.
+        pub slosh: u16,
+        pub drive_hz: u16,
+        pub probes_fitted: u16,
+    }
+
+    impl Settings {
+        /// Decode holding registers 0-11.
+        pub fn decode(h: &[u16]) -> Option<Self> {
+            if h.len() < 12 {
+                return None;
+            }
+            Some(Settings {
+                thresholds: std::array::from_fn(|i| h[i]),
+                hysteresis_pct: h[8],
+                slosh: h[9],
+                drive_hz: h[10],
+                probes_fitted: h[11],
+            })
+        }
+        pub fn encode(&self) -> [u16; 12] {
+            let mut h = [0u16; 12];
+            h[..8].copy_from_slice(&self.thresholds);
+            h[8] = self.hysteresis_pct;
+            h[9] = self.slosh;
+            h[10] = self.drive_hz;
+            h[11] = self.probes_fitted;
+            h
+        }
+        pub fn slosh_s(&self) -> f64 {
+            self.slosh as f64 / 10.0
+        }
+        /// Level a wet probe must drop below to read dry again.
+        pub fn dry_threshold(&self, probe: usize) -> u16 {
+            ((self.thresholds[probe] as u32 * self.hysteresis_pct as u32) / 100) as u16
+        }
+    }
+}
+
+// ---- bat1 -------------------------------------------------------------------
+
+pub mod bat1 {
+    use super::*;
+
+    pub const OUTPUTS: usize = 8;
+    pub const ALARMS: usize = 7;
+    pub const HOLD_OUTPUTS: u16 = 0;
+    pub const HOLD_OUT_MODE: u16 = 18;
+    pub const HOLD_COMMAND: u16 = 26;
+    pub const HOLD_SOC: u16 = 27;
+
+    pub const ALARM_NAMES: [&str; ALARMS] = [
+        "low SoC",
+        "low voltage",
+        "high voltage",
+        "too cold to charge",
+        "high temperature",
+        "sensor fault",
+        "any alarm",
+    ];
+
+    pub const STATUS_NAMES: [&str; 4] = ["MCP3421 answering", "synced to full", "charging", "discharging"];
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Inputs {
+        pub voltage_mv: u16,
+        /// 0.01 A, + = charging.
+        pub current_ca: i16,
+        pub power_w: i16,
+        /// 0.1 %.
+        pub soc: u16,
+        /// 0.01 Ah.
+        pub remaining_cah: u16,
+        /// Minutes; `None` = not discharging.
+        pub time_to_empty_min: Option<u16>,
+        /// Minutes; `None` = not charging.
+        pub time_to_full_min: Option<u16>,
+        /// NTC1, NTC2 in deg C; `None` = open or shorted.
+        pub ntc: [Option<f64>; 2],
+        pub alarms: u16,
+        pub outputs: u16,
+        pub status: u16,
+        /// 0.01 mV.
+        pub shunt: i16,
+        /// `None` = never synced.
+        pub hours_since_full: Option<u16>,
+    }
+
+    impl Inputs {
+        /// Decode input registers 0-13.
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < 14 {
+                return None;
+            }
+            Some(Inputs {
+                voltage_mv: r[0],
+                current_ca: s16(r[1]),
+                power_w: s16(r[2]),
+                soc: r[3],
+                remaining_cah: r[4],
+                time_to_empty_min: opt_u16(r[5]),
+                time_to_full_min: opt_u16(r[6]),
+                ntc: [scaled_s16(r[7], 0.1), scaled_s16(r[8], 0.1)],
+                alarms: r[9],
+                outputs: r[10],
+                status: r[11],
+                shunt: s16(r[12]),
+                hours_since_full: opt_u16(r[13]),
+            })
+        }
+        pub fn volts(&self) -> f64 {
+            self.voltage_mv as f64 / 1000.0
+        }
+        pub fn amps(&self) -> f64 {
+            self.current_ca as f64 / 100.0
+        }
+        pub fn soc_percent(&self) -> f64 {
+            self.soc as f64 / 10.0
+        }
+        pub fn remaining_ah(&self) -> f64 {
+            self.remaining_cah as f64 / 100.0
+        }
+        pub fn shunt_mv(&self) -> f64 {
+            self.shunt as f64 / 100.0
+        }
+        pub fn alarm(&self, n: usize) -> bool {
+            bit(self.alarms, n)
+        }
+        pub fn output(&self, n: usize) -> bool {
+            bit(self.outputs, n)
+        }
+        pub fn status_bit(&self, n: usize) -> bool {
+            bit(self.status, n)
+        }
+    }
+
+    /// "3 h 25 min" style text for a minutes count.
+    pub fn minutes_text(m: Option<u16>) -> String {
+        match m {
+            None => "--".into(),
+            Some(m) if m >= 60 => format!("{} h {:02} min", m / 60, m % 60),
+            Some(m) => format!("{} min", m),
+        }
+    }
+
+    /// One holding register setting (1-17) with its unit and scaling.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    pub struct SettingDef {
+        pub addr: u16,
+        pub name: &'static str,
+        /// Unit of the scaled value.
+        pub unit: &'static str,
+        /// Scaled value = raw * scale.
+        pub scale: f64,
+        pub signed: bool,
+        pub default: i32,
+        /// Calibration values: edit with care, never touched by the self test.
+        pub calibration: bool,
+    }
+
+    impl SettingDef {
+        pub fn decimals(&self) -> usize {
+            match self.scale {
+                s if s >= 1.0 => 0,
+                s if s >= 0.1 => 1,
+                s if s >= 0.01 => 2,
+                s if s >= 0.001 => 3,
+                _ => 4,
+            }
+        }
+        /// Raw register -> value in `unit`.
+        pub fn to_value(&self, raw: u16) -> f64 {
+            let r = if self.signed { s16(raw) as f64 } else { raw as f64 };
+            r * self.scale
+        }
+        /// Value in `unit` -> raw register, `None` if out of the register's range.
+        pub fn to_raw(&self, value: f64) -> Option<u16> {
+            if !value.is_finite() {
+                return None;
+            }
+            let r = (value / self.scale).round();
+            if self.signed {
+                (-32768.0..=32767.0).contains(&r).then_some(r as i16 as u16)
+            } else {
+                (0.0..=65535.0).contains(&r).then_some(r as u16)
+            }
+        }
+        pub fn default_value(&self) -> f64 {
+            self.default as f64 * self.scale
+        }
+    }
+
+    const fn def(addr: u16, name: &'static str, unit: &'static str, scale: f64, signed: bool, default: i32) -> SettingDef {
+        SettingDef { addr, name, unit, scale, signed, default, calibration: false }
+    }
+
+    const fn cal(addr: u16, name: &'static str, unit: &'static str, scale: f64, signed: bool, default: i32) -> SettingDef {
+        SettingDef { addr, name, unit, scale, signed, default, calibration: true }
+    }
+
+    /// Holding 1-17 (18-25 are the output modes, see [`OutputMode`]).
+    pub const SETTINGS: [SettingDef; 17] = [
+        def(1, "Capacity", "Ah", 0.1, false, 1000),
+        def(2, "Full-sync voltage", "V", 0.001, false, 14200),
+        def(3, "Full-sync tail current", "A", 0.1, false, 20),
+        def(4, "Full-sync hold time", "s", 1.0, false, 180),
+        def(5, "Empty backstop voltage", "V", 0.001, false, 12000),
+        def(6, "Empty backstop SoC", "%", 0.1, false, 50),
+        def(7, "Charge efficiency", "%", 0.1, false, 990),
+        cal(8, "Shunt rating, current", "A", 1.0, false, 200),
+        cal(9, "Shunt rating, voltage", "mV", 0.1, false, 750),
+        cal(10, "Current calibration", "x", 0.0001, false, 10000),
+        cal(11, "Current offset", "mV", 0.001, true, 0),
+        cal(12, "Voltage calibration", "x", 0.0001, false, 10000),
+        def(13, "Low SoC alarm", "%", 0.1, false, 200),
+        def(14, "Low voltage alarm", "V", 0.001, false, 12200),
+        def(15, "High voltage alarm", "V", 0.001, false, 14600),
+        def(16, "No-charge temperature", "\u{b0}C", 0.1, true, 0),
+        def(17, "High temperature alarm", "\u{b0}C", 0.1, true, 550),
+    ];
+
+    pub fn setting(addr: u16) -> Option<&'static SettingDef> {
+        SETTINGS.iter().find(|d| d.addr == addr)
+    }
+
+    /// Output mode register (holding 18-25): 0 manual, 1-7 follow alarm 0-6,
+    /// plus 8 to invert.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum OutputMode {
+        Manual,
+        Follow { alarm: u8, inverted: bool },
+        /// A value the contract does not define (8 = "inverted manual", >15).
+        Other(u16),
+    }
+
+    impl OutputMode {
+        pub fn decode(raw: u16) -> Self {
+            match raw {
+                0 => OutputMode::Manual,
+                1..=7 => OutputMode::Follow { alarm: (raw - 1) as u8, inverted: false },
+                9..=15 => OutputMode::Follow { alarm: (raw - 9) as u8, inverted: true },
+                _ => OutputMode::Other(raw),
+            }
+        }
+
+        pub fn encode(self) -> u16 {
+            match self {
+                OutputMode::Manual => 0,
+                OutputMode::Follow { alarm, inverted } => 1 + alarm as u16 + if inverted { 8 } else { 0 },
+                OutputMode::Other(r) => r,
+            }
+        }
+
+        /// Every defined mode, for drop-downs.
+        pub fn all() -> Vec<OutputMode> {
+            let mut v = vec![OutputMode::Manual];
+            for inverted in [false, true] {
+                for alarm in 0..ALARMS as u8 {
+                    v.push(OutputMode::Follow { alarm, inverted });
+                }
+            }
+            v
+        }
+
+        pub fn label(self) -> String {
+            match self {
+                OutputMode::Manual => "manual (coil)".into(),
+                OutputMode::Follow { alarm, inverted: false } => {
+                    format!("on while {}", ALARM_NAMES[alarm as usize])
+                }
+                OutputMode::Follow { alarm, inverted: true } => {
+                    format!("on while NOT {}", ALARM_NAMES[alarm as usize])
+                }
+                OutputMode::Other(r) => format!("undefined ({})", r),
+            }
+        }
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Command {
+        ZeroCurrent = 1,
+        SetFull = 2,
+        SaveSoc = 3,
+        LoadDefaults = 4,
+    }
+
+    impl Command {
+        pub fn code(self) -> u16 {
+            self as u16
+        }
+        pub fn label(self) -> &'static str {
+            match self {
+                Command::ZeroCurrent => "Zero current now",
+                Command::SetFull => "Set full (100 %)",
+                Command::SaveSoc => "Save SoC now",
+                Command::LoadDefaults => "Load defaults",
+            }
+        }
+        /// Commands that overwrite calibration or state and need a confirmation.
+        pub fn is_destructive(self) -> bool {
+            matches!(self, Command::ZeroCurrent | Command::SetFull | Command::LoadDefaults)
+        }
+        pub fn warning(self) -> &'static str {
+            match self {
+                Command::ZeroCurrent => {
+                    "Stores the present shunt reading as the current offset (holding 11). \
+                     Only do this with NO current flowing through the shunt."
+                }
+                Command::SetFull => "Sets the state of charge to 100 % and marks the battery as synced to full.",
+                Command::SaveSoc => "Saves the state of charge to flash now.",
+                Command::LoadDefaults => {
+                    "Resets holding 1-25 (capacity, alarms, calibration, output modes) to the factory defaults."
+                }
+            }
+        }
+    }
+
+    /// Percent -> holding 27 (0.1 %).
+    pub fn soc_reg(percent: f64) -> Option<u16> {
+        let r = (percent * 10.0).round();
+        (0.0..=1000.0).contains(&r).then_some(r as u16)
+    }
+}

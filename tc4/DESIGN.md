@@ -1,0 +1,104 @@
+# TC4 design
+
+Four type-K thermocouple inputs, 8 sinking outputs and 8 voltage inputs around
+a Raspberry Pi Pico, reachable over USB and RS485 (Modbus RTU). The I/O,
+RS485 and power circuits are the series' shared ones
+([../DESIGN.md](../DESIGN.md)); this file covers the thermocouples.
+
+## Block diagram
+
+```
+ J11-J14 TC sockets ──> 10n ──> U11-U14 MAX31855K ──SPI0──> Pico GP2 SCK, GP0 SO
+                                                            GP1, GP3, GP5, GP6 chip selects
+ J2 IN1-8  ──> 8 x input conditioning ──> GP26, 22, 21, 20, 19, 18, 17, 16
+ J1 OUT1-8 <── U2 ULN2803A <── GP15..GP8
+ J6/J7 RS485 <── U4 SP3485 <── GP27 TX, GP28 RX, GP7 DE
+ J5 12 V ──> D80 ──> V+ and D81 -> U5 7805 -> D82 -> VSYS                   USB ──> Pico
+```
+
+## How a thermocouple works
+
+A thermocouple is two different metals (type K: chromel and alumel) joined at
+the tip. A temperature difference along the wires makes a small voltage, about
+**41 uV per degree C** for type K (the Seebeck effect). The voltage depends
+on the difference between the **hot junction** (the tip) and the **cold
+junction**, where the thermocouple wires meet the copper of the board, at the
+socket pins.
+
+So two measurements are needed:
+1. the tiny thermocouple voltage (microvolts), and
+2. the temperature of the cold junction.
+
+The **MAX31855K** does both. It amplifies and digitises the thermocouple
+voltage (14 bits, 0.25 C steps), measures its own die temperature (12 bits,
+0.0625 C) as the cold-junction temperature, adds the two, and sends the
+result over SPI. It assumes the type-K curve is a straight line (41.276
+uV/C). That's good to about +/-2 C from -200 to +700 C; further out the
+real curve bends away and the error grows.
+
+### Layout choices that matter
+
+- **Each chip sits on the underside, directly below its socket**, so the
+  socket's solder joints (the real cold junction) and the chip's sensor are
+  millimetres apart, joined by the same copper, and stay at the same
+  temperature. Any difference between them appears directly as a reading
+  error. It also frees the top of the board around the sockets.
+  That's why each channel has its own converter, instead of one converter
+  multiplexed across all four.
+- **The thermocouple wires land straight on the board** in an Omega PCC-SMP
+  socket (type-K alloy contacts). A thermocouple can't go through the 20-pin
+  ribbon: every extra junction of different metals would add an uncompensated
+  error.
+- **10 nF across T+ and T-** (C51-C54), as the datasheet recommends, filters
+  noise picked up by long probe leads.
+- **Ungrounded probes only.** The MAX31855 biases T- internally and checks it
+  for shorts. A probe whose junction touches a grounded pipe or engine block
+  reads as a "short to GND" fault. Use insulated-junction probes.
+
+### Fault detection
+
+Every reading carries three fault flags from the chip, reported by the
+firmware as:
+
+| Code | Meaning |
+|---|---|
+| OC (1) | Open circuit: probe unplugged or broken |
+| SCG (2) | Thermocouple shorted to ground |
+| SCV (4) | Thermocouple shorted to the 3.3 V supply |
+| ERR (8) | Firmware code: the chip didn't answer (all zeros or all ones on SPI) |
+
+## SPI bus
+
+All four converters share SCK (GP2) and SO (GP0, the Pico's MISO). Each has
+its own chip select (GP1, GP3, GP5, GP6), held high when idle. The MAX31855 is
+read-only (no MOSI). The firmware reads at 1 MHz (the chip allows 5 MHz); a
+conversion takes about 100 ms, and a read returns the latest one.
+
+## The rest of the board
+
+| Block | Parts | Notes |
+|---|---|---|
+| Inputs 1-8 | R11-R18, D11-D18, C11-C18, R21-R28 + D21-D28 | Shared IN bank, [../DESIGN.md section 5](../DESIGN.md) |
+| Outputs 1-8 | U2 ULN2803A, R1-R8 + D1-D8 | Shared OUT-SINK bank, [section 6](../DESIGN.md) |
+| RS485 | U4 and friends | [section 4](../DESIGN.md); DE on the spare GP7, so all 8 inputs stay |
+| 5 V supply | D81, U5, C81, C82, D82 | [section 3](../DESIGN.md) |
+| Decoupling | C61-C64 100n | One at each MAX31855 |
+
+## 12 V current budget
+
+| Load | Current |
+|---|---|
+| Output bank at its 1 A limit | 1.0 A |
+| 8 output LEDs | 0.04 A |
+| Pico, 4 x MAX31855 (1.5 mA each), RS485 via the 7805 | 0.1 A |
+| **Total** | **about 1.15 A, so a 2 A fuse** |
+
+## Firmware behaviour
+
+- `T?` returns all four temperatures (or their fault codes); `J?` returns each
+  chip's cold-junction temperature.
+- Modbus input registers:
+  - 1-4: temperatures in 0.1 C, signed; -32768 = fault
+  - 5-8: fault codes
+  - 9-12: cold junctions in 0.01 C
+- Everything else (inputs, outputs, watchdog, RS485) is as on IO16.

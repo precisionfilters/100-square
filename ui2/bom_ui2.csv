@@ -1,0 +1,38 @@
+Refs,Qty,Value,Package,Notes
+U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
+U2,1,ULN2803A,DIP-18 + 18-pin socket,LED outputs (8 sinking channels); COM (pin 10) to V+
+U3,1,MCP23017-E/SP,DIP-28 (300 mil) + 28-pin socket,I2C I/O expander at 0x20 (A0-A2 = GND) on 3.3 V; port A = LEDs; GPB0-GPB6 = buttons 1-7 (GPB7 is output-only on current silicon)
+RN1,1,10k x8 bussed (e.g. Bourns 4609X-101-103),SIP-9,Button pull-ups to 3.3 V; pin 1 (dot) = common
+RN2,1,10k x8 isolated (e.g. Bourns 4116R-1-103),DIP-16,Button series resistors (static / wiring-fault protection; a 12 V mistake pushes under 1 mA into the MCP23017). Same part as level8's RN2
+C1,1,100n,Ceramic disc 2.5 mm pitch,U3 decoupling
+R1 R2,2,10k,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL); 2k2-10k all work on this short bus
+R3,1,10k,1/4 W axial mounted upright,U3 RESET pull-up
+J1 J2,2,20-pin (2x10) shrouded box header,2.54 mm vertical,J1 LED1-8 (OUT-SINK: 1+3 = V+ 12 V; 5-19 odd = LED1-8; evens GND) / J2 BTN1-8 (IN-SW: 1+3 n/c; 5-19 odd = button to GND; evens GND)
+J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles on the wires"
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
+J11 J12,2,1x16 pin header,2.54 mm vertical,Displays 1 and 2 in the HD44780 module's own pin order (pin 1 = GND = square pad). Short 16-way ribbon / jumper cable to the 20x4 module
+RV1 RV2,2,10k trimmer (Bourns 3266Y or similar),3266Y vertical,Display contrast (V0)
+Q1 Q2,2,BC337,TO-92,Backlight switches (up to ~500 mA; 20x4 backlights draw 60-160 mA)
+R11 R12,2,1k,1/4 W axial mounted upright,Backlight base resistors
+R21 R22,2,wire link (lead offcut),1/4 W axial footprint,Backlight series resistor: wire link if the display has its own backlight resistor; else (5 V - Vf) / I
+J8 J9,2,JST XH B5B-XH-A (5-pin),2.5 mm vertical,Encoders 1 and 2: 1 = A  2 = GND  3 = B  4 = switch  5 = GND. Cable side: XHP-5 housing + SXH-001T-P0.6 crimps
+Encoders,2,24-detent rotary encoder with push switch (Bourns PEC11R-4220F-S0024 / ALPS EC11),Panel mount,Off-board; common (C) to pin 2
+R31-R36,6,10k,1/4 W axial mounted upright,Encoder pull-ups (A / B / switch)
+R41-R46,6,10k,1/4 W axial mounted upright,Encoder series resistors
+C31-C36,6,10n,Ceramic disc 2.5 mm pitch,Encoder filter caps
+U4,1,SP3485EN / SP3485CP (3.3 V RS485 transceiver),DIP-8 (8-pin socket optional),Standard 8-pin RS485 pinout
+C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
+R71,1,120,1/4 W axial mounted upright,Bus termination (switched by JP1)
+R72 R73,2,390,1/4 W axial mounted upright,Bus bias A to 3V3 / B to GND (switched by JP2)
+R74,1,10k,1/4 W axial mounted upright,DE pull-down: receive while the Pico boots
+R75,1,10k,1/4 W axial mounted upright,RO pull-up
+JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus
+JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
+J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
+U5,1,R-78E5.0-1.0 (Recom) or TSR 1-2450 (Traco),SIP-3 in the TO-220 holes,1 A switching 5 V regulator: two 20x4 backlights + Pico. A 7805 would need a heatsink here
+D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
+D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
+C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input (330n-1u all work)
+C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
+F1,1,2 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 1.25 A)
+H1-H4,4,M3 mounting hole,3.2 mm,

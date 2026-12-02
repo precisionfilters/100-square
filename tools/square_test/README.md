@@ -1,0 +1,208 @@
+# square_test
+
+Desktop tester for the boards of the 100-square series (io16, tc4, ui2,
+level8, bat1) over **Modbus RTU** with a USB-to-RS485 adapter. Written in Rust
+with egui (eframe). The register maps it uses are the contract in
+[`lib/firmware/REGISTERS.md`](../../lib/firmware/REGISTERS.md); change the
+firmware, that file and this program together.
+
+## Build and run
+
+Needs Rust 1.88 or newer (built with 1.98) and cargo.
+
+```
+cd tools/square_test
+cargo build --release
+target/release/square_test.exe          # Windows (no console window)
+cargo run --release                     # or build + run in one go
+cargo test                              # unit + integration tests, no hardware
+cargo clippy --all-targets
+```
+
+No hardware at hand? Run simulated boards on this PC and connect the program to
+them over TCP:
+
+```
+cargo run --example sim_bus                       # 127.0.0.1:5020, boards 1-5 = io16, tc4, ui2, level8, bat1
+cargo run --example sim_bus -- 5021 1:io16,7:bat1 # own port and boards
+```
+
+then pick **TCP**, enter `127.0.0.1:5020`, **Connect**, **Scan**. The TCP link
+carries the same raw RTU bytes (address, PDU, CRC) as the serial line; it is
+not Modbus/TCP.
+
+## Wiring the USB-RS485 adapter
+
+Each Pico board has two RS485 connectors, **J6 and J7** (JST XH, 3 pin, right
+edge), wired straight through so boards daisy-chain:
+
+| JST pin | Signal | Adapter terminal |
+|---|---|---|
+| 1 | A (non-inverting, "D+") | A / D+ / 485+ |
+| 2 | B (inverting, "D-") | B / D- / 485- |
+| 3 | GND | GND (always connect it) |
+
+- Use twisted pair for A/B. If nothing answers at all, swap A and B: adapter
+  makers do not agree on the names.
+- **TERM** jumper (120 R across A-B): fit it only on the two boards at the
+  physical ends of the cable. For a short bench cable with one board, one
+  terminated end is enough.
+- **BIAS** jumpers (390 R A to 3.3 V, B to GND): fit both on exactly one board
+  per bus, or none if the adapter biases the line (many do, with 10k-ish
+  resistors; that is fine on a short bench bus).
+- Boards with an RS485 port run from their 12 V input; the adapter does not power them.
+
+Defaults on every board: **address 1, 19200 baud, 8N1**. A brand-new board
+therefore always answers at address 1 - put new boards on the bus one at a
+time and move each to its own address (board tab, "Change address / baud
+rate") before adding the next.
+
+## The window
+
+**Connection bar (top).** Serial or TCP; serial port picker with **Refresh**;
+baud rate (1200-115200; over TCP it only sets the timing); **Connect** /
+**Disconnect**. Second row: response timeout (time to the first reply byte,
+default 200 ms), retries after a timeout or a bad frame (exceptions are never
+retried), polling on/off and period, and the **Traffic log** toggle.
+
+**Boards (left).** Scan an address range (default 1-10, up to 247); each
+address gets one read of input registers 100-103, so each silent address costs
+one timeout. Found boards are listed with address, type, firmware version
+(0x0201 shows as 2.1) and the board's good / bad-CRC frame counters. "Add a
+board by hand" puts a board in the list without scanning.
+
+**Tabs (centre).** *Raw registers* plus one tab per board. Only the selected
+board's tab is polled (every poll period), so a busy bus stays responsive.
+Values that have not been read yet show as `--` or a hollow lamp. Settings use
+an edit box seeded from the board: change it, the **Write** button lights up,
+click it to write (or **undo**).
+
+Every board tab starts with a common section:
+- type, firmware version, good / bad-CRC frame counters, holding 100/101
+  (address and baud as the board reports them), last error;
+- **Read all now** (also works with polling off);
+- **Run self test** (see below) with its PASS / FAIL list;
+- **Change address / baud rate**: both ask for confirmation. The board
+  stores the value in flash and answers at the new address / baud rate from
+  the next frame on (its reply still comes from the old one). After the board
+  acknowledges, the program moves the board in its list (address) or switches
+  its own port to the new rate (baud). Other boards on the bus keep their
+  rate, so they stop answering until you switch back.
+- **Forget this board** (list only, no bus traffic).
+
+Board specifics:
+- **io16**: 16 output buttons (green = on, click toggles with function 05),
+  All on / All off (function 15), 7 input lamps, comms watchdog (seconds, 0 =
+  off) and input debounce (ms, 0-10000).
+- **tc4**: 8 outputs, 8 inputs, TC1-TC4 temperatures with the fault text
+  (open circuit, short to GND, short to VCC, converter not answering), cold
+  junctions, watchdog and debounce.
+- **ui2**: 8 LED buttons, button and encoder-switch lamps with press counters,
+  encoder positions, status (MCP23017 answering, backlights idle), backlight
+  sliders (written when you let go), idle timeout / level, encoder edges per
+  detent (1-4), button debounce. Two text editors, 4 lines x 20 characters,
+  monospaced: **Send** writes all 40 registers of that display with function
+  16, **Read** loads what the board holds (done once when the tab opens),
+  **Test pattern** and **Clear**. Characters outside printable ASCII are sent
+  as `?`; longer lines are cut at 20.
+- **level8**: big level readout; one row per probe (probe 8 at the top) with
+  wet / changing / fault lamps, a raw swing bar (red line = wet threshold,
+  amber line = dry-again level from the hysteresis), the swing in counts and
+  volts peak to peak, and an editable threshold. "Set all thresholds" writes
+  holding 0-7 in one go. Settings: hysteresis %, slosh delay (s), drive
+  frequency (100-2000 Hz), probes fitted (1-8).
+- **bat1**: voltage, current (+ = charging), power, remaining Ah, time to
+  empty / full, SoC bar, NTC1/NTC2, shunt mV, hours since full; alarm and
+  status lamps; for each output a coil button (manual mode), a lamp for the
+  output as driven (input 10) and a mode drop-down (manual / on while alarm n /
+  on while NOT alarm n); the settings grid for holding 1-17 with units and
+  defaults (calibration rows 8-12 ask before writing); command buttons (zero
+  current, set full, save SoC, load defaults - all but "save SoC" ask first) and
+  **Set SoC**.
+
+**Raw registers.** Pick slave, table, start and count and **Read** (results
+as unsigned, signed, hex, binary and two-character text). For coils and
+holding registers: **Write single** (function 05 / 06, first value) or **Write
+multiple** (15 / 16). Values: `123, 0x1F, 0b101, -5` for registers; `1 0 on
+off` for coils. Slave 0 is broadcast (writes only, no reply).
+
+**Traffic log (bottom, toggle).** Every TX / RX frame in hex with the time in
+seconds since the program started and the outcome (ok, timeout, CRC error,
+exception ...). Pause and Clear; the last 5000 lines are kept. The status
+bar under it always shows the counters: frames sent, good replies, timeouts,
+CRC errors, exceptions, bad frames (wrong address / function / length / echo),
+retries.
+
+### Self test
+
+Per board, scripted, with a PASS / FAIL line per check:
+- identity (input 100-103, board type matches), holding 100/101 sane;
+- every range of the board reads (coils, discrete inputs, input and holding
+  registers);
+- an address past the board's items is refused with exception 02;
+- a harmless setting is written with function 06, read back, and restored
+  with function 16 (io16/tc4 debounce, ui2 debounce, level8 slosh delay, bat1
+  low-SoC alarm);
+- where REGISTERS.md gives a range, an out-of-range value is refused with
+  exception 03 (io16 debounce 10001, ui2 edges per detent 5, level8 probes
+  fitted 9);
+- outputs: all off (15), each output on and off in turn (05) with the coils and
+  holding 0 read back (for bat1 the manual outputs are also checked as driven,
+  input 10), a bit pattern through holding 0 (06), then the original states
+  restored (15);
+- ui2: both displays get a test pattern (16), read back, original text restored;
+- tc4: temperatures agree with the fault codes; level8: the level matches the
+  wet bits; bat1: command register reads 0, SoC in range;
+- the good-frame counter went up.
+
+It never changes the address or baud rate, never touches bat1 calibration,
+commands or the state of charge, and puts back everything it changes. The
+outputs do switch, so disconnect anything that must not move.
+
+## Library use (headless tests)
+
+`src/lib.rs` is a library the GUI uses; tests and scripts can use it directly:
+
+```rust
+use square_test::{modbus::Master, transport::{SerialTransport, TcpTransport}};
+let t = SerialTransport::open("COM7", 19200)?;      // or TcpTransport::connect("127.0.0.1:5020", 19200, timeout)
+let mut m = Master::new(Box::new(t));               // 200 ms timeout, 1 retry; with_timeout / with_retries
+let shared = m.read_input(1, 100, 4)?;              // read_coils / read_discrete / read_holding / read_input
+m.write_coil(1, 0, true)?;                          // write_register / write_coils / write_registers
+let checks = square_test::selftest::run(&mut m, 1, square_test::boards::BoardType::Io16, &mut |_| {});
+```
+
+Modules: `modbus` (CRC, frames, reply validation, timing, `Master`),
+`transport` (serial, TCP, in-memory), `boards` (typed decode / encode per
+REGISTERS.md), `selftest`, `sim` (simulated slaves that behave like
+`modbus_rtu.c`, plus `serve_tcp`), `comms` (the thread the GUI talks to over
+channels).
+
+## Notes on REGISTERS.md
+
+Where the contract left room, this program assumes:
+- bat1 output modes: `1-7 = follow alarm 0-6, plus 8 to invert` is taken
+  literally, so 9 = on while alarm 0 (low SoC) is NOT present. The example in
+  REGISTERS.md says 9 = "low voltage NOT present", which would be alarm 1;
+  the drop-down shows the raw number next to each mode so either reading can
+  be checked against the firmware. 8 ("inverted manual") is shown as undefined.
+- tc4 cold junctions (input 9-12) read -32768 when the converter does not
+  answer (as `tc4/firmware/main.c` does); shown as "not available".
+- tc4 fault codes are treated as bits (several may be set at once).
+- Firmware version: high byte major, low byte minor (0x020A shows as 2.10).
+- ui2 text: bytes above 0x7E read back show as `?`.
+
+## Trying it without hardware: virtual boards
+
+`../../lib/firmware/hosttest/build_vboards.sh` builds each board's **real
+firmware** as a PC program that serves its RS485 port over TCP (io16 5021,
+tc4 5022, ui2 5023, level8 5024, bat1 5025). Start one or more
+`build/vboard_<board>.exe`, choose "TCP" in the connection bar and enter
+`127.0.0.1:<port>`. The virtual boards simulate their inputs: io16/tc4 loop
+each output back to the matching input, level8 fills and empties a tank,
+bat1 cycles a battery through discharge, charge and rest.
+
+Headless self test (no window), against virtual or real boards:
+
+    cargo run --release --example check_boards -- 127.0.0.1:5021 127.0.0.1:5025
+    cargo run --release --example check_boards -- COM5 --addr 1,2,3

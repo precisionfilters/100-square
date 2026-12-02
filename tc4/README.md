@@ -1,0 +1,119 @@
+# 100-square TC4 (Raspberry Pi Pico + 4 thermocouples, RS485)
+
+The IO16 board with its second output bank swapped for four type-K
+thermocouple inputs: 8 inputs (5-24 V), 8 sinking outputs (ULN2803A) and 4
+thermocouples (MAX31855K), controlled over USB or over an RS485 bus (Modbus
+RTU). 99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`. Runs from the
+12 V input on its own, or from USB; the Pico appears as a plain USB serial
+port.
+
+v2 (RS485) replaced v1's two analog inputs: GP27/GP28 now carry the RS485
+data and the spare GP7 switches the transceiver's direction. The RS485 and
+5 V section is the same as on the IO16 board (`../lib/pico_rs485_block.py`).
+
+## Files
+
+| File | What |
+|---|---|
+| `tc4_gerbers.zip` | Upload to JLCPCB / PCBWay (2 layers, 100 x 100 mm tier; includes the bottom paste layer for the SOIC-8s) |
+| `tc4.kicad_pcb` | Board, opens in KiCad 10 |
+| `tc4_schematic.pdf`, `tc4.kicad_sch` | One-page schematic, generated from the board by `../lib/make_schematic.py` (so it always matches the PCB) |
+| `DESIGN.md` | How each circuit works and why the values are what they are |
+| `TESTING.md` | Power-up and test procedure, with expected readings |
+| `build_tc4.py`, `silk_tc4.py` | Regenerate the board with KiCad's Python |
+| `bom_tc4.csv` | Parts list |
+| `firmware/` | Pico firmware in C (Pico SDK) - builds `tc4.uf2`; also uses `../lib/firmware/` (Modbus) |
+| `tc4.py` | PC-side Python module for the USB port (`pip install pyserial`) |
+| `../lib/rv_series.pretty` | Thermocouple socket footprint (+ `make_pcc_smp_footprint.py`) |
+
+## Thermocouples
+
+- **Sockets:** Omega PCC-SMP-K miniature sockets, "+" marked: TC1 on the left
+  edge below the OUT header, TC2-TC4 on the bottom edge (left to right). Four
+  don't fit on one edge with room around each plug. Fit the mounting bracket
+  that comes with each socket. Probes need a miniature (SMP) type-K plug.
+- **Converter:** one MAX31855K per channel, **on the underside of the board,
+  directly below its socket**, so the socket's solder joints (the cold
+  junction) and the chip's own temperature sensor stay at the same
+  temperature. Range -200 to +1350 C, 0.25 C steps, about +/-2 C
+  (-200 to +700 C).
+- **Use ungrounded (insulated-junction) probes.** A probe whose tip touches a
+  grounded pipe or engine block reads as a short-to-GND fault.
+- **SPI:** SPI0 - SCK GP2, SO GP0, chip selects GP1 (TC1), GP3 (TC2), GP5
+  (TC3), GP6 (TC4). GP4 is spare.
+- The MAX31855K is surface-mount only (SOIC-8, 1.27 mm pitch) and sits on the
+  **bottom** of the board: solder the four chips first, with the board upside
+  down (tack one corner, then drag-solder the rest with flux), then fit the
+  through-hole parts and sockets on top. They're the only bottom-side parts.
+
+## Using it from Python
+
+```python
+from tc4 import IoBoard
+
+with IoBoard() as board:
+    board.out[1] = True
+    print(board.temps)          # [23.25, 24.0, None, 81.5]  (None = fault)
+    print(board.tc_faults)      # [None, None, 'OC', None]
+    print(board.cold_junction)  # each MAX31855's own temperature
+    board.set_modbus(5)         # this board answers at Modbus address 5
+```
+
+## RS485 / Modbus RTU
+
+Default **address 1, 19200 baud, 8N1**, changed from USB (`M 5 9600`) or over
+Modbus (holding registers 100/101) and kept in flash. Wiring, termination and
+bias jumpers are exactly as on the IO16 board - see `../io16/README.md`.
+
+| Table | Address | What |
+|---|---|---|
+| Coils (01, 05, 15) | 0-7 | OUT1-OUT8 |
+| Discrete inputs (02) | 0-7 | IN1-IN8 (debounced) |
+| Input registers (04) | 0 | IN1-8 as bits |
+| | 1-4 | TC1-TC4 in 0.1 deg C, signed (-32768 = fault) |
+| | 5-8 | TC1-TC4 fault: 0 OK, 1 open, 2 short to GND, 4 short to VCC, 8 no reply |
+| | 9-12 | cold junction of TC1-TC4 in 0.01 deg C, signed |
+| Holding registers (03, 06, 16) | 0 | OUT1-8 as bits |
+| | 1 | comms watchdog, 0.1 s steps (0 = off) |
+| | 2 | input debounce, ms |
+| | 100 / 101 | Modbus address / baud / 100 (saved) |
+| Input registers | 100 / 101 / 102 | firmware version / good frames / bad-CRC frames |
+| | 103 | board type (2 = tc4) |
+
+For example, with `pip install minimalmodbus` and a USB-RS485 adapter:
+
+```python
+import minimalmodbus
+b = minimalmodbus.Instrument("COM7", 1)
+temps = [t / 10 for t in b.read_registers(1, 4, functioncode=4)]   # TC1-4, deg C
+```
+
+## Serial protocol
+
+As the IO16 board (`../io16/README.md`, including `M` for the Modbus
+settings), except outputs are 8 bits and there are 8 inputs, plus:
+
+| Send | Reply | Meaning |
+|---|---|---|
+| `O 05` | `OK` | set the 8 outputs (here OUT1 + OUT3) |
+| `T?` | `T 23.25 24.00 OC 81.50` | thermocouples TC1-TC4 in deg C, or a fault: `OC` open, `SCG` shorted to GND, `SCV` shorted to VCC, `ERR` no reply |
+| `J?` | `J 24.06 24.12 24.00 24.19` | cold-junction (chip) temperature of each converter |
+| `V?` | `tc4 2.1` | firmware version |
+
+## Wiring and power
+
+- J1 = OUT1-8 (left edge), J2 = IN1-8 (right edge): same series pinout as
+  the IO16 board. J6/J7 = RS485 (right edge, below J2): 1 = A, 2 = B,
+  3 = GND, daisy-chained.
+- **Outputs:** up to about 300 mA per channel (ULN2803A driven from 3.3 V
+  logic) and about 1 A for the whole bank.
+- **12 V current: 1.15 A max, fuse at 2 A** (the output bank at 1 A, the 8
+  output LEDs, and up to 0.1 A for the Pico, converters and RS485 through the
+  7805). D81 protects the Pico's supply from reversed polarity, but not the
+  output bank.
+- Resistor math for the input threshold and LEDs, and the RS485 bias math, are
+  on the back of the board (same as the IO16 board).
+
+Not yet built or tested. The firmware's thermocouple decoding, Modbus
+handling and PIO serial timing are tested on a PC (simulated hardware), not on
+a real Pico.

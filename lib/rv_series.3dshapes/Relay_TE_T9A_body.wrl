@@ -1,0 +1,31 @@
+#VRML V2.0 utf8
+# TE T9A relay body, 27.43 x 32.51 x 27.94 mm (KiCad VRML units = 2.54 mm),
+# origin at the body centre on the board surface. Two 6.35 mm quick-connect
+# tabs on top as a visual cue only.
+Transform {
+  translation 0 0 5.5
+  children [
+    Shape {
+      appearance Appearance { material Material { diffuseColor 0.08 0.08 0.08 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+      geometry Box { size 10.799 12.799 11.0 }
+    }
+  ]
+}
+Transform {
+  translation 1.6 3.0 11.8
+  children [
+    Shape {
+      appearance Appearance { material Material { diffuseColor 0.8 0.8 0.75 specularColor 0.6 0.6 0.6 shininess 0.6 } }
+      geometry Box { size 2.5 0.32 3.1 }
+    }
+  ]
+}
+Transform {
+  translation -2.4 3.0 11.8
+  children [
+    Shape {
+      appearance Appearance { material Material { diffuseColor 0.8 0.8 0.75 specularColor 0.6 0.6 0.6 shininess 0.6 } }
+      geometry Box { size 2.5 0.32 3.1 }
+    }
+  ]
+}

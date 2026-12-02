@@ -1,0 +1,185 @@
+# 100-square IO16 (Raspberry Pi Pico, 16 out / 7 in, RS485)
+
+7 inputs (5-24 V) and 16 sinking outputs (2x ULN2803A), controlled over USB
+or over an RS485 bus (Modbus RTU). Runs from the 12 V input on its own, or
+from USB. The Pico appears as a plain USB serial port; no driver needed on
+Windows.
+
+v2 (RS485) replaced v1's two analog inputs and IN8: GP27/GP28 now carry the
+RS485 data and GP16 switches the transceiver's direction.
+
+## Files
+
+| File | What |
+|---|---|
+| `io16_gerbers.zip` | Upload to JLCPCB / PCBWay (99.5 x 99.5 mm, 2 layers) |
+| `io16.kicad_pcb` | Board, opens in KiCad 10 |
+| `io16_schematic.pdf`, `io16.kicad_sch` | One-page schematic, generated from the board by `../lib/make_schematic.py` (so it always matches the PCB) |
+| `DESIGN.md` | How each circuit works and why the values are what they are |
+| `TESTING.md` | Power-up and test procedure, with expected readings |
+| `build_io16.py`, `silk_io16.py` | Regenerate the board with KiCad's Python |
+| `../lib/pico_rs485_block.py`, `../lib/pico_rs485_silk.py` | RS485 + 5 V section, shared with tc4 |
+| `bom_io16.csv` | Parts list |
+| `firmware/` | Pico firmware in C (Pico SDK); also uses `../lib/firmware/` (Modbus) |
+| `io16.py` | PC-side Python module for the USB port (`pip install pyserial`) |
+
+## Building the firmware
+
+Easiest: install VS Code and the **Raspberry Pi Pico** extension, which
+installs the Pico SDK, compiler, CMake and Ninja. Then open `firmware/` with
+"Import Project", build, and you get `io16.uf2`. The build pulls the
+shared Modbus code from `../lib/firmware/`, so keep the folder layout.
+
+From a command line with the SDK already installed:
+
+    cd firmware
+    cmake -B build -G Ninja -DPICO_SDK_PATH=C:/path/to/pico-sdk
+    cmake --build build
+
+Use `-DPICO_BOARD=pico_w` for a Pico W.
+
+To flash: hold BOOTSEL on the Pico, plug it in, and copy `io16.uf2` to the
+`RPI-RP2` drive that appears. The Pico reboots running the firmware.
+
+## Using it from Python (USB)
+
+```python
+from io16 import IoBoard
+
+with IoBoard() as board:       # finds the COM port by itself
+    board.out[1] = True        # OUT1 on
+    if board.inp[2]:           # IN2 high?
+        board.out[12] = True
+    board.set_modbus(5)        # this board answers at Modbus address 5
+```
+
+`python io16.py` runs a quick self-test: walks the outputs and prints input changes.
+
+## RS485 / Modbus RTU
+
+Default **address 1, 19200 baud, 8N1**. Change both from USB (`M 5 9600`) or
+over Modbus (holding registers 100/101); they are kept in flash.
+
+| Table | Address | What |
+|---|---|---|
+| Coils (01, 05, 15) | 0-15 | OUT1-OUT16 |
+| Discrete inputs (02) | 0-6 | IN1-IN7 (debounced) |
+| Input register (04) | 0 | IN1-7 as bits |
+| Holding registers (03, 06, 16) | 0 | OUT1-16 as bits |
+| | 1 | comms watchdog, 0.1 s steps (0 = off): outputs off if no USB or Modbus request for that long |
+| | 2 | input debounce, ms |
+| | 100 | Modbus address 1-247 (saved) |
+| | 101 | baud / 100: 12, 24, 48, 96, 192, 384, 576, 1152 (saved; used after the reply) |
+| Input registers | 100 | firmware version (0x0201) |
+| | 101, 102 | frames received for this board / frames with a bad CRC |
+| | 103 | board type (1 = io16) |
+
+Broadcast (address 0) writes are carried out without a reply. Bad requests
+get the usual exception replies (01 function, 02 address, 03 value).
+
+From a PC with a USB-RS485 adapter, e.g. with `pip install minimalmodbus`:
+
+```python
+import minimalmodbus
+b = minimalmodbus.Instrument("COM7", 1)      # adapter port, board address
+b.serial.baudrate = 19200
+b.write_bit(0, 1, functioncode=5)            # OUT1 on
+print(b.read_bits(0, 7, functioncode=2))     # IN1-7
+```
+
+**Wiring the bus:** J6 and J7 are the same bus (straight through), so boards
+daisy-chain: 1 = A, 2 = B, 3 = GND. Use twisted pair for A/B, and run the GND
+wire too. Fit the **TERM** jumper (120 R across A-B) only on the two boards
+at the physical ends of the cable. Fit both **BIAS** jumpers (390 R pull-up
+on A, pull-down on B) on exactly one board per bus, or leave them off if the
+master already biases the line. With both ends terminated the bias gives
+3.3 V x 60 / (2 x 390 + 60) = 0.24 V across A-B, above the receivers' 0.2 V.
+
+## USB serial protocol (any language or a terminal)
+
+Text lines, hex values, bit 0 = channel 1.
+
+| Send | Reply | Meaning |
+|---|---|---|
+| `O 0005` | `OK` | set all 16 outputs (here OUT1 + OUT3) |
+| `O?` | `O 0005` | read back outputs |
+| `S 12 1` | `OK` | set one output (1-16) |
+| `I?` | `I 3A` | read inputs IN1-7 (debounced) |
+| `W 2000` | `OK` | outputs off if no command (USB or Modbus) for 2 s (0 = off, default) |
+| `D 20` | `OK` | input debounce, ms (default 20) |
+| `E 0` / `E 1` | `OK` | input-change events off/on (default on) |
+| `M 5` / `M 5 9600` | `OK` | Modbus address (and baud), saved in flash |
+| `M?` | `M 5 9600 120 0` | address, baud, good frames, bad-CRC frames |
+| `P` | `OK` | ping (feeds the watchdog) |
+| `V?` | `io16 2.1` | firmware version |
+
+Sent by the board on its own: `I hh` when inputs change, `! WATCHDOG` when the
+watchdog switched the outputs off.
+
+## Changing resistors for your setup
+
+The same notes are printed on the back of the board.
+
+**Digital input threshold** (per channel, R11-R17, fitted 10k). The series
+resistor and the Pico's internal pull-down (about 50-80k) form a divider, and
+the Pico reads high above about 2.0 V at its pin:
+
+    Von ~ 2.0 V x (R + 50k) / 50k
+
+| R11-R17 | Input reads ON above about |
+|---|---|
+| 10k (fitted) | 2.4 V |
+| 47k | 3.9 V |
+| 100k | 6 V |
+| 200k | 10 V |
+
+Because the pull-down varies from chip to chip, treat these as approximate;
+real thresholds run a little lower (up to ~25 % at high R values). A higher
+threshold rejects noise and leakage on long 12 V runs; 100k (about 6 V) is a
+good choice for 12 V switches.
+
+**Indicator LEDs:** R = (supply - 2 V) / 4 mA. Input LEDs R21-R27 use the
+input voltage, output LEDs R1-R8 and R31-R38 use V+. 2k2 suits 12 V; use 4k7
+for 24 V.
+
+## Wiring and power
+
+Every bank uses the same 20-pin (2x10, 2.54 mm) shrouded box header and the
+same pinout - the series standard in `../BOARD_SERIES.md` - so one ribbon-cable
+layout fits all of them. Pins 1 and 3 are bank V+ and are never ground, so a
+ribbon plugged into the wrong bank can't short the load supply:
+
+| Pins | Output banks (J1, J3) | Input bank (J2) |
+|---|---|---|
+| 1, 3 | V+ | not connected |
+| 5, 7, 9 ... 17 | channel 1-7 | IN1-IN7 |
+| 19 | channel 8 | not connected (was IN8) |
+| all even pins | GND | GND |
+
+**J5 +12 V / J50 GND** (6.35 mm tabs, top left - the series-standard spot):
++12 V goes through D80 (1N5822, reverse-polarity protection) and feeds both output banks' V+ (same as pins 1/3 of J1 and J3) and, through
+D81 (1N4001) and a 7805 regulator, the Pico (D82 1N5819 into VSYS). The board
+runs from 12 V alone; USB can be plugged in at the same time.
+
+**12 V current: 2.2 A max, fuse at 3 A** (two output banks at 1 A each, the
+16 output LEDs, and up to 0.1 A for the Pico and RS485 through the 7805).
+D81 protects the Pico's supply from reversed polarity, but not the output
+banks, so still wire it carefully.
+
+On a ribbon cable every signal wire sits next to a ground wire. J1 = OUT1-8
+(left edge), J3 = OUT9-16 (bottom edge), J2 = IN1-7 (right edge), J6/J7 =
+RS485 (right edge, below J2). The ground row is always the one along the board
+edge; pin 1 is marked.
+
+- **Outputs:** the load goes between V+ and OUTn. V+ is your load supply
+  (also feeds the output LEDs and the ULN2803As' flyback diodes); load supply
+  negative to GND. Each output header carries V+ on two pins and GND on ten.
+  Up to about 300 mA per output (the ULN2803A driven from the Pico's 3.3 V
+  logic doesn't saturate reliably above that), and keep each bank of 8 to
+  about 1 A total
+  (ULN2803A heat, and ribbon-cable wires are only good for about 1 A each).
+- **Inputs:** INn reads on above ~2.5 V, up to 24 V. Input ground = GND.
+- Board GND is the PC's USB ground and the RS485 GND; nothing is isolated.
+
+Not yet built or tested. The firmware's Modbus handling and its PIO serial
+timing are tested on a PC (simulated hardware), not on a real Pico.

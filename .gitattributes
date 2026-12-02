@@ -1,0 +1,7 @@
+# Keep every text file with LF line endings, as written (bash scripts break
+# with CRLF), whatever core.autocrlf says.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.zip binary
+*.wrl text eol=lf

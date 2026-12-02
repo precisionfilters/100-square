@@ -1,0 +1,102 @@
+# Shared RS485 + 5 V supply block for the Pico boards (io16, tc4).
+#
+# exec'd by their build scripts after their own PARTS list is set up (needs
+# RV and CD3 from the script).  Positions are the series standard - see
+# ../BOARD_SERIES.md, "RS485".
+#
+# RS485 (right edge, below the IN header):
+#   U4  SP3485 (3.3 V, DIP-8): RO -> RX485, RE#+DE -> DE485, DI <- TX485
+#   R75 10k RO pull-up (RO floats while transmitting), R74 10k DE pull-down
+#   (receive until the firmware says otherwise), C71 100n decoupling
+#   J6, J7  JST-XH 3-pin, wired straight through: 1 = A, 2 = B, 3 = GND
+#   JP1 TERM: R71 120R across A-B (fit at the two ends of the bus only)
+#   JP2 BIAS: R72 390R A -> 3V3, R73 390R B -> GND (fit on one node only)
+#
+# 5 V supply (top edge, right of the Pico, next to its VSYS pin):
+#   V+ -> D81 1N4001 (reverse protection) -> U5 7805 -> D82 1N5819 -> VSYS
+#   C81 1u on the 7805 input, C82 100n on its output.  The Pico's own
+#   Schottky diode ORs VSYS with USB VBUS, so USB and 12 V can both be on.
+#
+# 12 V input (series standard, BOARD_SERIES.md section 3; replaces any "J5"
+# the board script listed):
+#   J50 GND and J5 +12V: Keystone 1287-ST 6.35 mm quick-connect tabs, blades
+#   along Y, at (5.0, 14.0) and (17.0, 14.0)
+#   D80 1N5822 Schottky in series: +12V_IN -> V+, so a reversed supply is
+#   blocked for the whole board (output banks included)
+
+DIP8 = ("Package_DIP", "DIP-8_W7.62mm")
+JST3 = ("Connector_JST", "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical")
+PH12 = ("Connector_PinHeader_2.54mm", "PinHeader_1x02_P2.54mm_Vertical")
+PH22 = ("Connector_PinHeader_2.54mm", "PinHeader_2x02_P2.54mm_Vertical")
+TO220 = ("Package_TO_SOT_THT", "TO-220-3_Vertical")
+DO41V = ("Diode_THT", "D_DO-41_SOD81_P2.54mm_Vertical_AnodeUp")
+
+RS485_X, RS485_Y = 64.5, 60.0          # U4 pin 1
+# bus connectors on the right edge, 16 mm apart, clear of the corner standoff
+JST_X, J6_Y, J7_Y = 95.5, 63.0, 79.0   # pin 1 of each bus connector
+
+# 5 V supply: top edge, right of the Pico (next to its VSYS pin). A board
+# that needs another arrangement sets PSU_POS = {ref: (x, y, rot)} and
+# PSU_SILK = {label: (x, y)} before exec'ing this file.
+PSU_X, PSU_Y = globals().get("PSU_ORIGIN", (65.0, 5.0))     # U5 pin 1
+_psu = {
+    "U5": (PSU_X, PSU_Y, 0),
+    "D81": (PSU_X + 1.54, PSU_Y + 5.0, 180),
+    "C81": (PSU_X + 4.6, PSU_Y + 5.0, 0),
+    "D82": (PSU_X + 1.54, PSU_Y + 9.2, 180),
+    "C82": (PSU_X + 4.6, PSU_Y + 9.2, 0),
+}
+_psu.update(globals().get("PSU_POS", {}))
+PSU_SILK_POS = {"4001": (PSU_X + 0.4, PSU_Y + 2.5), "5819": (PSU_X + 0.4, PSU_Y + 11.9),
+                "1u": (PSU_X + 9.9, PSU_Y + 5.0), "100n": (PSU_X + 9.9, PSU_Y + 9.2),
+                "Pico 5V": (PSU_X - 3.6, PSU_Y + 3.0, 90)}   # (x, y[, rotation])
+PSU_SILK_POS.update(globals().get("PSU_SILK", {}))
+
+# RS485 jumpers and their resistors: a board whose own connectors need that
+# area sets RS485_POS = {ref: (x, y, rot)} for R71, R72, R73, JP1, JP2 before
+# exec'ing this file (the silkscreen labels follow the parts).
+_rs = {"R72": (78.0, 63.0, 90), "R73": (81.3, 63.0, 90), "R71": (76.0, 80.0, 0),
+       "JP2": (83.0, 70.5, 0), "JP1": (83.0, 80.0, 90)}
+_rs.update(globals().get("RS485_POS", {}))
+RS485_PARTS_POS = _rs
+
+PARTS += [
+    ("U4", DIP8, "SP3485", (RS485_X, RS485_Y), 0,
+     {"1": "RX485", "2": "DE485", "3": "DE485", "4": "TX485",
+      "5": "GND", "6": "RS_A", "7": "RS_B", "8": "3V3"}),
+    ("R75", RV, "10k", (57.6, 60.4), 0, {"1": "3V3", "2": "RX485"}),
+    ("R74", RV, "10k", (57.6, 64.6), 0, {"1": "GND", "2": "DE485"}),
+    ("C71", CD3, "100n", (74.4, 60.3), 270, {"1": "3V3", "2": "GND"}),
+    ("R72", RV, "390", _rs["R72"][:2], _rs["R72"][2], {"1": "BIAS_A", "2": "RS_A"}),
+    ("R73", RV, "390", _rs["R73"][:2], _rs["R73"][2], {"1": "BIAS_B", "2": "RS_B"}),
+    ("R71", RV, "120", _rs["R71"][:2], _rs["R71"][2], {"1": "RS_A", "2": "TERM_T"}),
+    # jumpers across 1-2 and 3-4 switch the bias on; kept 1.5 mm+ clear all
+    # round, and out of the bus connectors' 3 mm finger room
+    ("JP2", PH22, "BIAS", _rs["JP2"][:2], _rs["JP2"][2],
+     {"1": "BIAS_A", "2": "3V3", "3": "BIAS_B", "4": "GND"}),
+    ("JP1", PH12, "TERM", _rs["JP1"][:2], _rs["JP1"][2], {"1": "TERM_T", "2": "RS_B"}),
+    ("J6", JST3, "RS485", (JST_X, J6_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
+    ("J7", JST3, "RS485", (JST_X, J7_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
+    # 5 V supply so the Pico runs from 12 V without USB
+    ("U5", TO220, "7805", _psu["U5"][:2], _psu["U5"][2], {"1": "VIN", "2": "GND", "3": "+5V"}),
+    ("D81", DO41V, "1N4001", _psu["D81"][:2], _psu["D81"][2], {"1": "VIN", "2": "V+"}),
+    ("C81", CD3, "1u", _psu["C81"][:2], _psu["C81"][2], {"1": "VIN", "2": "GND"}),
+    ("D82", DO41V, "1N5819", _psu["D82"][:2], _psu["D82"][2], {"1": "VSYS", "2": "+5V"}),
+    ("C82", CD3, "100n", _psu["C82"][:2], _psu["C82"][2], {"1": "+5V", "2": "GND"}),
+]
+
+# 12 V input: two tabs + the reverse-polarity diode (see the header). The
+# tabs are 12 mm apart with 6 mm of finger room beside each receptacle; the
+# diode sits beyond J5's finger room.
+QC_TAB = (os.path.join(HERE, "..", "lib", "rv_series"), "Keystone_1287-ST_QuickFit_6.35mm_Vertical")
+D201V = ("Diode_THT", "D_DO-201AD_P5.08mm_Vertical_AnodeUp")
+TAB_Y = 14.0
+PARTS = [p for p in PARTS if p[0] != "J5"]
+PARTS += [
+    ("J50", QC_TAB, "GND IN", (5.0, TAB_Y), 0, {"1": "GND"}),
+    ("J5", QC_TAB, "+12V IN", (17.0, TAB_Y), 0, {"1": "+12V_IN"}),
+    ("D80", D201V, "1N5822", (31.4, 16.0), 90, {"1": "V+", "2": "+12V_IN"}),
+]
+
+RS485_LOCAL_NETS = ["+12V_IN", "TERM_T", "BIAS_A", "BIAS_B", "RS_A", "RS_B", "VIN", "+5V", "VSYS"]
+RS485_LONG_NETS = ["RX485", "TX485", "DE485"]

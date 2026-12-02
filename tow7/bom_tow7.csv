@@ -1,0 +1,16 @@
+Refs,Qty,Value,Package,Notes
+J1-J7 J11-J17 J21-J23 J31 J32,19,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical, Sturdi-Mount","J1-J7 IN (Jn = 7-way cavity n), J11-J17 OUT (J1n = out of Jn), J21-J23 fused outputs, J31-J32 extra GND. Brass, tin plate; two legs 5.08 mm apart; the foot holds it upright while soldering. Plain 1287 also fits"
+F1 F2 F3,3,Littelfuse 178.6165 (ATO/ATC PCB fuse holder),FuseHolder_Blade_ATO_Littelfuse_FLR_178.6165,"Check the holder is rated for at least 20 A. Any ATO/ATC blade fits"
+-,1,20 A auto-reset breaker,"ATO/ATC blade, Type I (auto-reset), 12/24 V",Plugs into F1 (J21: +12V AUX fused)
+-,2,10 A auto-reset breaker,"ATO/ATC blade, Type I (auto-reset), 12/24 V",Plug into F2 (J22: TAIL fused) and F3 (J23: REV fused)
+R1-R6,6,2k2,"1/4 W metal film, axial, mounted upright",LED resistors: about 5 mA at 13.8 V. 2k2 is the series kit value
+D1-D6,6,1N4148,"DO-35, mounted upright","Blocks reverse voltage and brake-magnet flyback spikes from the LED. Any small-signal silicon diode of 75 V or more (1N4148, 1N914); the 0.8 mm holes are too tight for 1N4001 leads"
+LED1,1,5 mm LED blue,LED_D5.0mm,BRAKE (glows with the brake controller output)
+LED2,1,5 mm LED green,LED_D5.0mm,TAIL / running
+LED3,1,5 mm LED red,LED_D5.0mm,+12V AUX
+LED4 LED5,2,5 mm LED amber,LED_D5.0mm,LEFT / RIGHT turn
+LED6,1,5 mm LED white,LED_D5.0mm,REVERSE
+H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions
+PCB,1,100-square TOW7 v2,"99.5 x 99.5 mm, 2 layers, 1.6 mm FR4, 1 oz copper",
+Wiring,19,"0.250"" (6.35 mm) female receptacle, 12-10 AWG",Fully insulated nylon quick-connect,"One per tab, crimped on 12 AWG GXL/TXL automotive wire (SAE J1128), not THHN"
+Wiring,-,WAGO 221-412 / 221-413 / 221-415,Inline lever connectors,"Off the board: join the harness, or fan one fused output / GND out to several lamps"

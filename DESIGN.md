@@ -1,0 +1,295 @@
+# 100-square design: the shared circuits
+
+How the circuits that several boards share work, and why the values are what
+they are. Each board's own `DESIGN.md` covers the rest and points back here.
+Part tolerances and substitutes are in [PARTS_REVIEW.md](PARTS_REVIEW.md); the
+mechanical and pinout rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
+
+## 1. How the boards fit together
+
+```
+   12 V battery / converter --- fuse --- 12 V tabs (J5, J50) on each board
+                                                  |
+   PC (USB) ---- Pico board ---- 20-pin ribbon ---- load board (relay4)
+                    |
+   RS485 (Modbus RTU), 3-wire daisy chain: io16 -- tc4 -- ui2 -- level8 -- PC adapter
+```
+
+- **Banks** (20-pin ribbon): eight channels plus a bank supply (pins 1 and 3)
+  and a ground beside every signal (the even pins). One cable type for every
+  bank.
+- **RS485 bus:** every Pico board is a Modbus RTU slave with its own address.
+  A PC with a USB-RS485 adapter, or a future master board, talks to all of
+  them over one twisted pair.
+- **USB:** every Pico board also has its USB port, for setup, firmware and
+  testing from a PC.
+- **Ground** is common everywhere: banks, RS485, USB and the 12 V negative.
+  Nothing in the series is isolated.
+
+## 2. 12 V input
+
+Each board takes 12 V on two 6.35 mm (1/4") quick-connect tabs at the same
+spot, top left: **J50 = GND** (nearer the edge) and **J5 = +12 V**. A 1N5822
+Schottky diode (D80; D1 on relay4) in series with J5 feeds the board's **V+**.
+On the boards with output banks, V+ is the bank supply (bank pins 1 and 3),
+which also feeds the output LEDs and the ULN2803A flyback diodes.
+
+- **Why tabs:** a crimped receptacle on a tab holds up to vibration better
+  than a screw terminal, and tow7 and relay4's relays use the same 1/4" size,
+  so one crimper and one receptacle type cover the series.
+- **Fuse off-board** at about 1.5 x the board's worst-case current (printed
+  next to the tabs). The fuse protects the wiring; the board can't protect
+  the wiring itself.
+- **Reverse polarity:** the diode blocks a reversed supply for the whole
+  board. Without it, a reversed feed would run backwards through the
+  ULN2803A's internal diodes, close to a short: a dead driver chip and a
+  blown fuse. The cost is about 0.45 V of drop and some warmth at full load
+  (io16 at 2.2 A: about 1 W in the diode, which is within its rating).
+- **Boards in a chain:** V+ travels down the bank ribbon to a load board, so
+  two boards that each have their own 12 V feed simply share V+ through
+  their diodes; neither can back-feed the other's input.
+
+## 3. 5 V supply and how the Pico is powered (Pico boards)
+
+```
+V+ --|>|-- VIN --[7805]-- +5V --|>|-- VSYS (Pico pin 39)
+    D81 1N4001   U5          D82 1N5819
+            C81 1u     C82 100n           USB VBUS --|>|-- VSYS (inside the Pico)
+```
+
+- **U5** is a 7805 linear regulator (ui2 uses a 1 A switching module in the
+  same three holes, because of its LCD backlights). It turns 10.5-15 V into
+  5.0 V.
+- **D82** (Schottky, about 0.3 V drop) feeds the Pico's VSYS pin. The Pico
+  already has its own Schottky from USB VBUS to VSYS, so the two sources are
+  diode-OR'd: the Pico runs from 12 V, from USB, or both at once, and neither
+  source can back-feed the other.
+- **The Pico's own buck-boost** converter makes 3.3 V from VSYS (1.8-5.5 V
+  in). Its 3V3 pin (up to about 300 mA) feeds the RS485 transceiver, the
+  input pull-ups, the MCP23017, the MAX31855s and the 74HC4051.
+- **7805 heat:** (V+ - 0.7 V - 5 V) x current. At 14.4 V (charging) and
+  0.1 A, that's 0.87 W: about 55 C rise in free air with no heatsink. That's
+  fine, but it's why ui2's two backlights get the switcher instead.
+
+## 4. RS485 and Modbus RTU (Pico boards)
+
+### Hardware
+
+```
+Pico GPIO TX --> DI  ┐
+Pico GPIO RX <-- RO  ├ SP3485 (3.3 V) ── A ──┬── J6 pin 1 ── J7 pin 1 ── (to the next board)
+Pico GPIO DE --> DE  │                  B ──┼── J6 pin 2 ── J7 pin 2
+             └-> RE# ┘                     GND ─ J6 pin 3 ── J7 pin 3
+```
+
+- **One transceiver, half-duplex.** DE (driver enable) and RE# (receiver
+  enable, active low) are tied together. High means transmit; low means
+  receive. **R74 (10k)** pulls DE low, so a board that is booting, resetting
+  or crashed only ever listens and can't jam the bus.
+- **R75 (10k)** pulls RO up. While the transceiver transmits, its receiver
+  output floats, and R75 keeps the Pico's RX line idle-high instead of
+  picking up noise.
+- **J6 and J7 are the same bus**, wired straight through. The cable comes in
+  on one and leaves on the other.
+- **Termination (JP1, R71 120 ohm):** RS485 is a transmission line. A 120 ohm
+  resistor across A-B at **each physical end** of the cable absorbs
+  reflections. Fit JP1 on the first and last board only. At 19200 baud on an
+  RV-length bus, reflections barely matter, but termination is cheap.
+- **Bias (JP2, R72/R73 390 ohm):** when nobody transmits, the bus floats and
+  receivers could see noise as data. Pulling A up and B down holds the idle
+  bus at a defined "1" (A above B). With both ends terminated (60 ohm across
+  A-B), the idle voltage is
+
+      Vab = 3.3 V x 60 / (390 + 60 + 390) = 0.24 V
+
+  which is above the 0.2 V a receiver needs. Fit both JP2 jumpers on
+  **exactly one** board per bus (or none, if the PC's adapter already
+  biases). Bias on several boards just loads the bus.
+- **Cable:** A and B on a twisted pair, and always run the GND wire. The bus
+  can span hundreds of metres, far more than an RV needs.
+
+### Firmware (lib/firmware)
+
+- **Serial:** a PIO state machine runs the transmit side (8 PIO clocks per
+  bit). It raises DE one bit time before the first start bit, and drops it
+  right after the stop bit of the last byte waiting. The bus is handed back
+  in a few microseconds, with no CPU timing involved. A second state machine
+  receives, checks each stop bit and drops framing errors. Interrupts move
+  bytes to and from buffers, so the main loop being busy can't lose or
+  stretch a byte.
+- **Frames:** a Modbus RTU frame ends after 3.5 character times of silence
+  (2.0 ms at 19200 baud; 1.75 ms minimum above that). The frame is then
+  checked (CRC-16), answered if it is addressed to this board, and carried
+  out silently if it is a broadcast (address 0).
+- **Registers 100 and up are the same on every board:**
+  - holding 100: Modbus address
+  - holding 101: baud rate / 100
+  - input 100: firmware version
+  - input 101 / 102: good frames / CRC errors
+
+  Address and baud are saved in the Pico's flash. A baud change takes effect
+  after the reply has been sent.
+- **Safety:** a comms watchdog (holding register 1 or the USB `W` command)
+  turns every output off if no request arrives in time. A hardware watchdog
+  resets the Pico if the firmware hangs. Outputs are off at reset.
+
+## 5. IN bank: voltage inputs (io16, tc4)
+
+```
+INn (bank) --[10k]--+-- Pico GPIO (internal ~50k pull-down)
+        |           |
+        |          ===100n    ▲ 3V3 Zener (cathode to the GPIO)
+        |           |         |
+        |          GND       GND
+        +--[2k2]--|>|-- GND   (input LED, lit by the input itself)
+```
+
+- **Threshold:** the 10k series resistor and the Pico's internal pull-down
+  (50-80k) form a divider. The RP2040 reads "high" above about 2.0 V at the
+  pin, so
+
+      Von = 2.0 V x (R + 50k) / 50k  -> about 2.4 V with 10k
+
+  A bigger series resistor raises the threshold (47k -> about 3.9 V,
+  100k -> about 6 V). That's the "field change" printed on the back of the
+  board.
+- **Protection:** the 3V3 Zener clamps the pin; the 10k limits the current
+  (24 V in -> about 2 mA).
+- **Filter:** 10k with 100n is about a 1 ms low-pass; the firmware adds a
+  20 ms debounce (settable).
+- **The input LED** is powered by the input signal itself, so it shows what is
+  really on the wire even with the Pico dead.
+
+## 6. OUT-SINK bank: ULN2803A outputs (io16, tc4, ui2)
+
+```
+V+ (bank pins 1,3) ---+----------------+-------- load ---- OUTn (bank pin)
+                      |                |                     |
+                    [2k2]           COM (pin 10)        ULN2803A output
+                      |          flyback diodes              |
+                    LED --> OUTn                         Darlington to GND
+Pico GPIO / MCP23017 ---> ULN2803A input (2.7k inside)
+```
+
+- **The ULN2803A** is eight Darlington transistors with base resistors and
+  flyback diodes. A logic-high input pulls the output to ground, so a load
+  between V+ and OUTn turns on. The flyback diodes go to COM, which is tied
+  to V+, and clamp relay and solenoid coils when they switch off.
+- **Current:** driven from 3.3 V logic, each channel saturates reliably up to
+  about 300 mA (the datasheet's input-on voltage climbs above 3 V beyond
+  that). The whole bank should stay under about 1 A: chip heat, plus about 1 A
+  per ribbon wire.
+- **Output LED:** V+ -> 2k2 -> LED -> OUTn. It lights when the channel sinks,
+  so it shows the real output state, load or no load.
+- **Voltage drop:** about 0.9-1.1 V across a saturated Darlington. A 12 V
+  load sees about 11 V; relay coils (operate at 9 V) don't mind.
+
+## 7. Indicator LEDs, everywhere
+
+    R = (supply - LED forward voltage) / current
+
+| Supply | Resistor | Current with a red LED (Vf about 2 V) |
+|---|---|---|
+| 12 V (14.4 V charging) | 2k2 | 4.5 mA (5.6 mA) |
+| 24 V | 4k7 | 4.7 mA |
+| 3.3 V (Pico pin, level8) | 1k | 1.3 mA |
+
+## 8. Shared firmware habits
+
+- **Outputs off first.** The firmware sets every output low before starting
+  USB or RS485.
+- **USB text protocol** (any terminal, 115200 baud is ignored by USB CDC):
+  one command per line, hex values with bit 0 = channel 1, `V?` for the
+  version, `M?` / `M a b` for the Modbus settings.
+- **Input-change events** are pushed over USB (`I hh`), so a PC doesn't need
+  to poll.
+- **The Pico's own LED:** slow blink = running, solid = an output is on.
+
+## 9. Weatherproofing: enclosure plus conformal coating
+
+In an RV the threat is condensation, dust and vibration, not standing water.
+So the boards go in a closed enclosure and get a **conformal coating**. They
+are **not potted** in epoxy:
+
+- **Potting makes them unrepairable.** Every board has sockets, jumpers and
+  connectors, and the socketed chips are the parts most likely to be swapped.
+- **Potting traps heat.** The 5 V regulator and the ULN2803As (up to about
+  1 A per bank) rely on air around them.
+- **Potting strains solder joints.** Epoxy expands at a different rate from
+  the parts, and an RV cycles from freezing to over 50 C.
+
+The coating matters most on **bat1**, which sits in the battery bay and
+measures microvolts across the shunt. A damp film across its shunt filter
+would read as current.
+
+### Materials
+
+- **Coating:** acrylic (IPC type AR), preferably with a UV tracer, for
+  example MG Chemicals 419D or HumiSeal 1B31. It comes off with its solvent
+  and can be soldered through, so repairs stay easy. Silicone (type SR)
+  copes with more heat but is harder to rework. Don't use urethane: it is
+  nearly impossible to strip.
+- **Masking:** Kapton tape, and masking dots or liquid peelable mask (for
+  example MG 4201A).
+- **Cleaning:** 99 % isopropyl alcohol and a stiff brush.
+- **Enclosure:** IP65 or better, with cable glands and a breathable vent
+  (a Gore-type membrane plug). Without the vent, heating and cooling pump
+  damp air in through the glands, and it condenses inside.
+
+### Process
+
+Coat each board **after it passes its bench tests** (checklist item 25) and
+before it goes into the RV.
+
+1. **Clean:** scrub off all flux, no-clean flux included, with isopropyl
+   alcohol and a brush. Let it dry for at least an hour. Coating over flux
+   traps it against the board.
+2. **Remove the plug-in parts:** the socketed chips, the jumpers (note where
+   they were), and a socketed Pico. They go back after the coating cures.
+3. **Mask** everything in the table below. Any part that is pressed onto,
+   adjusted or moved must stay uncoated.
+4. **Coat:** two thin coats, sprayed or brushed, 10-15 minutes apart, on
+   both sides. Keep the spray off the masked parts. Thin coats beat one
+   thick coat, which cracks and traps solvent.
+5. **Cure** for 24 hours at room temperature (check the can).
+6. **Inspect** under a UV torch: no bare patches between pins, no coating on
+   the masked parts. Peel the mask off.
+7. **Refit** the chips, jumpers and Pico, then do test step C7.
+
+### What to mask on each board
+
+**Every board:**
+- the 12 V input tabs (J5, J50)
+- the 20-pin box headers
+- the four mounting holes
+- the DIP sockets
+
+**Every Pico board, in addition:**
+- the RS485 JST-XH connectors (J6, J7)
+- the TERM and BIAS pins (JP1, JP2)
+- the Pico's USB socket and BOOTSEL button (if it's soldered on); if it's
+  socketed, its header sockets
+
+| Board | Also mask |
+|---|---|
+| io16 | - |
+| tc4 | Thermocouple sockets J11-J14 |
+| ui2 | Display headers J11, J12; encoder connectors J8, J9; contrast trimmers RV1, RV2 |
+| level8 | - |
+| relay4 | The relays' quick-connect tabs, and the gap between each relay body and the board (coating wicked into a relay can foul its contacts) |
+| bat1 | Shunt connector J2; NTC connectors J3, J4 |
+
+The SIP resistor networks, the regulator, the TO-92 transistors and the
+MAX31855 and MCP3421 chips **are** coated.
+
+### Mounting and wiring
+
+- **Mount the boards upright** with the cable glands at the bottom of the
+  enclosure, so water runs away from the boards.
+- **Leave a drip loop** in every cable below its gland.
+- **Board finish:** order ENIG rather than HASL where you can. It costs a
+  few dollars more, and it resists corrosion better on any copper that the
+  coating misses. It is worth it for bat1 at least.
+- **Off the board:** don't put dielectric grease into the JST-XH or box
+  connectors. Their contacts are tin-plated and rely on contact pressure; the
+  enclosure is what keeps them dry.

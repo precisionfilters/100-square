@@ -1,0 +1,57 @@
+# 100-square RELAY4 (4 x T9A power relays)
+
+Four TE / Potter & Brumfield T9A 30 A relays driven straight from an OUT-SINK
+bank, e.g. the IO16 board's J1 or J3. Two identical boards cover one
+8-channel bank: the second plugs into the first one's THRU header.
+99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`.
+
+## Files
+
+| File | What |
+|---|---|
+| `relay4_gerbers.zip` | Upload to JLCPCB / PCBWay (2 layers, 100 x 100 mm tier) |
+| `relay4.kicad_pcb` | Board, opens in KiCad 10 |
+| `relay4_schematic.pdf`, `relay4.kicad_sch` | One-page schematic, generated from the board by `../lib/make_schematic.py` (so it always matches the PCB) |
+| `DESIGN.md` | How each circuit works and why the values are what they are |
+| `TESTING.md` | Power-up and test procedure, with expected readings |
+| `build_relay4.py`, `silk_relay4.py` | Regenerate the board with KiCad's Python |
+| `bom_relay4.csv` | Parts list |
+| `../lib/rv_series.pretty` | Generic T9A footprint (+ `make_t9a_footprint.py`, simple 3D body) |
+
+## Connectors
+
+| Connector | Pins 1, 3 | Pins 5, 7, 9, 11 | Pins 13-19 | Even pins |
+|---|---|---|---|---|
+| J1 IN (left) | V+ | relays K1-K4 | passed to THRU | GND |
+| J2 THRU (right) | V+ | IN channels 5-8 | not connected | GND |
+| J50 GND, J5 +12 V (6.35 mm tabs, lower-left edge below J1) | J5 = +12 V (through D1), J50 = GND | | | |
+
+- **Chaining:** ribbon from the IO16 OUT1-8 header to board A's IN, and from
+  board A's THRU to board B's IN. Board A switches OUT1-4, board B OUT5-8.
+- **Coil power** comes from bank V+ (pins 1, 3). Feed it either from this
+  board's J5 or from the IO16 board's J5 - one supply, not two different ones.
+- **Loads** connect to the 6.35 mm quick-connect tabs on top of each relay,
+  never through the PCB. The relay's contact pins are soldered for strength
+  only and are isolated, with 3.2 mm clear of all other copper.
+
+## Ratings
+
+- **Contacts (normally open):** 20 A @ 28 VDC resistive, 30 A @ 240 VAC
+  general purpose (TE datasheet, AgCdO, 1 W coil). For 12 V motors and pumps,
+  plan on less than the resistive figure.
+- **Coil:** 12 VDC, 144 ohm, 83 mA, 1 W; operates at 9 V, releases below 1.2 V.
+- **12 V current: 0.35 A max for this board (4 coils + LEDs), 0.7 A when it
+  also powers a second board through THRU. Fuse the 12 V feed at 1 A.** Fuse
+  every load circuit separately, sized for its wire.
+
+## Parts per relay
+
+A 1N4001 flyback diode sits right across each coil (the ULN2803A at the far
+end of the ribbon has its own too), and an LED + 2k2 lights while the relay is
+energized.
+
+The footprint is generic for the T9A PCB family (termination codes 1 and 2):
+all three contact holes are present, so SPST-NO, SPST-NC and SPDT versions all
+fit; single-throw relays just leave a hole empty.
+
+Not yet built or tested.

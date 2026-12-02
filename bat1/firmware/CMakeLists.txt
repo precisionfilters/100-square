@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.13)
+
+# Needs the Raspberry Pi Pico SDK. The VS Code "Raspberry Pi Pico" extension
+# sets this up; otherwise point PICO_SDK_PATH at a pico-sdk checkout.
+if(NOT DEFINED PICO_SDK_PATH)
+    set(PICO_SDK_PATH $ENV{PICO_SDK_PATH})
+endif()
+set(PICO_BOARD pico CACHE STRING "Board type")   # use pico_w for a Pico W
+include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)
+
+project(bat1 C CXX ASM)
+set(CMAKE_C_STANDARD 11)
+pico_sdk_init()
+
+# RS485 / Modbus RTU code shared with the other series boards
+set(SERIES_FW ${CMAKE_CURRENT_LIST_DIR}/../../lib/firmware)
+
+add_executable(bat1 main.c ${SERIES_FW}/modbus_rtu.c)
+target_include_directories(bat1 PRIVATE ${SERIES_FW})
+pico_generate_pio_header(bat1 ${SERIES_FW}/rs485_uart.pio)
+target_link_libraries(bat1 pico_stdlib hardware_pio hardware_flash hardware_watchdog
+    hardware_adc hardware_i2c)
+
+# USB serial only, and a recognisable name in Device Manager / list_ports
+pico_enable_stdio_usb(bat1 1)
+pico_enable_stdio_uart(bat1 0)
+target_compile_definitions(bat1 PRIVATE
+    USBD_PRODUCT="BAT1"
+    PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0)
+
+pico_add_extra_outputs(bat1)   # produces bat1.uf2 to drag onto the Pico

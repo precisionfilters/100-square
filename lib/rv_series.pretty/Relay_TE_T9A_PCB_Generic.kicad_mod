@@ -1,0 +1,207 @@
+(footprint "Relay_TE_T9A_PCB_Generic"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "TE T9A power relay, PCB mount, termination code 1/2 (generic: all contact holes, unused ones unconnected). TE datasheet 06-2022 Rev.2 p.3")
+	(tags "relay T9A T9AS T9AV 30A power quick connect")
+	(property "Reference" "K**"
+		(at -7.4 -5.2 0)
+		(layer "F.SilkS")
+		(uuid "2dbb24e8-d850-4930-b37d-c7ccc5b9e493")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "T9AS1D22-12"
+		(at -7.4 30.4 0)
+		(layer "F.Fab")
+		(uuid "998cac3f-b248-4360-b667-482f00dec271")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "739bc54a-c52c-429c-90dc-764fd9a458cc")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0c9517b2-6a54-4c66-9133-6f14085cf4f4")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -21.2 -3.68)
+		(end 6.47 29.07)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "04697ff3-ef39-4bb9-b961-e97e387bc2dc")
+	)
+	(fp_rect
+		(start -21.33 -3.81)
+		(end 6.6 29.2)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "f9fda037-50dd-4d08-972c-c853ac5cee30")
+	)
+	(fp_rect
+		(start -21.08 -3.56)
+		(end 6.35 28.95)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "78e37aa6-0ebd-4356-b88a-312ec2531542")
+	)
+	(fp_text user "COIL"
+		(at -8.89 25.6 0)
+		(layer "F.SilkS")
+		(uuid "c8014fb7-49ad-4127-9ded-3c17666abda2")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole circle
+		(at 0 0)
+		(size 3.6 3.6)
+		(drill 2.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "f611fba2-5d7b-4063-bd1d-6d1ae089e48d")
+	)
+	(pad "2" thru_hole circle
+		(at 0 7.62)
+		(size 3.6 3.6)
+		(drill 2.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "c3b05bf2-d612-4b25-b530-1c56465c9857")
+	)
+	(pad "3" thru_hole circle
+		(at -17.78 10.16)
+		(size 3.5 3.5)
+		(drill 2)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "a7fd26e3-246e-4370-a224-5ad597f21137")
+	)
+	(pad "4" thru_hole circle
+		(at -3.81 22.86)
+		(size 2 2)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "a6b119e4-76be-459f-b28a-d0f6bd97bc2f")
+	)
+	(pad "5" thru_hole circle
+		(at -13.97 22.86)
+		(size 2 2)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "ffcedfde-9c32-4e73-a54b-dc1d1789d417")
+	)
+	(zone
+		(layers "F.Cu" "B.Cu")
+		(uuid "9efd1e62-ad31-4320-90e1-5ac0b4054fa3")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks not_allowed)
+			(vias not_allowed)
+			(pads allowed)
+			(copperpour not_allowed)
+			(footprints allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy -22.73 5.21) (xy -12.83 5.21) (xy -12.83 15.11) (xy -22.73 15.11)
+			)
+		)
+	)
+	(zone
+		(layers "F.Cu" "B.Cu")
+		(uuid "f92b00a6-dd81-4120-af05-4daa2fa6f8b2")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks not_allowed)
+			(vias not_allowed)
+			(pads allowed)
+			(copperpour not_allowed)
+			(footprints allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy -5 -5) (xy 5 -5) (xy 5 12.62) (xy -5 12.62)
+			)
+		)
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/../lib/rv_series.3dshapes/Relay_TE_T9A_body.wrl"
+		(offset
+			(xyz -7.365 -12.695 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

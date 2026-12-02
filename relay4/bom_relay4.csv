@@ -1,0 +1,11 @@
+Refs,Qty,Value,Package,Notes
+K1-K4,4,T9AS1D22-12 (TE 1-1419104-7),TE T9A PCB + 6.35 mm QC,30 A SPST-NO; 12 VDC 1 W coil (144 ohm / 83 mA). Any T9A code-1/2 PCB variant fits the generic footprint (e.g. T9AS5D22-12 SPDT)
+D11 D21 D31 D41,4,1N4001,DO-41,Flyback diode across each coil (cathode to V+)
+D12 D22 D32 D42,4,3 mm LED,LED_D3.0mm,On = relay energized; flat side / short lead = cathode (square pad)
+R11 R21 R31 R41,4,2k2,1/4 W axial mounted upright,LED resistors (~4.5 mA at 12 V)
+D1,1,1N5822 (3 A Schottky),DO-201AD mounted upright,Reverse-polarity protection on the 12 V input
+J1 J2,2,20-pin (2x10) shrouded box header,2.54 mm vertical,J1 IN (from an OUT-SINK bank) / J2 THRU (to a second relay board) - series pinout
+J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles on the wires"
+F1,1,1 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 0.35 A; 0.7 A when also feeding a second board through THRU)
+Load wiring,-,6.35 mm (0.250 in) female quick-connect receptacles,TE 63435-1 (14-10 AWG) or 63306-2 (18-14 AWG),On the relay tabs; fuse each load circuit for its wire size
+H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions; use all four standoffs (relays are 33 g each)

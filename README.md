@@ -1,0 +1,139 @@
+# 100-square
+
+A series of pin-compatible 99.5 x 99.5 mm circuit boards for RV control and
+monitoring.
+Every board has the same outline and M3 holes, the same 20-pin ribbon-cable
+bank pinout, 12 V input tabs in the same spot (reverse-polarity protected),
+and (Pico boards) the
+same RS485 Modbus port. The rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
+tow7 is a wiring board: it shares only the outline and holes.
+
+## Boards
+
+| Folder | Board | Status |
+|---|---|---|
+| [io16/](io16/) | IO16 v2: Pico, 16 outputs, 7 inputs, RS485 Modbus + USB | Layout + firmware 2.1 (host-tested); not built |
+| [tc4/](tc4/) | TC4 v2: Pico, 8 outputs, 8 inputs, 4 type-K thermocouples, RS485 Modbus + USB | Layout + firmware 2.1 (host-tested); not built |
+| [ui2/](ui2/) | UI2: Pico, 2 x 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
+| [level8/](level8/) | Tank level: Pico, 8 conductive probes + common, per-channel LEDs, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
+| [bat1/](bat1/) | Battery monitor: one shunt, state of charge for a 12 V LiFePO4, 2 temperatures, 8 alarm outputs, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
+| [relay4/](relay4/) | 4 x 30 A relays (TE T9A) on an output bank, with pass-through | Layout; not built |
+| [tow7/](tow7/) | TOW7 v2: 7-way trailer light pass-through on 1/4" quick-connect tabs, LED per line, fused extra outputs (series outline and holes only) | Layout; not built |
+
+Earlier designs are in [archive/](archive/).
+
+| Document | What |
+|---|---|
+| [BOARD_SERIES.md](BOARD_SERIES.md) | The series rules: outline, holes, bank pinout, power, RS485 |
+| [DESIGN.md](DESIGN.md) | How the shared circuits work (each board has its own `DESIGN.md` too), and weatherproofing (section 9) |
+| [TESTING.md](TESTING.md) | Common power-up and test steps (each board has its own `TESTING.md` too) |
+| [PARTS_REVIEW.md](PARTS_REVIEW.md) | Every part, how exact it must be, substitutes, and the series parts kit |
+| [CHECKLIST.md](CHECKLIST.md) | What "done" means for a board, and where each board stands |
+| [lib/firmware/REGISTERS.md](lib/firmware/REGISTERS.md) | Every Pico board's Modbus register map |
+| [tools/square_test/](tools/square_test/) | Desktop test program (Rust, egui) for the boards over a USB-RS485 adapter |
+
+Each board folder has its own README (connectors, wiring, 12 V current and
+fuse), a one-page schematic (`<board>_schematic.pdf`), a parts list
+(`bom_*.csv`), `*_gerbers.zip` for ordering, renders, and the scripts that
+generate the board.
+
+## Folder layout
+
+| Path | What |
+|---|---|
+| `<board>/build_<board>.py` | Parts, placement and routing order for that board |
+| `<board>/silk_<board>.py` | Its silkscreen text |
+| `<board>/firmware/` | Pico firmware in C (Pico SDK), where written |
+| `lib/pcb_router.py`, `lib/pcb_finish.py` | Shared board generator: router, GND pours, stitching, silkscreen, save |
+| `lib/make_schematic.py` | Draws each board's one-page schematic from its `.kicad_pcb` |
+| `lib/100square.kicad_sym` | Symbols for parts KiCad's library lacks (T9A relay, thermocouple socket) |
+| `<board>/fp-lib-table`, `<board>/sym-lib-table` | Point KiCad at the series footprints and symbols in `lib/` |
+| `lib/pico_rs485_block.py`, `lib/pico_rs485_silk.py` | The RS485 + 5 V section every Pico board shares |
+| `lib/firmware/` | Shared Modbus RTU / RS485 firmware (PIO UART) |
+| `lib/rv_series.pretty`, `lib/rv_series.3dshapes` | Footprints and 3D bodies not in KiCad's library (+ the scripts that make them) |
+| `lib/datasheets/` | Datasheets those footprints were drawn from |
+
+## Rebuilding a board
+
+**In git:** the sources only: build scripts, footprints, firmware, the test
+program and the docs. Everything a script produces is ignored (see
+`.gitignore`): the `.kicad_pcb` boards, schematics and their PDFs, Gerber
+zips and renders. So is `archive/`. After a fresh clone, or after any change,
+regenerate and check with one command (Git Bash, KiCad 10 installed):
+
+    bash tools/rebuild.sh            # all boards
+    bash tools/rebuild.sh io16 tc4   # just those
+
+It builds each board, then requires DRC 0/0, the connector-room check at 0
+problems and the schematic to match the board, and writes the renders, Gerber
+zip and schematic PDF. The steps it runs are below.
+
+
+Needs KiCad 10. From the board's folder:
+
+    "%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" build_<board>.py
+
+This places and routes the board and writes `<board>.kicad_pcb`. Then check
+and export:
+
+    kicad-cli pcb drc --severity-all <board>.kicad_pcb
+    kicad-cli pcb export gerbers -l "F.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts" -o <temp folder> <board>.kicad_pcb
+    kicad-cli pcb export drill -o <temp folder> <board>.kicad_pcb
+    kicad-cli pcb render --side top -w 1600 -h 1600 --quality high -o render_top.png <board>.kicad_pcb
+
+Then redraw the schematic from the board and export it:
+
+    "%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" ..\lib\make_schematic.py <board>.kicad_pcb "100-square <NAME>" <rev>
+
+(tow7 adds `centre=J1` so its 7-way input sits on the left.)
+    kicad-cli sch export pdf -o <board>_schematic.pdf <board>.kicad_sch
+
+The schematic is drawn in the traditional style: signals flow left to right
+through the Pico, every connection is a wire, and supplies use power and
+ground symbols. Because it is generated from the board, its netlist always
+matches the PCB (checked with `kicad-cli sch export netlist`). KiCad's ERC
+reports one error on the Pico boards: its own Pico symbol marks the GND and
+AGND pins as power outputs, so joining them is flagged. That is a quirk of the
+library symbol, not of the design.
+
+Zip the Gerber and drill files into `<board>_gerbers.zip` (tc4 also
+needs `F.Paste` for its surface-mount chips). Every board in this folder
+passes DRC with no errors and no unconnected nets as stored.
+
+## Ordering
+
+Upload `<board>_gerbers.zip` to JLCPCB, PCBWay or similar: 2 layers, 1.6 mm,
+1 oz copper; the outline fits their 100 x 100 mm price tier. Parts are in
+`bom_<board>.csv`; everything is through-hole except the MAX31855 chips on
+tc4 (on the underside, below each thermocouple socket) and the MCP3421 on
+bat1.
+
+Choose the ENIG finish if you can (bat1 at least): it resists corrosion
+better than HASL. After the bench tests, every board is cleaned, masked and
+conformal coated before it goes into the RV: see [DESIGN.md](DESIGN.md)
+section 9.
+
+## Firmware
+
+Pico boards use the Raspberry Pi Pico SDK (easiest: VS Code with the
+"Raspberry Pi Pico" extension, then "Import Project" on the board's
+`firmware/` folder). Builds pull the shared Modbus code from
+`lib/firmware/`, so keep the folder layout. Use an original Pico (RP2040),
+not a Pico 2.
+
+- **Register maps:** [lib/firmware/REGISTERS.md](lib/firmware/REGISTERS.md),
+  the contract between the firmware and the test program.
+- **Host tests:** `bash lib/firmware/hosttest/run_tests.sh` compiles every
+  board's firmware for the PC (clang) against stand-ins for the Pico SDK and
+  a simulated RS485 bus, and runs its checks.
+- **Virtual boards:** `bash lib/firmware/hosttest/build_vboards.sh` builds
+  `build/vboard_<board>.exe`: the real firmware running on the PC, its RS485
+  port served as raw Modbus RTU on TCP (io16 5021, tc4 5022, ui2 5023, level8
+  5024, bat1 5025), with simulated inputs (loopback, a filling tank, a
+  battery cycle). Point the test program at `127.0.0.1:<port>` to try it
+  with no hardware.
+- **Test program:** [tools/square_test/](tools/square_test/) talks to the
+  boards through any USB-RS485 adapter (or to a virtual board over TCP):
+  scan, a tab per board, raw registers, traffic log, and a self test per
+  board. `cargo run --release --example check_boards -- <COMn or host:port>`
+  runs the self test without the GUI.
