@@ -13,7 +13,7 @@ RS485 and power circuits are the series' shared ones
  J2 IN1-8  ──> 8 x input conditioning ──> GP26, 22, 21, 20, 19, 18, 17, 16
  J1 OUT1-8 <── U2 ULN2803A <── GP15..GP8
  J6/J7 RS485 <── U4 SP3485 <── GP27 TX, GP28 RX, GP7 DE
- J5 12 V ──> D80 ──> V+ and D81 -> U5 7805 -> D82 -> VSYS                   USB ──> Pico
+ J5 12 V ──> D80 ──> V+ and D81 -> U5 R-78E -> D82 -> VSYS                   USB ──> Pico
 ```
 
 ## How a thermocouple works
@@ -90,7 +90,7 @@ conversion takes about 100 ms, and a read returns the latest one.
 |---|---|
 | Output bank at its 1 A limit | 1.0 A |
 | 8 output LEDs | 0.04 A |
-| Pico, 4 x MAX31855 (1.5 mA each), RS485 via the 7805 | 0.1 A |
+| Pico, 4 x MAX31855 (1.5 mA each), RS485 (through U5) | 0.1 A |
 | **Total** | **about 1.15 A, so a 2 A fuse** |
 
 ## Firmware behaviour

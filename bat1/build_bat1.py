@@ -134,8 +134,6 @@ for n in range(1, 9):
 
 # RS485 transceiver, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
-# low self-draw matters on a battery monitor: a 0.5 A switcher, not a 7805
-PARTS = [(r, f, "R-78E5.0-0.5" if r == "U5" else v, xy, rot, pads) for r, f, v, xy, rot, pads in PARTS]
 
 # ---------------------------------------------------------------- placement + router
 # shared series code: nets, footprints and the grid maze router

@@ -20,10 +20,10 @@ R75,1,10k,1/4 W axial mounted upright,RO pull-up: idle-high RX while U4 transmit
 JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus
 JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
 J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND. Cable side: XHP-3 housing + SXH-001T-P0.6 crimps
-U5,1,7805 (L7805CV / LM7805),TO-220 vertical,12 V -> 5 V for the Pico (~0.1 A; no heatsink needed). A pin-compatible switching module (e.g. Recom R-78E5.0-0.5) also fits and runs cooler
-D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the 7805; band = square pad
-D82,1,1N5819 (Schottky),DO-41 mounted upright,7805 -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
-C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,7805 input (330n-1u all work)
-C82,1,100n,Ceramic disc 2.5 mm pitch,7805 output
+U5,1,R-78E5.0-0.5 (RECOM),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge as on the silkscreen),12 V -> 5 V switching module for the Pico (7805 pinout; series standard). Traco TSR 0.5-2450 also fits
+D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for U5; band = square pad
+D82,1,1N5819 (Schottky),DO-41 mounted upright,U5 -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
+C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,U5 input
+C82,1,100n,Ceramic disc 2.5 mm pitch,U5 output
 F1,1,3 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 2.2 A)
 H1-H4,4,M3 mounting hole,3.2 mm,

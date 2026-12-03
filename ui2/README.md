@@ -30,7 +30,7 @@ yet, and nothing has been built.
 | Buttons | J2 (20-pin bank, IN-SW, bottom edge) | Each button between its channel pin and the GND pin beside it. 10k pull-up + 10k series per channel. Buttons 1-7 on the MCP23017, button 8 on GP12 |
 | Encoders | J8, J9 (JST-XH 5-pin, right edge above RS485) | 1 = A, 2 = GND (common), 3 = B, 4 = switch, 5 = GND. 10k pull-up, 10k series, 10 nF per line |
 | RS485 | J6, J7 (JST-XH 3-pin) | Same as the IO16 boards: 1 = A, 2 = B, 3 = GND; TERM and BIAS jumpers |
-| Power | J5 +12 V, J50 GND (6.35 mm tabs; D80 blocks a reversed supply) | 1 A switching regulator (in the 7805 holes) feeds the displays and the Pico |
+| Power | J5 +12 V, J50 GND (6.35 mm tabs; D80 blocks a reversed supply) | 1 A switching regulator (R-78E5.0-1.0) feeds the displays and the Pico |
 
 ## Pico pin map
 

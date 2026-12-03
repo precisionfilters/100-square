@@ -177,9 +177,38 @@ impl RegisterBank {
                 b.input[13] = boards::U16_NONE;
                 b.after_write = Some(bat1_after_write);
             }
+            BoardType::Ac2 => {
+                for s in boards::ac2::SETTINGS.iter() {
+                    b.holding[s.def.addr as usize] = s.def.default as i16 as u16;
+                    if !s.def.signed {
+                        b.limits.insert(s.def.addr, (s.min as u16, s.max as u16));
+                    }
+                }
+                b.write_only = vec![boards::ac2::HOLD_COMMAND];
+                // 120/240 V shore power, air conditioner on L1, water heater on L2
+                let input: [u16; 26] = [
+                    0b11, 1205, 1198, 2281, 1395, 1088, 2545, 1669, 2749, 1671, 926, 999, 6001,
+                    (-1800i16) as u16, 0, 12345, 0, 6789, 0, 19134, 1280, 42, 1180, 1221, 1175, 1210,
+                ];
+                b.input.copy_from_slice(&input);
+                b.discrete[0] = true;
+                b.discrete[1] = true;
+                b.after_write = Some(ac2_after_write);
+            }
         }
         b
     }
+}
+
+fn ac2_after_write(b: &mut RegisterBank) {
+    // holding 13 is a command: act on it, then it reads 0 again
+    let cmd = b.holding[boards::ac2::HOLD_COMMAND as usize];
+    if cmd == boards::ac2::Command::ResetEnergy.code() {
+        b.input[14..20].fill(0);
+    } else if cmd == boards::ac2::Command::ResetMinMax.code() {
+        b.input[22..26].fill(0);
+    }
+    b.holding[boards::ac2::HOLD_COMMAND as usize] = 0;
 }
 
 fn bat1_after_write(b: &mut RegisterBank) {

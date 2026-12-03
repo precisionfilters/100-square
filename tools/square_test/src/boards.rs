@@ -65,11 +65,12 @@ pub enum BoardType {
     Ui2 = 3,
     Level8 = 4,
     Bat1 = 5,
+    Ac2 = 6,
 }
 
 impl BoardType {
-    pub const ALL: [BoardType; 5] =
-        [BoardType::Io16, BoardType::Tc4, BoardType::Ui2, BoardType::Level8, BoardType::Bat1];
+    pub const ALL: [BoardType; 6] =
+        [BoardType::Io16, BoardType::Tc4, BoardType::Ui2, BoardType::Level8, BoardType::Bat1, BoardType::Ac2];
 
     pub fn from_code(code: u16) -> Option<Self> {
         match code {
@@ -78,6 +79,7 @@ impl BoardType {
             3 => Some(BoardType::Ui2),
             4 => Some(BoardType::Level8),
             5 => Some(BoardType::Bat1),
+            6 => Some(BoardType::Ac2),
             _ => None,
         }
     }
@@ -93,6 +95,7 @@ impl BoardType {
             BoardType::Ui2 => "ui2",
             BoardType::Level8 => "level8",
             BoardType::Bat1 => "bat1",
+            BoardType::Ac2 => "ac2",
         }
     }
 
@@ -104,6 +107,7 @@ impl BoardType {
             BoardType::Ui2 => Layout { coils: 8, discrete: 10, input: 14, holding: 90 },
             BoardType::Level8 => Layout { coils: 0, discrete: 8, input: 12, holding: 12 },
             BoardType::Bat1 => Layout { coils: 8, discrete: 7, input: 14, holding: 28 },
+            BoardType::Ac2 => Layout { coils: 0, discrete: 16, input: 26, holding: 14 },
         }
     }
 }
@@ -822,5 +826,240 @@ pub mod bat1 {
     pub fn soc_reg(percent: f64) -> Option<u16> {
         let r = (percent * 10.0).round();
         (0.0..=1000.0).contains(&r).then_some(r as u16)
+    }
+}
+
+// ---- ac2 --------------------------------------------------------------------
+
+pub mod ac2 {
+    use super::*;
+    pub use super::bat1::SettingDef;
+
+    pub const LEGS: usize = 2;
+    pub const FLAGS: usize = 16;
+    pub const INPUTS: u16 = 26;
+    pub const HOLD_IMBALANCE: u16 = 2;
+    pub const HOLD_WINDOW: u16 = 12;
+    pub const HOLD_COMMAND: u16 = 13;
+    pub const WINDOW_MAX: u16 = 600;
+
+    /// Status bits (input 0, discrete inputs 0-15).
+    pub const FLAG_NAMES: [&str; FLAGS] = [
+        "L1 present",
+        "L2 present",
+        "L1 under-voltage",
+        "L1 over-voltage",
+        "L2 under-voltage",
+        "L2 over-voltage",
+        "legs in phase",
+        "open neutral suspected",
+        "AMC #1 DIAG low",
+        "AMC #2 DIAG low",
+        "ADC not answering",
+        "frequency out of 57-63 Hz",
+        "L1 over-current",
+        "L2 over-current",
+        "CT1 reversed",
+        "CT2 reversed",
+    ];
+
+    /// How a set flag should look.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum FlagKind {
+        /// Good news when set (leg present).
+        Good,
+        /// Unusual but may be intended (legs in phase).
+        Warning,
+        Fault,
+    }
+
+    pub fn flag_kind(n: usize) -> FlagKind {
+        match n {
+            0 | 1 => FlagKind::Good,
+            6 => FlagKind::Warning,
+            _ => FlagKind::Fault,
+        }
+    }
+
+    /// Input registers 0-25.
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Inputs {
+        pub status: u16,
+        /// 0.1 V.
+        pub volts_x10: [u16; LEGS],
+        /// 0.01 A.
+        pub amps_x100: [u16; LEGS],
+        /// 0.01 A.
+        pub neutral_x100: u16,
+        /// W, + = taken from the line.
+        pub power_w: [i16; LEGS],
+        pub apparent_va: [u16; LEGS],
+        /// 0.001, sign = direction of the real power.
+        pub pf_x1000: [i16; LEGS],
+        /// 0.01 Hz.
+        pub freq_x100: u16,
+        /// Phase of V2 against V1, 0.1 deg (+ = V2 leads).
+        pub phase_x10: i16,
+        /// Wh: E1, E2, total.
+        pub energy_wh: [u32; 3],
+        /// 0.01 V.
+        pub supply_x100: u16,
+        pub windows: u16,
+        /// 0.1 V, 0 = not seen since reset.
+        pub vmin_x10: [u16; LEGS],
+        pub vmax_x10: [u16; LEGS],
+    }
+
+    impl Inputs {
+        /// Decode input registers 0-25.
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < INPUTS as usize {
+                return None;
+            }
+            let u32_at = |i: usize| ((r[i] as u32) << 16) | r[i + 1] as u32;
+            Some(Inputs {
+                status: r[0],
+                volts_x10: [r[1], r[2]],
+                amps_x100: [r[3], r[4]],
+                neutral_x100: r[5],
+                power_w: [s16(r[6]), s16(r[7])],
+                apparent_va: [r[8], r[9]],
+                pf_x1000: [s16(r[10]), s16(r[11])],
+                freq_x100: r[12],
+                phase_x10: s16(r[13]),
+                energy_wh: [u32_at(14), u32_at(16), u32_at(18)],
+                supply_x100: r[20],
+                windows: r[21],
+                vmin_x10: [r[22], r[24]],
+                vmax_x10: [r[23], r[25]],
+            })
+        }
+        pub fn volts(&self, leg: usize) -> f64 {
+            self.volts_x10[leg] as f64 / 10.0
+        }
+        pub fn amps(&self, leg: usize) -> f64 {
+            self.amps_x100[leg] as f64 / 100.0
+        }
+        pub fn neutral_amps(&self) -> f64 {
+            self.neutral_x100 as f64 / 100.0
+        }
+        pub fn pf(&self, leg: usize) -> f64 {
+            self.pf_x1000[leg] as f64 / 1000.0
+        }
+        pub fn freq_hz(&self) -> f64 {
+            self.freq_x100 as f64 / 100.0
+        }
+        pub fn phase_deg(&self) -> f64 {
+            self.phase_x10 as f64 / 10.0
+        }
+        pub fn supply_volts(&self) -> f64 {
+            self.supply_x100 as f64 / 100.0
+        }
+        /// kWh of E1 (0), E2 (1) or the total (2).
+        pub fn kwh(&self, n: usize) -> f64 {
+            self.energy_wh[n] as f64 / 1000.0
+        }
+        /// Min / max voltage of a leg, `None` until it has been seen.
+        pub fn v_min(&self, leg: usize) -> Option<f64> {
+            (self.vmin_x10[leg] != 0).then(|| self.vmin_x10[leg] as f64 / 10.0)
+        }
+        pub fn v_max(&self, leg: usize) -> Option<f64> {
+            (self.vmax_x10[leg] != 0).then(|| self.vmax_x10[leg] as f64 / 10.0)
+        }
+        pub fn flag(&self, n: usize) -> bool {
+            bit(self.status, n)
+        }
+        pub fn present(&self, leg: usize) -> bool {
+            bit(self.status, leg)
+        }
+    }
+
+    /// A setting (holding 0-12) with the range the firmware accepts.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    pub struct Setting {
+        pub def: SettingDef,
+        /// Raw limits (signed for signed settings).
+        pub min: i32,
+        pub max: i32,
+    }
+
+    impl Setting {
+        /// Value in `unit` -> raw register, `None` outside the firmware's range.
+        pub fn to_raw(&self, value: f64) -> Option<u16> {
+            let raw = self.def.to_raw(value)?;
+            let r = if self.def.signed { s16(raw) as i32 } else { raw as i32 };
+            (self.min..=self.max).contains(&r).then_some(raw)
+        }
+        pub fn min_value(&self) -> f64 {
+            self.min as f64 * self.def.scale
+        }
+        pub fn max_value(&self) -> f64 {
+            self.max as f64 * self.def.scale
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    const fn set(
+        addr: u16,
+        name: &'static str,
+        unit: &'static str,
+        scale: f64,
+        signed: bool,
+        default: i32,
+        min: i32,
+        max: i32,
+        calibration: bool,
+    ) -> Setting {
+        Setting { def: SettingDef { addr, name, unit, scale, signed, default, calibration }, min, max }
+    }
+
+    /// Holding 0-12 (saved in flash).
+    pub const SETTINGS: [Setting; 13] = [
+        set(0, "Under-voltage limit", "V", 0.1, false, 1040, 0, 3000, false),
+        set(1, "Over-voltage limit", "V", 0.1, false, 1320, 0, 3000, false),
+        set(2, "Open-neutral imbalance", "V", 0.1, false, 150, 0, 3000, false),
+        set(3, "Over-current limit", "A", 0.01, false, 5000, 0, 30000, false),
+        set(4, "CT1 rating", "A/V", 1.0, false, 50, 1, 200, true),
+        set(5, "CT2 rating", "A/V", 1.0, false, 50, 1, 200, true),
+        set(6, "Gain trim V1", "%", 0.01, true, 0, -2000, 2000, true),
+        set(7, "Gain trim V2", "%", 0.01, true, 0, -2000, 2000, true),
+        set(8, "Gain trim I1", "%", 0.01, true, 0, -2000, 2000, true),
+        set(9, "Gain trim I2", "%", 0.01, true, 0, -2000, 2000, true),
+        set(10, "Phase trim I1", "\u{b0}", 0.01, true, 0, -1000, 1000, true),
+        set(11, "Phase trim I2", "\u{b0}", 0.01, true, 0, -1000, 1000, true),
+        set(12, "Averaging window", "cycles", 1.0, false, 30, 1, 600, false),
+    ];
+
+    pub fn setting(addr: u16) -> Option<&'static Setting> {
+        SETTINGS.iter().find(|s| s.def.addr == addr)
+    }
+
+    /// Holding 13 commands (the register reads 0).
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Command {
+        ResetEnergy = 0xA5A5,
+        ResetMinMax = 0x5A5A,
+    }
+
+    impl Command {
+        pub fn code(self) -> u16 {
+            self as u16
+        }
+        pub fn label(self) -> &'static str {
+            match self {
+                Command::ResetEnergy => "Reset energy counters",
+                Command::ResetMinMax => "Reset min / max voltages",
+            }
+        }
+        pub fn warning(self) -> &'static str {
+            match self {
+                Command::ResetEnergy => "Sets E1, E2 and the total to 0 Wh (saved to flash at once).",
+                Command::ResetMinMax => "Forgets the lowest and highest voltages seen on L1 and L2.",
+            }
+        }
+        /// Commands that lose data and need a confirmation.
+        pub fn is_destructive(self) -> bool {
+            matches!(self, Command::ResetEnergy)
+        }
     }
 }

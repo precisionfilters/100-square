@@ -108,7 +108,7 @@ print(hex(b.read_register(100, functioncode=4)))   # expect 0x200
 ## C6. Bench soak
 
 - [ ] One hour powered from 12 V, outputs cycling (from a script or by
-      hand). The board, the 7805 and the ULN2803As are warm at most; nothing
+      hand). The board, U5 and the ULN2803As are warm at most; nothing
       too hot to touch.
 - [ ] Note the idle 12 V current in the board's test record.
 

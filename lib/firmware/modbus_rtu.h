@@ -16,7 +16,8 @@
 //   input   100  firmware version, 0x0201 = 2.1
 //   input   101  good frames for this node (wraps at 65535)
 //   input   102  frames with a bad CRC (any address)
-//   input   103  board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1 (0 = not set)
+//   input   103  board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1, 6 ac2
+//                (0 = not set)
 //
 // Flash: the address and baud rate live in the last 4 kB sector. A board that
 // saves settings of its own uses the sectors below it (MB_BOARD_FLASH_TOP is
@@ -44,6 +45,7 @@
 #define MB_BOARD_UI2 3
 #define MB_BOARD_LEVEL8 4
 #define MB_BOARD_BAT1 5
+#define MB_BOARD_AC2 6
 #define MB_BOARD_FLASH_TOP (PICO_FLASH_SIZE_BYTES - FLASH_SECTOR_SIZE)
 
 void mb_init(unsigned tx_pin, unsigned rx_pin, unsigned de_pin, uint16_t fw_version);

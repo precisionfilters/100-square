@@ -17,8 +17,8 @@ Envelopes (plan view, centred on the footprint):
   JST-XH                   housing outline + 3 mm all round
   pin headers (jumpers,    1.5 mm all round (tweezers / a Dupont shell)
   LCD cables)
-  thermocouple sockets     the plug pushes in from outside the board edge, so
-                           only the socket itself + 1.5 mm must be clear
+  thermocouple sockets,    the plug pushes in from outside the board edge, so
+  3.5 mm jacks             only the socket itself + 1.5 mm must be clear
 
 A grip zone may overlap another connector's grip zone (you unplug one at a
 time) and may run off the board edge (fingers can come from outside).
@@ -82,6 +82,8 @@ def zones(fp):
         return "pin header", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
     if "Thermocouple" in name:
         return "TC socket", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
+    if "Jack_3.5mm" in name:
+        return "3.5 mm jack", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
     return None
 
 

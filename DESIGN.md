@@ -52,14 +52,20 @@ which also feeds the output LEDs and the ULN2803A flyback diodes.
 ## 3. 5 V supply and how the Pico is powered (Pico boards)
 
 ```
-V+ --|>|-- VIN --[7805]-- +5V --|>|-- VSYS (Pico pin 39)
-    D81 1N4001   U5          D82 1N5819
+V+ --|>|-- VIN --[R-78E]-- +5V --|>|-- VSYS (Pico pin 39)
+    D81 1N4001   U5           D82 1N5819
             C81 1u     C82 100n           USB VBUS --|>|-- VSYS (inside the Pico)
 ```
 
-- **U5** is a 7805 linear regulator (ui2 uses a 1 A switching module in the
-  same three holes, because of its LCD backlights). It turns 10.5-15 V into
-  5.0 V.
+- **U5** is a RECOM R-78E5.0-0.5, a switching module with the 7805 pinout
+  (ui2 uses the 1 A R-78E5.0-1.0, same size, for its LCD backlights). It
+  turns 10.5-15 V (7-28 V) into 5.0 V at up to 95 % efficiency, so it needs
+  no heatsink and draws about half the 12 V current a 7805 would.
+- **Why not a 7805:** a TO-220 standing up is about 19 mm tall and levers on
+  its leads in an RV's vibration; laid flat it needs a 10.5 x 21 mm patch on
+  every board. The R-78E is 11.6 x 8.5 x 10.4 mm, no taller than the 1N5822,
+  the box headers or the 10 u electrolytics. It stands with its body toward
+  the top edge (pins 8 mm in) and D81, C81, D82, C82 sit in a row under it.
 - **D82** (Schottky, about 0.3 V drop) feeds the Pico's VSYS pin. The Pico
   already has its own Schottky from USB VBUS to VSYS, so the two sources are
   diode-OR'd: the Pico runs from 12 V, from USB, or both at once, and neither
@@ -67,9 +73,10 @@ V+ --|>|-- VIN --[7805]-- +5V --|>|-- VSYS (Pico pin 39)
 - **The Pico's own buck-boost** converter makes 3.3 V from VSYS (1.8-5.5 V
   in). Its 3V3 pin (up to about 300 mA) feeds the RS485 transceiver, the
   input pull-ups, the MCP23017, the MAX31855s and the 74HC4051.
-- **7805 heat:** (V+ - 0.7 V - 5 V) x current. At 14.4 V (charging) and
-  0.1 A, that's 0.87 W: about 55 C rise in free air with no heatsink. That's
-  fine, but it's why ui2's two backlights get the switcher instead.
+- **Cost:** about 3-4 USD against 0.5 for a 7805. Another 7805-pinout
+  switching module with a body no bigger than 11.6 x 8.5 mm also works
+  (e.g. Traco TSR 0.5-2450); in a pinch a TO-220 7805 fits the same holes,
+  standing up.
 
 ## 4. RS485 and Modbus RTU (Pico boards)
 
@@ -278,6 +285,7 @@ before it goes into the RV.
 | level8 | - |
 | relay4 | The relays' quick-connect tabs, and the gap between each relay body and the board (coating wicked into a relay can foul its contacts) |
 | bat1 | Shunt connector J2; NTC connectors J3, J4 |
+| ac2 | Mains tabs J1-J3 and CT connectors J10, J11. Coat the mains section and the slots under U2 / U3 well: it adds to the isolation |
 
 The SIP resistor networks, the regulator, the TO-92 transistors and the
 MAX31855 and MCP3421 chips **are** coated.

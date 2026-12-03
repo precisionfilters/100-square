@@ -1,6 +1,6 @@
 # 100-square parts review
 
-Every part on the seven current boards (io16, tc4, ui2, level8, relay4, bat1, tow7): what
+Every part on the eight current boards (io16, tc4, ui2, level8, relay4, bat1, tow7, ac2): what
 it does, how exact it has to be, and where values can be merged so the whole
 series runs from a small, common parts kit. Counts are taken from the board
 files.
@@ -67,9 +67,8 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | MAX31855KASA+ | 4 | Type-K thermocouple converter (tc4) | K version only (the letter is the thermocouple type) |
 | MCP3421A0T-E/CH | 1 | 18-bit ADC across the battery shunt (bat1), I2C 0x68 | MCP3421A1-A7 work with a firmware address change. SOT-23-6, the one surface-mount part on bat1 |
 | BC337 | 2 | Backlight switch (ui2) | BC337-25/-40, 2N4401 (same TO-92 pinout: check C-B-E order) |
-| 7805 | 3 | 12 V to 5 V for the Pico (about 60-100 mA) | L7805CV, LM7805, MC7805; or the R-78E switcher (same holes) |
+| R-78E5.0-0.5 | 5 (io16, tc4, level8, bat1, ac2) | 12 V to 5 V for the Pico: switching module, 7805 pinout, 10.4 mm tall, no heatsink, low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A TO-220 7805 fits the holes in a pinch (standing, 19 mm tall, triples bat1's battery drain) |
 | R-78E5.0-1.0 | 1 (ui2) | 12 V to 5 V, 1 A, for two LCD backlights | Traco TSR 1-2450; not a 7805 here (it would need a heatsink) |
-| R-78E5.0-0.5 | 1 (bat1) | 12 V to 5 V for an always-on board: low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A 7805 works but triples the battery drain |
 | 1N4001 | 9 | Reverse protection for the regulators; relay coil flyback (relay4) | 1N4002-1N4007 |
 | 1N5819 | 5 | 5 V into Pico VSYS (OR'd with USB) | Any 1 A Schottky, 20 V or more (SB120, SR1100) |
 | 1N5822 | 6 (one per board with a 12 V input) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
@@ -83,7 +82,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | Part | Qty | Notes |
 |---|---|---|
 | 2x10 shrouded box header, 2.54 mm | 11 | One part for every bank on every board |
-| JST XH B3B-XH-A | 11 | RS485 (2 per Pico board), bat1 shunt input; cable side XHP-3 + SXH-001T-P0.6 |
+| JST XH B3B-XH-A | 15 | RS485 (2 per Pico board), bat1 shunt input, ac2 CT inputs (2); cable side XHP-3 + SXH-001T-P0.6 |
 | JST XH B2B-XH-A | 2 | NTC thermistors (bat1); cable side XHP-2 |
 | JST XH B5B-XH-A | 2 | Encoders (ui2); cable side XHP-5 |
 | 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST (12 V input) | 12 | J5 (+12 V) and J50 (GND) on every board except tow7 |
@@ -119,9 +118,13 @@ The whole series now uses:
 - **Capacitors:** 100n, 10n, 1u (all 50 V X7R).
 - **Diodes:** 1N4001, 1N5819, 1N5822, 3V3 Zener, 3 mm LED.
 
+**ac2-only parts** (all needed by the mains measurement, none replaceable by
+a kit value): AMC3330 x 2, MCP3208, LM4040AIZ-2.5 (TO-92), 1.1M high-voltage
+resistors x 4, 10k 0.1 % x 2, 1k5 1 %, 22k, 3k3, 47k, disc capacitors (1n C0G,
+1n, 100n, 1u), a 10u electrolytic. See `ac2/bom_ac2.csv`.
+
 **Optional, not recommended now:**
 - **relay4's 1N5822 -> 1N5819.** It fits the holes and carries the 0.7 A worst case, but runs warm; the 3 A part has margin for a 12 V bus.
-- **7805 -> R-78E switcher on every board.** One regulator type, cooler, but about 8x the cost. The 7805s only carry about 0.1 A.
 
 ## Series starter kit (one of every board)
 

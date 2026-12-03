@@ -1,10 +1,10 @@
 //! Scripted board checks. They never change the Modbus address or baud rate,
-//! never touch bat1 calibration or state of charge, and put back every value
-//! they change.
+//! never touch bat1 calibration or state of charge (nor ac2 calibration,
+//! energy or min/max), and put back every value they change.
 
 use std::time::Duration;
 
-use crate::boards::{self, BoardType, SharedInfo, bat1, ui2};
+use crate::boards::{self, BoardType, SharedInfo, ac2, bat1, ui2};
 use crate::modbus::{Master, ModbusError, Table};
 
 /// One step of a self test.
@@ -124,6 +124,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
         BoardType::Ui2 => ui2::HOLD_DEBOUNCE,
         BoardType::Level8 => boards::level8::HOLD_SLOSH,
         BoardType::Bat1 => 13, // low SoC alarm (not calibration)
+        BoardType::Ac2 => ac2::HOLD_IMBALANCE,
     };
     let s = holding_round_trip(r.m, slave, reg);
     r.step(&format!("Write holding {} and read back (FC06, restore with FC16)", reg), s);
@@ -133,6 +134,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
         BoardType::Io16 => Some((boards::io16::HOLD_DEBOUNCE, boards::io16::DEBOUNCE_MAX + 1)),
         BoardType::Ui2 => Some((ui2::HOLD_EDGES, 5)),
         BoardType::Level8 => Some((boards::level8::HOLD_PROBES_FITTED, 9)),
+        BoardType::Ac2 => Some((ac2::HOLD_WINDOW, ac2::WINDOW_MAX + 1)),
         _ => None,
     };
     if let Some((reg, value)) = bad {
@@ -213,6 +215,51 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
                 Ok(format!("{:.2} V, {:.2} A, {:.1} %", i.volts(), i.amps(), i.soc_percent()))
             });
             r.step("Measurements decode", s);
+        }
+        BoardType::Ac2 => {
+            let s = r.m.read_holding(slave, 0, ac2::HOLD_COMMAND + 1).map_err(me).and_then(|v| {
+                if v[ac2::HOLD_COMMAND as usize] != 0 {
+                    return Err(format!("command register reads {:#06x}", v[ac2::HOLD_COMMAND as usize]));
+                }
+                for st in ac2::SETTINGS.iter() {
+                    let raw = v[st.def.addr as usize];
+                    let x = if st.def.signed { boards::s16(raw) as i32 } else { raw as i32 };
+                    if !(st.min..=st.max).contains(&x) {
+                        return Err(format!("holding {} ({}) = {} outside {}..{}", st.def.addr, st.def.name, x, st.min, st.max));
+                    }
+                }
+                Ok(format!("command 0, holding 0-12 within their ranges, window {} cycles", v[ac2::HOLD_WINDOW as usize]))
+            });
+            r.step("Command register reads 0, settings in range", s);
+            let s = r.m.read_input(slave, 0, ac2::INPUTS).map_err(me).and_then(|v| {
+                let i = ac2::Inputs::decode(&v).expect("26 registers");
+                for leg in 0..ac2::LEGS {
+                    if i.pf_x1000[leg].abs() > 1000 {
+                        return Err(format!("PF{} = {}", leg + 1, i.pf_x1000[leg]));
+                    }
+                    let v = i.volts(leg);
+                    if (i.present(leg) && v < 19.9) || (!i.present(leg) && v > 20.1) {
+                        return Err(format!("L{} present flag {} but {:.1} V", leg + 1, i.present(leg), i.volts(leg)));
+                    }
+                }
+                if i.phase_x10.abs() > 1800 {
+                    return Err(format!("phase {:.1} deg", i.phase_deg()));
+                }
+                let sum = i.energy_wh[0] as u64 + i.energy_wh[1] as u64;
+                let total = i.energy_wh[2] as u64;
+                if total < sum || total > sum + 1 {
+                    return Err(format!("total {} Wh but E1 + E2 = {} Wh", total, sum));
+                }
+                Ok(format!(
+                    "L1 {:.1} V {:.2} A, L2 {:.1} V {:.2} A, {:.2} Hz",
+                    i.volts(0),
+                    i.amps(0),
+                    i.volts(1),
+                    i.amps(1),
+                    i.freq_hz()
+                ))
+            });
+            r.step("Measurements decode and agree", s);
         }
         BoardType::Io16 => {}
     }

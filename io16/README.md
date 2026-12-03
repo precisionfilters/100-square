@@ -158,11 +158,11 @@ ribbon plugged into the wrong bank can't short the load supply:
 
 **J5 +12 V / J50 GND** (6.35 mm tabs, top left - the series-standard spot):
 +12 V goes through D80 (1N5822, reverse-polarity protection) and feeds both output banks' V+ (same as pins 1/3 of J1 and J3) and, through
-D81 (1N4001) and a 7805 regulator, the Pico (D82 1N5819 into VSYS). The board
+D81 (1N4001) and U5 (R-78E5.0-0.5 switching regulator), the Pico (D82 1N5819 into VSYS). The board
 runs from 12 V alone; USB can be plugged in at the same time.
 
 **12 V current: 2.2 A max, fuse at 3 A** (two output banks at 1 A each, the
-16 output LEDs, and up to 0.1 A for the Pico and RS485 through the 7805).
+16 output LEDs, and up to 0.1 A for the Pico and RS485).
 D81 protects the Pico's supply from reversed polarity, but not the output
 banks, so still wire it carefully.
 

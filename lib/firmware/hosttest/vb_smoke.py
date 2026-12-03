@@ -59,3 +59,12 @@ if board == 5:
         sx = lambda x: x - 65536 if x > 32767 else x
         print(f"V {v[0]/1000:.3f}  I {sx(v[1])/100:+.2f} A  P {sx(v[2])} W  SoC {v[3]/10:.1f} %  Ah {v[4]/100:.2f}  "
               f"tte {v[5]}  ttf {v[6]}  T {sx(v[7])/10} {sx(v[8])/10}  alarms {v[9]:07b}  status {v[11]:04b}  shunt {sx(v[12])/100} mV")
+if board == 6:
+    for _ in range(4):
+        time.sleep(3)
+        r = txn(s, bytes([4, 0, 0, 0, 26]))
+        v = struct.unpack(">26H", r[3:55])
+        sx = lambda x: x - 65536 if x > 32767 else x
+        print(f"status {v[0]:016b}  V {v[1]/10:.1f} {v[2]/10:.1f}  I {v[3]/100:.2f} {v[4]/100:.2f}  N {v[5]/100:.2f}  "
+              f"P {sx(v[6])} {sx(v[7])} W  PF {sx(v[10])/1000:.3f} {sx(v[11])/1000:.3f}  f {v[12]/100:.2f}  "
+              f"ph {sx(v[13])/10:.1f}  E {v[14] << 16 | v[15]} {v[16] << 16 | v[17]} Wh  sup {v[20]/100:.2f} V  win {v[21]}")

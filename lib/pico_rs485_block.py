@@ -1,4 +1,5 @@
-# Shared RS485 + 5 V supply block for the Pico boards (io16, tc4).
+# Shared RS485 + 5 V supply block for the Pico boards (io16, tc4, ui2, level8,
+# bat1, ac2).
 #
 # exec'd by their build scripts after their own PARTS list is set up (needs
 # RV and CD3 from the script).  Positions are the series standard - see
@@ -13,8 +14,12 @@
 #   JP2 BIAS: R72 390R A -> 3V3, R73 390R B -> GND (fit on one node only)
 #
 # 5 V supply (top edge, right of the Pico, next to its VSYS pin):
-#   V+ -> D81 1N4001 (reverse protection) -> U5 7805 -> D82 1N5819 -> VSYS
-#   C81 1u on the 7805 input, C82 100n on its output.  The Pico's own
+#   V+ -> D81 1N4001 (reverse protection) -> U5 R-78E5.0-0.5 -> D82 1N5819
+#   -> VSYS.  U5 is RECOM's switching 7805 replacement (7805 pinout, 0.5 A,
+#   11.6 x 8.5 x 10.4 mm, about half a TO-220's height, runs cool, and draws
+#   about half the 12 V current of a 7805 for the same load).  It stands with
+#   its body toward the top edge, pins 8 mm in; D81, C81, D82, C82 in one row
+#   under it.  C81 1u on its input, C82 100n on its output.  The Pico's own
 #   Schottky diode ORs VSYS with USB VBUS, so USB and 12 V can both be on.
 #
 # 12 V input (series standard, BOARD_SERIES.md section 3; replaces any "J5"
@@ -28,7 +33,7 @@ DIP8 = ("Package_DIP", "DIP-8_W7.62mm")
 JST3 = ("Connector_JST", "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical")
 PH12 = ("Connector_PinHeader_2.54mm", "PinHeader_1x02_P2.54mm_Vertical")
 PH22 = ("Connector_PinHeader_2.54mm", "PinHeader_2x02_P2.54mm_Vertical")
-TO220 = ("Package_TO_SOT_THT", "TO-220-3_Vertical")
+R78E = ("Converter_DCDC", "Converter_DCDC_RECOM_R-78E-0.5_THT")   # also fits R-78E5.0-1.0
 DO41V = ("Diode_THT", "D_DO-41_SOD81_P2.54mm_Vertical_AnodeUp")
 
 RS485_X, RS485_Y = 64.5, 60.0          # U4 pin 1
@@ -38,18 +43,21 @@ JST_X, J6_Y, J7_Y = 95.5, 63.0, 79.0   # pin 1 of each bus connector
 # 5 V supply: top edge, right of the Pico (next to its VSYS pin). A board
 # that needs another arrangement sets PSU_POS = {ref: (x, y, rot)} and
 # PSU_SILK = {label: (x, y)} before exec'ing this file.
-PSU_X, PSU_Y = globals().get("PSU_ORIGIN", (65.0, 5.0))     # U5 pin 1
+# U5's body reaches 6.8 mm behind its pins (toward the top edge) and 2.3 mm
+# in front; its courtyard is x -3.6..+8.6 from pin 1.
+PSU_X, PSU_Y = globals().get("PSU_ORIGIN", (63.5, 8.0))     # U5 pin 1
+_ROW = PSU_Y + 4.8                                          # D81 C81 D82 C82
 _psu = {
     "U5": (PSU_X, PSU_Y, 0),
-    "D81": (PSU_X + 1.54, PSU_Y + 5.0, 180),
-    "C81": (PSU_X + 4.6, PSU_Y + 5.0, 0),
-    "D82": (PSU_X + 1.54, PSU_Y + 9.2, 180),
-    "C82": (PSU_X + 4.6, PSU_Y + 9.2, 0),
+    "D81": (PSU_X + 0.4, _ROW, 180),
+    "C81": (PSU_X + 3.4, _ROW, 0),
+    "D82": (PSU_X + 11.4, _ROW, 180),
+    "C82": (PSU_X + 14.4, _ROW, 0),
 }
 _psu.update(globals().get("PSU_POS", {}))
-PSU_SILK_POS = {"4001": (PSU_X + 0.4, PSU_Y + 2.5), "5819": (PSU_X + 0.4, PSU_Y + 11.9),
-                "1u": (PSU_X + 9.9, PSU_Y + 5.0), "100n": (PSU_X + 9.9, PSU_Y + 9.2),
-                "Pico 5V": (PSU_X - 3.6, PSU_Y + 3.0, 90)}   # (x, y[, rotation])
+PSU_SILK_POS = {"4001": (PSU_X - 0.7, _ROW + 2.9), "1u": (PSU_X + 4.65, _ROW + 2.9),
+                "5819": (PSU_X + 10.3, _ROW + 2.9), "100n": (PSU_X + 15.65, _ROW + 2.9),
+                "Pico 5V": (PSU_X + 2.54, PSU_Y - 4.0)}   # (x, y[, rotation]); on U5's body
 PSU_SILK_POS.update(globals().get("PSU_SILK", {}))
 
 # RS485 jumpers and their resistors: a board whose own connectors need that
@@ -78,7 +86,7 @@ PARTS += [
     ("J6", JST3, "RS485", (JST_X, J6_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
     ("J7", JST3, "RS485", (JST_X, J7_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
     # 5 V supply so the Pico runs from 12 V without USB
-    ("U5", TO220, "7805", _psu["U5"][:2], _psu["U5"][2], {"1": "VIN", "2": "GND", "3": "+5V"}),
+    ("U5", R78E, "R-78E5.0-0.5", _psu["U5"][:2], _psu["U5"][2], {"1": "VIN", "2": "GND", "3": "+5V"}),
     ("D81", DO41V, "1N4001", _psu["D81"][:2], _psu["D81"][2], {"1": "VIN", "2": "V+"}),
     ("C81", CD3, "1u", _psu["C81"][:2], _psu["C81"][2], {"1": "VIN", "2": "GND"}),
     ("D82", DO41V, "1N5819", _psu["D82"][:2], _psu["D82"][2], {"1": "VSYS", "2": "+5V"}),

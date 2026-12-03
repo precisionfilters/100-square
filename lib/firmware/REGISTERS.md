@@ -17,7 +17,7 @@ endian on the wire. "s16" means a signed 16-bit value (two's complement).
 | Input | 100 | Firmware version, 0x0201 = 2.1 |
 | Input | 101 | Good frames for this node (wraps at 65535) |
 | Input | 102 | Frames with a bad CRC, any address |
-| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1 |
+| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1, 6 ac2 |
 
 Function codes: 01, 02, 03, 04, 05, 06, 15, 16. Unknown addresses give
 exception 02, bad values exception 03. Address 0 is broadcast (writes only, no
@@ -157,3 +157,63 @@ charge is saved every 10 minutes and on command 3.
 
 Alarms clear with hysteresis: SoC +2 %, voltages 200 mV, temperatures 2 °C.
 A sensor fault (alarm 5) is an open/shorted NTC1 or a silent MCP3421.
+
+## ac2 (board type 6, firmware 1.0)
+
+AC power monitor for a 120/240 V split-phase service (RV 50 A: legs L1, L2
+and neutral), up to 50 A per leg. Voltages through AMC3330 isolated
+amplifiers, currents from clip-on CTs (1 V rms at their rating), all on an
+MCP3208. Every value is computed over a window of whole line cycles
+(holding 12) between zero crossings of V1 (of V2 if L1 is absent; a fixed
+cycles / 60 Hz time if neither is there), with the DC removed, and updates
+once per window.
+
+| Table | Address | Meaning |
+|---|---|---|
+| Discrete inputs | 0-15 | Status bits, as input 0 |
+| Input | 0 | Status: bit 0 L1 present (20 V or more), 1 L2 present, 2 L1 under-voltage, 3 L1 over-voltage, 4 L2 under-voltage, 5 L2 over-voltage, 6 legs in phase (both present, phase difference under 90°: a 30 A to 50 A "dogbone" adapter or a generator in 120 V-only mode), 7 open neutral suspected (both present, not in phase, \|V1 - V2\| > holding 2), 8 AMC3330 #1 DIAG low, 9 AMC3330 #2 DIAG low, 10 ADC not answering, 11 frequency outside 57-63 Hz (only while a leg is present), 12 L1 over-current, 13 L2 over-current, 14 CT1 reversed (P1 < -50 W), 15 CT2 reversed |
+| Input | 1, 2 | V1, V2 RMS, 0.1 V |
+| Input | 3, 4 | I1, I2 RMS, 0.01 A |
+| Input | 5 | Neutral current RMS, 0.01 A, from the waveforms i1 + i2 (both CTs on the hots, arrow toward the load) |
+| Input | 6, 7 | P1, P2 real power, W, s16 (+ = taken from the line) |
+| Input | 8, 9 | S1, S2 apparent power, VA |
+| Input | 10, 11 | PF1, PF2, 0.001, s16 (sign = direction of the real power) |
+| Input | 12 | Frequency, 0.01 Hz (0 = no leg present) |
+| Input | 13 | Phase of V2 relative to V1, 0.1°, s16 (+ = V2 leads; about ±1800 on a normal split-phase service, about 0 when in phase) |
+| Input | 14-15 | E1 energy, Wh, u32 (high word first) |
+| Input | 16-17 | E2 energy, Wh, u32 |
+| Input | 18-19 | Total energy, Wh, u32 (E1 + E2) |
+| Input | 20 | 12 V supply, 0.01 V |
+| Input | 21 | Measurement windows completed (wraps at 65535) |
+| Input | 22, 23 | V1 min, max since reset, 0.1 V (0 = not seen yet) |
+| Input | 24, 25 | V2 min, max since reset, 0.1 V |
+| Holding | 0 | Under-voltage limit, 0.1 V (0-3000, default 1040 = 104.0 V) |
+| Holding | 1 | Over-voltage limit, 0.1 V (0-3000, default 1320) |
+| Holding | 2 | Open-neutral imbalance, 0.1 V (0-3000, default 150) |
+| Holding | 3 | Over-current limit, 0.01 A (0-30000, default 5000 = 50 A) |
+| Holding | 4, 5 | CT1, CT2 rating, A per volt (1-200, default 50) |
+| Holding | 6-9 | Gain trim V1, V2, I1, I2, 0.01 %, s16 (-2000..2000, default 0) |
+| Holding | 10, 11 | Phase trim I1, I2, 0.01°, s16 (-1000..1000, default 0); + = the CT's output leads the line current by this much |
+| Holding | 12 | Averaging window, line cycles (1-600, default 30 = 0.5 s at 60 Hz) |
+| Holding | 13 | Command (reads 0): 0xA5A5 reset the energy counters, 0x5A5A reset min/max; other values exception 03 |
+
+Holding 0-12 are saved in flash (2 s after the last change). The energy
+counters count imported energy only (P > 0) and are saved to flash once an
+hour (if they changed) and at once on the reset command, so up to an hour of
+counting is lost at a power cut. Min / max are kept in RAM (they start again
+at power-up), and a window counts only if the leg was present in it and in
+the windows before and after it.
+
+Under / over-voltage clear 1 V inside the limit, over-current 0.5 A below
+it; all three are off while the leg is absent. A leg whose DIAG is low reads
+0 V and is not present. P, S and PF read 0 while the leg is absent; PF reads
+0 below 5 VA. "ADC not answering" is CH7 (tied to GND) reading over 200,
+every code of a window 0 or every code 4095, or no window for the window
+time + 2 s; all readings are then 0. Above about 166 V rms a leg's AMC3330
+output reaches the 2.5 V ADC reference and clips (code 4095): the voltage
+then reads low, but this is not an ADC fault.
+
+LEDs: L1 / L2 on while that leg is present and within its limits, blinking
+(2 Hz) while present but under/over-voltage or over-current, off when absent.
+FAULT on for open neutral, a DIAG low, ADC fault or frequency out of range;
+blinking for legs in phase.

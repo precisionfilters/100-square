@@ -86,7 +86,7 @@ described here; its Modbus map is in
 
 ## Power
 
-- **U5 is a 1 A switching regulator** (R-78E5.0-1.0) in the 7805 position:
+- **U5 is a 1 A switching regulator** (R-78E5.0-1.0, the 1 A version of the series module):
   two 20x4 backlights draw up to about 160 mA each. A 7805 would dissipate
   about 3 W and need a heatsink. The LCDs run from the +5 V rail, so they
   light only with 12 V present; USB alone runs the Pico.

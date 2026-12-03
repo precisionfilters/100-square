@@ -10,8 +10,8 @@ Thermocouples: socket -> 10n across T+/T- -> MAX31855K (SOIC-8, 3V3), SPI0:
 GP2 = SCK, GP0 = SO (MISO), chip selects GP1, GP3, GP5, GP6 for TC1-TC4.
 GP4 is spare.
 
-RS485 (Modbus RTU): SP3485 on GP27 (TX), GP28 (RX), GP7 (DE); 7805 feeds
-VSYS from the 12 V input.  The RS485/5 V block is shared with io16:
+RS485 (Modbus RTU): SP3485 on GP27 (TX), GP28 (RX), GP7 (DE); U5 (R-78E5.0-0.5)
+feeds VSYS from the 12 V input.  The RS485/5 V block is shared with io16:
 ../lib/pico_rs485_block.py.
 
 Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND), LED per output fed
@@ -53,7 +53,7 @@ CD3 = ("Capacitor_THT", "C_Disc_D3.0mm_W1.6mm_P2.50mm")
 LED3 = ("LED_THT", "LED_D3.0mm")
 HOLE = ("MountingHole", "MountingHole_3.2mm_M3")
 TB2 = ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal")
-SOIC8 = ("Package_SO", "SOIC-8_3.9x4.9mm_P1.27mm")
+SOIC8 = (os.path.join(HERE, "..", "lib", "rv_series"), "SOIC-8_3.9x4.9mm_P1.27mm_HandSolder")   # extended pads, BOARD_SERIES.md 3a
 # shared series library (an absolute library path wins in os.path.join)
 TCSOCK = (os.path.join(HERE, "..", "lib", "rv_series"), "Thermocouple_Omega_PCC-SMP_Horizontal")
 
@@ -72,7 +72,7 @@ for p, nn in PICO_TC.items():
 pico_nets["32"] = "TX485"      # GP27 -> SP3485 DI (PIO UART)
 pico_nets["34"] = "RX485"      # GP28 <- SP3485 RO
 pico_nets["10"] = "DE485"      # GP7  -> SP3485 DE + RE#
-pico_nets["39"] = "VSYS"       # from the on-board 7805
+pico_nets["39"] = "VSYS"       # from the on-board 5 V regulator
 pico_nets["36"] = "3V3"
 
 # ULN2803A rotated 180: inputs (pins 1-8) face the Pico, outputs (11-18) face J1.
@@ -193,6 +193,9 @@ for n in range(1, 9):
 # thermocouple pairs first: short, symmetric and kept away from everything else
 for n in range(1, 5):
     ROUTE_ORDER += [f"TP{n}", f"TN{n}"]
+# Pico GND pin 18 sits where the SPI runs pass: tie it to pin 13 first or
+# it ends up boxed in (the hand-solder SOIC pads move the SPI paths)
+ROUTE_ORDER += ["GND@pico18"]
 # SPI next: long runs from the Pico's top-left pins down to the converters
 # chip selects before SCK/SO: on the rotated SOIC-8 the CS pin sits between them
 # TC4's SO pin sits right under U4 (RS485): give it its own path before CS4
@@ -211,7 +214,9 @@ assert set(ROUTE_ORDER) | {"SO"} >= set(pad_info), set(pad_info) - set(ROUTE_ORD
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18)]      # joined early; the rest join last
 for nn in ROUTE_ORDER:
-    if nn == "GND@pico":
+    if nn == "GND@pico18":
+        route_net("GND", only=[("U1", "13"), ("U1", "18")])
+    elif nn == "GND@pico":
         route_net("GND", only=PICO_GND)
     elif nn == "SO@tc4":
         route_net("SO", only=[("U1", "1"), ("U14", "7")])

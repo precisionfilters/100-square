@@ -196,6 +196,14 @@ def pick_symbol(ref, value, fpname):
         return "Sensor_Temperature", "MAX31855KASA"
     if "MCP3421" in v:
         return "Analog_ADC", "MCP3421A0T-ECH"
+    if "MCP3208" in v:
+        return "Analog_ADC", "MCP3208"
+    if "AMC3330" in v:
+        return "Isolator_Analog", "AMC3330"
+    if v.startswith("LM4040-2.5"):          # TO-92 (pins 1 NC, 2 K, 3 A)
+        return "Reference_Voltage", "LM4040LP-2.5"
+    if "Jack_3.5mm" in f:
+        return "Connector_Audio", "AudioJack3"
     if v.startswith("R-78E5.0-0.5"):
         return "Converter_DCDC", "R-78E5.0-0.5"
     if v.startswith("R-78E"):

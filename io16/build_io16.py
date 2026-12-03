@@ -7,7 +7,7 @@ Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND), LED per output fed
 from the load supply V+.  Inputs: IN1-7 -> 10k -> 3.3 V Zener + 100n -> Pico
 GP26, GP22, GP21, GP20, GP19, GP18, GP17 (pull-downs enabled in firmware),
 LED + 2k2 per input powered by the input itself.  RS485 (Modbus RTU): SP3485
-on GP27 (TX), GP28 (RX), GP16 (DE); 7805 feeds VSYS from the 12 V input.
+on GP27 (TX), GP28 (RX), GP16 (DE); U5 (R-78E5.0-0.5) feeds VSYS from 12 V.
 The RS485/5 V block is shared with tc4: ../lib/pico_rs485_block.py.
 
 Placement is fixed below; tracks are laid by the same grid maze router as the
@@ -59,7 +59,7 @@ for n, p in PICO_OUT2.items():
 pico_nets["32"] = "TX485"      # GP27 -> SP3485 DI (PIO UART)
 pico_nets["34"] = "RX485"      # GP28 <- SP3485 RO
 pico_nets["21"] = "DE485"      # GP16 -> SP3485 DE + RE#
-pico_nets["39"] = "VSYS"       # from the on-board 7805
+pico_nets["39"] = "VSYS"       # from the on-board 5 V regulator
 pico_nets["36"] = "3V3"
 
 # ULN2803A rotated 180: inputs (pins 1-8) face the Pico, outputs (11-18) face J1.

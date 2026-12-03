@@ -1,8 +1,8 @@
 //! One tab per board: live values and friendly controls.
 
-use eframe::egui::{self, ComboBox, ProgressBar, RichText, TextEdit, TextStyle, Ui};
+use eframe::egui::{self, Color32, ComboBox, ProgressBar, RichText, TextEdit, TextStyle, Ui};
 
-use square_test::boards::{self, BoardType, bat1, level8, tc4, ui2};
+use square_test::boards::{self, BoardType, ac2, bat1, level8, tc4, ui2};
 use square_test::modbus::{Request, Table};
 
 use super::widgets::*;
@@ -24,9 +24,10 @@ pub fn show_board(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<A
         Some(BoardType::Ui2) => ui2_tab(ui, b, cx, acts),
         Some(BoardType::Level8) => level8_tab(ui, b, acts),
         Some(BoardType::Bat1) => bat1_tab(ui, b, acts),
+        Some(BoardType::Ac2) => ac2_tab(ui, b, acts),
         None => {
             ui.label(format!(
-                "Board type code {} is not known to this program (REGISTERS.md lists 1-5). \
+                "Board type code {} is not known to this program (REGISTERS.md lists 1-6). \
                  Use the raw register tool.",
                 b.code
             ));
@@ -85,7 +86,7 @@ fn common(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>) 
                 .on_hover_text(
                     "Reads every range, writes a setting and reads it back (then restores it), \
                      toggles each output, and for ui2 writes and reads back text. \
-                     Never changes the address, baud rate or bat1 calibration.",
+                     Never changes the address, baud rate, bat1 or ac2 calibration.",
                 )
                 .clicked()
         {
@@ -740,6 +741,191 @@ fn bat1_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
         }
         if let Some(s) = b.cache.h(bat1::HOLD_SOC) {
             ui.weak(format!("holding 27 = {:.1} %", s as f64 / 10.0));
+        }
+    });
+}
+
+// ---- ac2 --------------------------------------------------------------------
+
+fn ac2_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    let a = b.address;
+    let inp = b.cache.regs(Table::InputRegisters, 0, ac2::INPUTS).and_then(|r| ac2::Inputs::decode(&r));
+    let i = inp.as_ref();
+    let flags: Vec<Option<bool>> =
+        (0..ac2::FLAGS).map(|n| b.cache.di(n as u16).or(i.map(|x| x.flag(n)))).collect();
+    let flag = |n: usize| flags[n];
+
+    ui.horizontal_wrapped(|ui| {
+        let f = i.map_or("--".into(), |x| if x.freq_x100 == 0 { "--".into() } else { format!("{:.2} Hz", x.freq_hz()) });
+        big_value(ui, "Frequency", f, if flag(11) == Some(true) { Some(RED) } else { None });
+        ui.add_space(10.0);
+        let ph = i.map_or("--".into(), |x| {
+            if x.present(0) && x.present(1) { format!("{:+.1}\u{b0}", x.phase_deg()) } else { "--".into() }
+        });
+        big_value(ui, "Phase of L2 against L1", ph, if flag(6) == Some(true) { Some(AMBER) } else { None });
+        ui.add_space(10.0);
+        big_value(ui, "Neutral current", i.map_or("--".into(), |x| format!("{:.2} A", x.neutral_amps())), None);
+        ui.add_space(10.0);
+        let p = i.map(|x| x.power_w[0] as i32 + x.power_w[1] as i32);
+        big_value(ui, "Total power", p.map_or("--".into(), |p| format!("{} W", p)), None);
+        ui.add_space(10.0);
+        big_value(ui, "Total energy", i.map_or("--".into(), |x| format!("{:.3} kWh", x.kwh(2))), Some(BLUE));
+        ui.add_space(10.0);
+        big_value(ui, "12 V supply", i.map_or("--".into(), |x| format!("{:.2} V", x.supply_volts())), None);
+    });
+
+    ui.add_space(6.0);
+    // voltage colour: grey = absent, amber = under/over-voltage or over-current, green = fine
+    let leg_color = |leg: usize| -> Option<Color32> {
+        let x = i?;
+        if !x.present(leg) {
+            return Some(GREY);
+        }
+        let bad = [2 + 2 * leg, 3 + 2 * leg, 12 + leg].iter().any(|&n| x.flag(n));
+        Some(if bad { AMBER } else { GREEN })
+    };
+    let big = |t: String, c: Option<Color32>| {
+        let r = RichText::new(t).size(18.0).strong();
+        match c {
+            Some(c) => r.color(c),
+            None => r,
+        }
+    };
+    let red_if = |n: usize| if flag(n) == Some(true) { Some(RED) } else { None };
+    egui::Grid::new(("ac2_legs", a)).striped(true).num_columns(3).min_col_width(140.0).show(ui, |ui| {
+        ui.label("");
+        ui.strong("L1");
+        ui.strong("L2");
+        ui.end_row();
+        ui.label("Present (20 V or more)");
+        for leg in 0..2 {
+            led(ui, flag(leg), GREEN);
+        }
+        ui.end_row();
+        ui.label("Voltage");
+        for leg in 0..2 {
+            ui.label(big(i.map_or("--".into(), |x| format!("{:.1} V", x.volts(leg))), leg_color(leg)));
+        }
+        ui.end_row();
+        ui.label("Current");
+        for leg in 0..2 {
+            ui.label(big(i.map_or("--".into(), |x| format!("{:.2} A", x.amps(leg))), red_if(12 + leg)));
+        }
+        ui.end_row();
+        ui.label("Real power").on_hover_text("+ = taken from the line; negative = fed back, or the CT is on backwards");
+        for leg in 0..2 {
+            ui.label(big(i.map_or("--".into(), |x| format!("{} W", x.power_w[leg])), red_if(14 + leg)));
+        }
+        ui.end_row();
+        ui.label("Apparent power");
+        for leg in 0..2 {
+            ui.label(i.map_or("--".into(), |x| format!("{} VA", x.apparent_va[leg])));
+        }
+        ui.end_row();
+        ui.label("Power factor").on_hover_text("sign = direction of the real power; 0 below 5 VA");
+        for leg in 0..2 {
+            ui.label(i.map_or("--".into(), |x| format!("{:+.3}", x.pf(leg))));
+        }
+        ui.end_row();
+        ui.label("Energy (imported)");
+        for leg in 0..2 {
+            ui.label(i.map_or("--".into(), |x| format!("{:.3} kWh ({} Wh)", x.kwh(leg), x.energy_wh[leg])));
+        }
+        ui.end_row();
+        ui.label("Min / max voltage").on_hover_text("since power-up or the last reset, while the leg is present");
+        for leg in 0..2 {
+            ui.label(i.map_or("--".into(), |x| format!("{} / {} V", opt_num(x.v_min(leg), 1), opt_num(x.v_max(leg), 1))));
+        }
+        ui.end_row();
+    });
+    if let Some(x) = i {
+        ui.weak(format!("measurement windows completed: {} (input 21, wraps)", x.windows));
+    }
+
+    ui.add_space(6.0);
+    ui.strong("Status (input 0, discrete inputs 0-15)");
+    ui.columns(2, |cols| {
+        for (n, name) in ac2::FLAG_NAMES.iter().enumerate() {
+            let col = match ac2::flag_kind(n) {
+                ac2::FlagKind::Good => GREEN,
+                ac2::FlagKind::Warning => AMBER,
+                ac2::FlagKind::Fault => RED,
+            };
+            led_label(&mut cols[n / 8], flag(n), col, format!("{}: {}", n, name));
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Settings (holding 0-12, saved in flash)");
+    egui::Grid::new(("ac2_settings", a)).striped(true).num_columns(5).show(ui, |ui| {
+        ui.label("Setting");
+        ui.label("Board value");
+        ui.label("New value");
+        ui.label("Default");
+        ui.label("");
+        ui.end_row();
+        for s in ac2::SETTINGS.iter() {
+            let d = &s.def;
+            let dec = d.decimals();
+            ui.label(d.name).on_hover_text(format!(
+                "holding {}, {:.*} to {:.*} {}",
+                d.addr,
+                dec,
+                s.min_value(),
+                dec,
+                s.max_value(),
+                d.unit
+            ));
+            let cur = b.cache.h(d.addr).map(|r| d.to_value(r));
+            ui.label(format!("{} {}", opt_num(cur, dec), d.unit));
+            let suffix = format!(" {}", d.unit);
+            if let Some(v) = num_edit(ui, &mut b.ui.edits, d.addr, cur, s.min_value()..=s.max_value(), dec, &suffix) {
+                match s.to_raw(v) {
+                    Some(raw) if d.calibration => acts.push(Action::Confirm(Confirm {
+                        title: "Change calibration".into(),
+                        text: format!(
+                            "{} is a calibration value.\nWrite {:.*} {} (raw {}) to holding {}?",
+                            d.name,
+                            dec,
+                            v,
+                            d.unit,
+                            if d.signed { boards::s16(raw) as i32 } else { raw as i32 },
+                            d.addr
+                        ),
+                        ok_label: "Write".into(),
+                        actions: vec![Action::write_reg(a, d.addr, raw, d.name)],
+                    })),
+                    Some(raw) => acts.push(Action::write_reg(a, d.addr, raw, d.name)),
+                    None => acts.push(Action::Status(format!("{}: value out of range", d.name), true)),
+                }
+            }
+            ui.weak(format!("{:.*} {}", dec, d.default_value(), d.unit));
+            if d.calibration {
+                ui.colored_label(AMBER, "calibration");
+            } else {
+                ui.label("");
+            }
+            ui.end_row();
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Commands (holding 13)");
+    ui.horizontal_wrapped(|ui| {
+        for c in [ac2::Command::ResetEnergy, ac2::Command::ResetMinMax] {
+            if ui.button(c.label()).on_hover_text(c.warning()).clicked() {
+                let act = Action::write_reg(a, ac2::HOLD_COMMAND, c.code(), c.label());
+                if c.is_destructive() {
+                    acts.push(Action::Confirm(Confirm {
+                        title: c.label().into(),
+                        text: c.warning().into(),
+                        ok_label: c.label().into(),
+                        actions: vec![act],
+                    }));
+                } else {
+                    acts.push(act);
+                }
+            }
         }
     });
 }

@@ -14,7 +14,7 @@ Shared theory: [../DESIGN.md](../DESIGN.md).
  J3 OUT9-16 <── U3 ULN2803A <── GP0..GP7  ───────────┤
                                                      │
  J6/J7 RS485 <── U4 SP3485 <── GP27 TX, GP28 RX, GP16 DE
- J5 12 V ──> D80 ──> V+ (bank pins 1,3) and D81 -> U5 7805 -> D82 -> VSYS        USB ──> Pico
+ J5 12 V ──> D80 ──> V+ (bank pins 1,3) and D81 -> U5 R-78E -> D82 -> VSYS        USB ──> Pico
 ```
 
 ## Circuits
@@ -25,7 +25,7 @@ Shared theory: [../DESIGN.md](../DESIGN.md).
 | Outputs 1-8 | U2 ULN2803A, R1-R8 2k2 + D1-D8 LED | Shared OUT-SINK bank, [section 6](../DESIGN.md). Up to about 300 mA per channel from 3.3 V drive; about 1 A per bank |
 | Outputs 9-16 | U3 ULN2803A, R31-R38 2k2 + D31-D38 LED | Same as outputs 1-8 |
 | RS485 | U4 SP3485, R71-R75, C71, JP1, JP2, J6, J7 | Shared, [section 4](../DESIGN.md) |
-| 5 V supply | D81, U5 7805, C81, C82, D82 | Shared, [section 3](../DESIGN.md) |
+| 5 V supply | D81, U5 R-78E5.0-0.5, C81, C82, D82 | Shared, [section 3](../DESIGN.md) |
 
 ### Why IN8 is gone
 
@@ -51,7 +51,7 @@ rotated so each channel's input and output pins share a row. Firmware maps:
 |---|---|
 | Two output banks at their 1 A limit | 2.0 A |
 | 16 output LEDs at 4.5 mA (only while their output is on) | 0.07 A |
-| Pico + RS485 through the 7805 | 0.06-0.1 A |
+| Pico + RS485 (through U5) | 0.06-0.1 A |
 | **Total** | **about 2.2 A, so a 3 A fuse** |
 
 The board copper carries V+ on 1 mm tracks plus a solid ground pour on both

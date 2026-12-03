@@ -1,7 +1,7 @@
 # square_test
 
 Desktop tester for the boards of the 100-square series (io16, tc4, ui2,
-level8, bat1) over **Modbus RTU** with a USB-to-RS485 adapter. Written in Rust
+level8, bat1, ac2) over **Modbus RTU** with a USB-to-RS485 adapter. Written in Rust
 with egui (eframe). The register maps it uses are the contract in
 [`lib/firmware/REGISTERS.md`](../../lib/firmware/REGISTERS.md); change the
 firmware, that file and this program together.
@@ -23,7 +23,7 @@ No hardware at hand? Run simulated boards on this PC and connect the program to
 them over TCP:
 
 ```
-cargo run --example sim_bus                       # 127.0.0.1:5020, boards 1-5 = io16, tc4, ui2, level8, bat1
+cargo run --example sim_bus                       # 127.0.0.1:5020, boards 1-6 = io16, tc4, ui2, level8, bat1, ac2
 cargo run --example sim_bus -- 5021 1:io16,7:bat1 # own port and boards
 ```
 
@@ -119,6 +119,15 @@ Board specifics:
   defaults (calibration rows 8-12 ask before writing); command buttons (zero
   current, set full, save SoC, load defaults - all but "save SoC" ask first) and
   **Set SoC**.
+- **ac2**: frequency, phase of L2 against L1, neutral current, total power,
+  total energy and the 12 V supply on top; a grid per leg (L1, L2) with
+  present lamp, voltage (green within limits, amber under/over-voltage or
+  over-current, grey absent), current, real and apparent power, power
+  factor, energy and min / max voltage; the 16 status flags as lamps (green
+  = leg present, amber = legs in phase, red = faults); the settings grid for
+  holding 0-12 with units, ranges and defaults (CT ratings, gain and phase
+  trims are calibration rows and ask before writing); **Reset energy
+  counters** (asks first) and **Reset min / max voltages**.
 
 **Raw registers.** Pick slave, table, start and count and **Read** (results
 as unsigned, signed, hex, binary and two-character text). For coils and
@@ -142,22 +151,25 @@ Per board, scripted, with a PASS / FAIL line per check:
 - an address past the board's items is refused with exception 02;
 - a harmless setting is written with function 06, read back, and restored
   with function 16 (io16/tc4 debounce, ui2 debounce, level8 slosh delay, bat1
-  low-SoC alarm);
+  low-SoC alarm, ac2 open-neutral imbalance);
 - where REGISTERS.md gives a range, an out-of-range value is refused with
   exception 03 (io16 debounce 10001, ui2 edges per detent 5, level8 probes
-  fitted 9);
+  fitted 9, ac2 window 601 cycles);
 - outputs: all off (15), each output on and off in turn (05) with the coils and
   holding 0 read back (for bat1 the manual outputs are also checked as driven,
   input 10), a bit pattern through holding 0 (06), then the original states
   restored (15);
 - ui2: both displays get a test pattern (16), read back, original text restored;
 - tc4: temperatures agree with the fault codes; level8: the level matches the
-  wet bits; bat1: command register reads 0, SoC in range;
+  wet bits; bat1: command register reads 0, SoC in range; ac2: command
+  register reads 0, settings within their ranges, |PF| <= 1, present flags
+  agree with the voltages, total energy = E1 + E2;
 - the good-frame counter went up.
 
 It never changes the address or baud rate, never touches bat1 calibration,
-commands or the state of charge, and puts back everything it changes. The
-outputs do switch, so disconnect anything that must not move.
+commands or the state of charge (nor ac2 calibration, energy or min / max),
+and puts back everything it changes. The outputs do switch, so disconnect
+anything that must not move.
 
 ## Library use (headless tests)
 
@@ -196,11 +208,13 @@ Where the contract left room, this program assumes:
 
 `../../lib/firmware/hosttest/build_vboards.sh` builds each board's **real
 firmware** as a PC program that serves its RS485 port over TCP (io16 5021,
-tc4 5022, ui2 5023, level8 5024, bat1 5025). Start one or more
+tc4 5022, ui2 5023, level8 5024, bat1 5025, ac2 5026). Start one or more
 `build/vboard_<board>.exe`, choose "TCP" in the connection bar and enter
 `127.0.0.1:<port>`. The virtual boards simulate their inputs: io16/tc4 loop
 each output back to the matching input, level8 fills and empties a tank,
-bat1 cycles a battery through discharge, charge and rest.
+bat1 cycles a battery through discharge, charge and rest, ac2 runs an RV on
+50 A shore power with an air conditioner, water heater and microwave
+switching on and off.
 
 Headless self test (no window), against virtual or real boards:
 

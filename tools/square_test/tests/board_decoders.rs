@@ -16,7 +16,9 @@ fn shared_registers() {
         assert_eq!(BoardType::from_code(t.code()), Some(t));
     }
     assert_eq!(BoardType::from_code(0), None);
-    assert_eq!(BoardType::from_code(6), None);
+    assert_eq!(BoardType::from_code(6), Some(BoardType::Ac2));
+    assert_eq!(BoardType::from_code(7), None);
+    assert_eq!(board_type_name(6), "ac2");
     assert_eq!(board_type_name(4), "level8");
     assert_eq!(board_type_name(9), "unknown (9)");
 }
@@ -45,6 +47,8 @@ fn layouts_match_contract() {
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 8, 12, 12));
     let l = BoardType::Bat1.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 7, 14, 28));
+    let l = BoardType::Ac2.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 16, 26, 14));
 }
 
 #[test]
@@ -292,4 +296,93 @@ fn bat1_output_modes() {
     assert!(bat1::Command::LoadDefaults.is_destructive());
     assert!(!bat1::Command::SaveSoc.is_destructive());
     assert_eq!(bat1::Command::SetFull.code(), 2);
+}
+
+#[test]
+fn ac2_decode() {
+    let r = [
+        0b0100_0000_0100_0011, // L1, L2 present, in phase, CT1 reversed
+        1205,
+        1198,
+        2281,               // 22.81 A
+        1395,
+        1088,               // neutral 10.88 A
+        (-2545i16) as u16,  // P1 -2545 W
+        1669,
+        2749,
+        1671,
+        (-926i16) as u16,   // PF1 -0.926
+        999,
+        6001,               // 60.01 Hz
+        (-1800i16) as u16,  // -180.0 deg
+        1,
+        2,                  // E1 = 65538 Wh
+        0,
+        6789,
+        1,
+        6791,
+        1280,
+        42,
+        1180,
+        1221,
+        0,                  // V2 min not seen yet
+        0,
+    ];
+    let i = ac2::Inputs::decode(&r).unwrap();
+    assert!(ac2::Inputs::decode(&r[..25]).is_none());
+    assert!(i.present(0) && i.present(1) && i.flag(6) && i.flag(14) && !i.flag(7));
+    assert!((i.volts(0) - 120.5).abs() < 1e-9 && (i.volts(1) - 119.8).abs() < 1e-9);
+    assert!((i.amps(0) - 22.81).abs() < 1e-9 && (i.neutral_amps() - 10.88).abs() < 1e-9);
+    assert_eq!(i.power_w, [-2545, 1669]);
+    assert_eq!(i.apparent_va, [2749, 1671]);
+    assert!((i.pf(0) + 0.926).abs() < 1e-9);
+    assert!((i.freq_hz() - 60.01).abs() < 1e-9);
+    assert!((i.phase_deg() + 180.0).abs() < 1e-9);
+    assert_eq!(i.energy_wh, [65538, 6789, 72327]);
+    assert!((i.kwh(0) - 65.538).abs() < 1e-9);
+    assert!((i.supply_volts() - 12.8).abs() < 1e-9);
+    assert_eq!(i.windows, 42);
+    assert_eq!(i.v_min(0), Some(118.0));
+    assert_eq!(i.v_max(0), Some(122.1));
+    assert_eq!(i.v_min(1), None);
+    assert_eq!(ac2::flag_kind(0), ac2::FlagKind::Good);
+    assert_eq!(ac2::flag_kind(6), ac2::FlagKind::Warning);
+    assert_eq!(ac2::flag_kind(7), ac2::FlagKind::Fault);
+    assert_eq!(ac2::FLAG_NAMES.len(), 16);
+}
+
+#[test]
+fn ac2_settings_and_commands() {
+    assert_eq!(ac2::SETTINGS.len(), 13);
+    for (k, s) in ac2::SETTINGS.iter().enumerate() {
+        assert_eq!(s.def.addr as usize, k);
+        let raw = s.def.default as i16 as u16;
+        assert_eq!(s.to_raw(s.def.to_value(raw)), Some(raw), "{}", s.def.name);
+        assert!(s.min <= s.def.default && s.def.default <= s.max, "{}", s.def.name);
+    }
+    let uv = ac2::setting(0).unwrap();
+    assert_eq!(uv.to_raw(104.0), Some(1040));
+    assert_eq!(uv.to_raw(300.1), None);
+    let ct = ac2::setting(4).unwrap();
+    assert!(ct.def.calibration);
+    assert_eq!(ct.to_raw(0.0), None);
+    assert_eq!(ct.to_raw(200.0), Some(200));
+    assert_eq!(ct.to_raw(201.0), None);
+    let g = ac2::setting(6).unwrap();
+    assert!(g.def.signed && g.def.calibration);
+    assert_eq!(g.to_raw(-1.5), Some((-150i16) as u16));
+    assert_eq!(g.to_raw(-20.0), Some((-2000i16) as u16));
+    assert_eq!(g.to_raw(-20.01), None);
+    let p = ac2::setting(11).unwrap();
+    assert_eq!(p.to_raw(10.0), Some(1000));
+    assert_eq!(p.to_raw(10.01), None);
+    assert!((p.min_value() + 10.0).abs() < 1e-9);
+    let w = ac2::setting(12).unwrap();
+    assert_eq!(w.to_raw(600.0), Some(600));
+    assert_eq!(w.to_raw(601.0), None);
+    assert!(ac2::setting(13).is_none());
+    assert_eq!(ac2::Command::ResetEnergy.code(), 0xA5A5);
+    assert_eq!(ac2::Command::ResetMinMax.code(), 0x5A5A);
+    assert!(ac2::Command::ResetEnergy.is_destructive());
+    assert!(!ac2::Command::ResetMinMax.is_destructive());
 }

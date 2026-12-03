@@ -1,0 +1,62 @@
+"""Hand-soldering versions of dual-row surface-mount footprints, for the
+parts in the series that have no through-hole version (BOARD_SERIES.md
+section 3a), written into rv_series.pretty.
+
+Each pad is lengthened OUTWARD only: its inner end (under the package) stays
+where the standard IPC land pattern puts it, so pin pitch and row spacing are
+unchanged and the outer end leaves room for the iron and a fillet you can
+see.
+
+    "%LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe" make_handsolder_footprints.py
+
+(The AMC3330's DWE0016A footprint has its own generator,
+make_dwe16_footprint.py, because it starts from TI's HV land pattern.)
+"""
+import os
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rv_series.pretty")
+
+# name, pins, pitch, inner end of the pads (mm from centre), pad length,
+# pad width, body half x, body half y, 3D model, description
+PARTS = [
+    ("SOIC-8_3.9x4.9mm_P1.27mm_HandSolder", 8, 1.27, 1.5, 2.7, 0.6, 1.95, 2.45,
+     "Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step",
+     "SOIC-8 3.9 x 4.9 mm, 1.27 mm pitch (JEDEC MS-012AA; KiCad's IPC pads have "
+     "their inner ends at 1.5 mm), pads lengthened outward to 2.7 mm for hand "
+     "soldering. MAX31855 (tc4)"),
+]
+
+
+def footprint(name, pins, pitch, inner, plen, pw, bx, by, model, descr):
+    half = pins // 2
+    row = inner + plen / 2
+    cx, cy = row + plen / 2 + 0.25, max(by, (half - 1) * pitch / 2 + pw / 2) + 0.25
+    out = [
+        f'(footprint "{name}" (version 20221018) (generator pcbnew) (layer "F.Cu")',
+        f'  (descr "{descr}")',
+        f'  (tags "hand soldering {name}")',
+        '  (attr smd)',
+        f'  (fp_text reference "REF**" (at 0 {-cy - 1.0:.3f}) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))',
+        f'  (fp_text value "{name}" (at 0 {cy + 1.0:.3f}) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
+        f'  (fp_poly (pts (xy {-bx + 1:.3f} {-by:.3f}) (xy {bx:.3f} {-by:.3f}) (xy {bx:.3f} {by:.3f}) (xy {-bx:.3f} {by:.3f}) '
+        f'(xy {-bx:.3f} {-by + 1:.3f})) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))',
+        f'  (fp_line (start {-bx:.3f} {-by - 0.11:.3f}) (end {bx:.3f} {-by - 0.11:.3f}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))',
+        f'  (fp_line (start {-bx:.3f} {by + 0.11:.3f}) (end {bx:.3f} {by + 0.11:.3f}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))',
+        f'  (fp_line (start {-bx:.3f} {-by - 0.11:.3f}) (end {-cx + 0.25:.3f} {-by - 0.11:.3f}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))',
+        f'  (fp_rect (start {-cx:.3f} {-cy:.3f}) (end {cx:.3f} {cy:.3f}) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))',
+    ]
+    for k in range(half):
+        y = -(half - 1) * pitch / 2 + k * pitch
+        out.append(f'  (pad "{k + 1}" smd roundrect (at {-row:.3f} {y:.3f}) (size {plen} {pw}) '
+                   '(layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.25))')
+        out.append(f'  (pad "{pins - k}" smd roundrect (at {row:.3f} {y:.3f}) (size {plen} {pw}) '
+                   '(layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.25))')
+    out += [f'  (model "${{KICAD10_3DMODEL_DIR}}/{model}"',
+            '    (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))', ')']
+    path = os.path.join(OUT, name + ".kicad_mod")
+    open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    print("wrote", path, f"courtyard +/-{cx:.2f} x +/-{cy:.2f}")
+
+
+for p in PARTS:
+    footprint(*p)

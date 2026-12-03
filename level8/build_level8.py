@@ -127,6 +127,7 @@ for n, y in LED_Y.items():
     ]
 
 # RS485 transceiver, bus connectors and the 5 V supply (shared block)
+PSU_SILK = {"100n": (83.4, 12.8)}     # beside C82: R3 sits under the default spot
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router

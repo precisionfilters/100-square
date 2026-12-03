@@ -86,6 +86,30 @@ Compatibility rules:
   output bank at its limit plus logic and LEDs). Fuse the 12 V feed off-board at
   about 1.5 x that maximum, rounded up to a standard blade-fuse value.
 
+## 3a. Through-hole parts; hand-solder pads on the rest
+
+Every board is soldered by hand, so:
+
+- **Use through-hole parts** (axial, radial, DIP, TO-92, TO-220, SIP)
+  wherever the chosen part, or an equivalent, comes in one. That includes
+  passives: no surface-mount resistors or capacitors.
+- **Surface mount only when the part has no through-hole version** (e.g.
+  MAX31855, MCP3421, AMC3330). Each such part says so in the board's BOM.
+- **Every surface-mount footprint has extended pads.** Use KiCad's
+  `_HandSolder` / `_Handsoldering` variant where there is one; otherwise make
+  one in `lib/rv_series.pretty` with `lib/make_handsolder_footprints.py` (or a
+  part's own generator, e.g. `make_dwe16_footprint.py`). Pads are lengthened
+  **outward only**: the inner ends stay on the standard land pattern, so pin
+  spacing, row spacing and any isolation creepage between the rows don't
+  change.
+- Boards with surface-mount parts include the paste layer(s) in their Gerbers.
+
+| Board | Surface-mount part | Why | Footprint |
+|---|---|---|---|
+| tc4 | MAX31855K (x 4) | SOIC-8 only | `SOIC-8_3.9x4.9mm_P1.27mm_HandSolder` (pads 2.7 mm) |
+| bat1 | MCP3421 | SOT-23-6 only (no DIP) | KiCad `SOT-23-6_Handsoldering` |
+| ac2 | AMC3330 (x 2) | SOIC-16 wide only (isolated amplifier) | `TI_DWE0016A_..._HV_HandSolder` (TI HV pattern, pads 2.6 mm, 8.1 mm between rows kept) |
+
 ## 4. RS485 bus (boards with a microcontroller)
 
 Boards that talk to a PC or to each other do it over one shared RS485 bus,
@@ -108,7 +132,8 @@ per board and kept in flash). USB stays as a second port where a board has it.
   DIP-8), direction driven by the microcontroller (DE + RE# tied, pulled down
   so a booting board only listens).
 - **Power:** a board with an RS485 port must run from the 12 V input alone (the
-  Pico boards: 1N5822 -> V+ -> 1N4001 -> 7805 -> 1N5819 -> VSYS, next to the 12 V tabs).
+  Pico boards: 1N5822 -> V+ -> 1N4001 -> R-78E5.0-0.5 switcher -> 1N5819 -> VSYS,
+  top edge right of the Pico, the module body toward the edge).
 - The Pico boards share this whole section as code: `lib/pico_rs485_block.py`
   (parts and placement), `lib/pico_rs485_silk.py` (silkscreen) and
   `lib/firmware/` (PIO UART + Modbus RTU slave). Modbus registers 100 and up
@@ -186,6 +211,7 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | `bat1/` | Battery monitor, one 200 A / 75 mV shunt: Pico, MCP3421 shunt ADC, battery voltage, 2 NTC inputs, 1 x OUT-SINK (8 alarm outputs), RS485 Modbus + USB | 1.05 A (about 10 mA itself) | 2 A | **Compliant** |
 | `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 1 A | **Compliant** |
 | `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines up to 20 A each) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
+| `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB | 0.15 A (about 60 mA) | 1 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
 
 ### Archive (`archive/`, not part of the series)
 

@@ -41,7 +41,8 @@ data and the spare GP7 switches the transceiver's direction. The RS485 and
   grounded pipe or engine block reads as a short-to-GND fault.
 - **SPI:** SPI0 - SCK GP2, SO GP0, chip selects GP1 (TC1), GP3 (TC2), GP5
   (TC3), GP6 (TC4). GP4 is spare.
-- The MAX31855K is surface-mount only (SOIC-8, 1.27 mm pitch) and sits on the
+- The MAX31855K is surface-mount only (SOIC-8, 1.27 mm pitch; extended
+  hand-solder pads, BOARD_SERIES.md section 3a) and sits on the
   **bottom** of the board: solder the four chips first, with the board upside
   down (tack one corner, then drag-solder the rest with flux), then fit the
   through-hole parts and sockets on top. They're the only bottom-side parts.
@@ -108,8 +109,7 @@ settings), except outputs are 8 bits and there are 8 inputs, plus:
 - **Outputs:** up to about 300 mA per channel (ULN2803A driven from 3.3 V
   logic) and about 1 A for the whole bank.
 - **12 V current: 1.15 A max, fuse at 2 A** (the output bank at 1 A, the 8
-  output LEDs, and up to 0.1 A for the Pico, converters and RS485 through the
-  7805). D81 protects the Pico's supply from reversed polarity, but not the
+  output LEDs, and up to 0.1 A for the Pico, converters and RS485). D81 protects the Pico's supply from reversed polarity, but not the
   output bank.
 - Resistor math for the input threshold and LEDs, and the RS485 bias math, are
   on the back of the board (same as the IO16 board).

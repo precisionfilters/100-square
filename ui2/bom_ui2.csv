@@ -29,7 +29,7 @@ R75,1,10k,1/4 W axial mounted upright,RO pull-up
 JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus
 JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
 J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
-U5,1,R-78E5.0-1.0 (Recom) or TSR 1-2450 (Traco),SIP-3 in the TO-220 holes,1 A switching 5 V regulator: two 20x4 backlights + Pico. A 7805 would need a heatsink here
+U5,1,R-78E5.0-1.0 (Recom) or TSR 1-2450 (Traco),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),1 A switching 5 V regulator: two 20x4 backlights + Pico. A 7805 would need a heatsink here
 D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
 D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
 C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input (330n-1u all work)

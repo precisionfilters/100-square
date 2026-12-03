@@ -187,15 +187,16 @@ for e, y0 in ENC_Y.items():
 # block's default spot is taken by them): V+ -> D81 -> U5 -> D82 -> VSYS
 PSU_POS = {
     "C81": (60.9, 3.4, 270), "D81": (64.6, 5.0, 90),
-    "U5": (70.6, 5.5, 0),
-    "D82": (81.0, 5.0, 90), "C82": (85.0, 3.4, 270),
+    # R-78E: body toward the top edge, right of J12's finger room, above RV1
+    "U5": (75.5, 7.2, 0),
+    "D82": (85.8, 5.0, 90), "C82": (89.2, 3.4, 270),
 }
-PSU_SILK = {"1u": (60.9, 8.2), "4001": (64.6, 8.2), "Pico 5V": (73.14, 8.2),
-            "5819": (81.0, 8.2), "100n": (85.0, 8.2)}       # a value under each part
+PSU_SILK = {"1u": (60.9, 8.2), "4001": (64.6, 8.2), "Pico 5V": (78.04, 3.2),
+            "5819": (85.7, 8.2), "100n": (89.6, 8.2)}       # a value under each part
 
 # RS485 transceiver, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
-# four 20x4 backlights: the 5 V regulator is a 1 A switching module here
+# four 20x4 backlights: the 1 A version of the series' switching module
 PARTS = [(r, f, "R-78E5.0-1.0" if r == "U5" else v, xy, rot, pads) for r, f, v, xy, rot, pads in PARTS]
 
 # ---------------------------------------------------------------- placement + router
