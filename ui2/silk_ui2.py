@@ -19,8 +19,8 @@ for k, txt in enumerate(("BTN 1-8", "(J2)", "IN-SW", "5-19:", "switch", "to GND"
     silk(txt, 6.3, 72.5 + 1.6 * k, 0.9 if k < 2 else 0.8)
 
 # --- displays ---
-for k, x in DISP_X.items():
-    silk(f"LCD{k}", x, DISP_Y - 2.6, 0.8)
+for k, (x, y) in DISP_POS.items():
+    silk(f"LCD{k}", x + 1.27, y - 7.0, 0.8)
 silk("CONTRAST", 79.0, 19.9, 0.8)
 for k, x in RV_X.items():
     silk(str(k), x, 18.5, 0.8)
@@ -41,7 +41,7 @@ for ref, fp in fps.items():
     if not ref.startswith("U"):
         r.SetVisible(False)
 fps["U1"].Reference().SetPosition(P(38.61 + 8.89, 30.0))
-fps["U2"].Reference().SetPosition(P(24.5 - 3.81, 54.0 - 10.16))
+fps["U2"].Reference().SetPosition(P(ULN_X - 3.81, 54.0 - 10.16))
 fps["U2"].Reference().SetTextAngleDegrees(90)
 fps["U3"].Reference().SetPosition(P(BTN_X0 + 16.51, 69.0 - 3.81))
 fps["U3"].Reference().SetTextAngleDegrees(0)
@@ -55,13 +55,14 @@ exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 BACK = pcbnew.B_SilkS
 # under the Pico: no pads between its pin rows
 for k, txt in enumerate((
-        "LCD J11 J12:",
-        "HD44780 pin order,",
-        "pin 1 = GND (square)",
+        "LCD J11 J12: 2x8,",
+        "pin n = LCD pin n;",
+        "16-way ribbon, solder",
+        "its far end into the",
+        "LCD's holes in order",
         "R21 R22: wire link;",
         "LCD without its own",
         "backlight R: (5V-Vf)/I",
-        "",
         "ENC: 1A 2G 3B 4SW 5G",
         "LED J1: OUT-SINK,",
         "V+ = 12V",

@@ -96,3 +96,15 @@ Colours still vary by brand, so check the pigtail with a tester first.
   and is rated for at least 20 A.
 
 Not yet built or tested.
+
+## Protection
+
+tow7 is copper lanes, three auto-reset breakers and indicator LEDs; the
+cases are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1-J7 / J11-J17 lines | 9 mm lanes on both layers (about 23 A); the vehicle's fuses; LED chain 2k2 -> 1N4148 -> LED | N1: no supply of its own; the LEDs light from the lines. N2-like (vehicle and trailer sides swapped): the board is symmetric. A line taken below GND: the 1N4148 blocks it. N3, lines swapped (left / right, brake / tail): the wrong lamps; brake magnets on TAIL blow the vehicle's tail fuse. N4: the vehicle's fuse or breaker opens |
+| J2 / J12 BRAKE | D7 1N5408 from GND | The 7-way plug pulled while braking: D7 carries the magnets' current (about 12 A, dying away in tens of ms). With BRAKE and GND swapped, the brake controller sees a short and shuts down |
+| J21-J23 fused outputs | F1 20 A, F2 / F3 10 A Type I auto-reset breakers | N4, J22 / J23 shorted: the vehicle's fuse usually opens first. **Known limit, J21 shorted:** a Type I breaker cycles on and off for as long as the short stays, heating the lane each time; use a Type II breaker (stays open) or a plain ATO 20 A fuse where a short is likely |
+| J4 / J14 +12V AUX | the vehicle's charge-line fuse | **Known limit:** the lane survives a short only behind an ATO fuse of 30 A or less; a 40 A MAXI fuse or a breaker is too slow. GND and AUX swapped puts the two batteries in series through this lane: the same requirement |

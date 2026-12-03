@@ -1,4 +1,4 @@
-// Host test: ac2 firmware 1.0 - MCP3208 sampler (core 1, run inline here),
+// Host test: ac2 firmware 1.1 - MCP3208 sampler (core 1, run inline here),
 // zero-crossing windows, RMS / power / PF / neutral / frequency / phase,
 // flags, LEDs, energy log, settings in flash, trims, Modbus map, USB commands.
 // The MCP3208 is emulated below: sine waves with known amplitude and phase on
@@ -101,8 +101,9 @@ static double volts_on(unsigned ch, double t) {
     }
     if (ch <= 5) {
         int k = ch - 4;
-        double i = sim.irms[k] * sqrt(2.0) * sin(w + (sim.vph[k] + sim.iang[k] + sim.ct_lead[k]) * PI / 180);
-        return sim.vmid + i / sim.ct_rating[k] * 1.5 / 2.5;   // 1k / 1.5k to VMID
+        double wt = 2 * PI * sim.f * 60e-6;                   // 10k || 15k x 10 nF low-pass at the node
+        double i = sim.irms[k] * sqrt(2.0) * sin(w + (sim.vph[k] + sim.iang[k] + sim.ct_lead[k]) * PI / 180 - atan(wt)) / sqrt(1 + wt * wt);
+        return sim.vmid + i / sim.ct_rating[k] * 1.5 / 2.5;   // 10k / 15k to VMID
     }
     if (ch == 6) return sim.vsup / 5.7;
     return 0.002;
@@ -625,7 +626,7 @@ int main(void) {
     check(wr(H_GV1, (uint16_t)-2000) == 0 && wr(H_GV1, 0) == 0, "gain -2000 accepted");
     check(wr(H_COMMAND, 0x1234) == 3 && wr(H_COMMAND, 0) == 0 && hr(H_COMMAND) == 0, "unknown command refused, command reads 0");
     check(wr(H_UV, 1040) == 0 && wr(H_GV2, 0) == 0 && wr(H_PT2, 0) == 0, "defaults back");
-    check(rd(4, 103) == MB_BOARD_AC2 && rd(4, 100) == 0x0100, "board type 6, firmware 1.0");
+    check(rd(4, 103) == MB_BOARD_AC2 && rd(4, 100) == 0x0101, "board type 6, firmware 1.1");
     rd(4, 26);
     check(is_ex(4, 2), "input 26 -> exception 02");
     rd(3, 14);
@@ -643,7 +644,7 @@ int main(void) {
     }
 
     section("USB");
-    check(!strcmp(usb_cmd("V?"), "ac2 1.0\n"), "V?");
+    check(!strcmp(usb_cmd("V?"), "ac2 1.1\n"), "V?");
     check(usb_ok("SET 6 -25") && !strcmp(usb_cmd("GET 6"), "GET 6 -25\n"), "SET / GET signed gain");
     check(usb_ok("SET 6 0"), "SET 6 0");
     check(!strncmp(usb_cmd("SET 4 0"), "ERR", 3), "SET 4 0 -> ERR");

@@ -90,9 +90,16 @@ line -> 2k2 -> 1N4148 -> LED -> GND.
     I = (13.8 V - 0.7 V - 2 V) / 2k2 = 5 mA     (LED lit, 13.8 V charging)
     I = (24 V - 0.7 V - 2 V) / 2k2 = 9.7 mA     (24 V jump start: still under 20 mA)
 
-- **The 1N4148** blocks reverse voltage, and the negative spike a brake magnet
-  throws when the controller lets go, which would otherwise exceed an LED's
-  5 V reverse rating.
+- **The 1N4148** blocks reverse voltage (a reversed or negative line),
+  which would otherwise exceed an LED's 5 V reverse rating.
+- **D7, 1N5408 from GND to BRAKE.** Brake magnets are large inductors (four
+  magnets carry about 12 A). Brake controllers have their own freewheel
+  diode, but if the 7-way plug is pulled while braking, the controller is
+  gone and the magnets' current has to go somewhere: without D7 it would
+  drive BRAKE hundreds of volts negative, past the 1N4148's 100 V, into the
+  LED. D7 (3 A, 200 A surge) carries it for the few tens of milliseconds it
+  takes to die away, and holds BRAKE at about -1 V. In normal use it is
+  reverse-biased and does nothing.
 - **Colours:** brake blue, tail green, +12V AUX red, turns amber, reverse
   white.
 - **GND has no LED:** any lit LED proves the ground connection.

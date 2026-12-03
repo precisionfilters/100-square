@@ -53,10 +53,9 @@ Bench supply: 12.0 V, **current limit 100 mA**, chips out.
 - [ ] Pico boards: VSYS (Pico pin 39) reads 4.6-4.8 V (5 V minus the
       Schottky drop).
 - [ ] Pico boards: 3V3 (Pico pin 36) reads 3.25-3.35 V.
-- [ ] Reversed supply (optional, still current-limited): almost no current.
-      The diodes block it. On the Pico boards, the output-bank LEDs may glow
-      through the ULN2803A's diodes; that path isn't protected (see
-      DESIGN.md section 2).
+- [ ] Reversed supply (current-limited): almost no current, nothing
+      lights. D80 blocks it for the whole board (step C7 repeats this with
+      the board complete).
 
 ## C4. Firmware (Pico boards)
 
@@ -112,7 +111,92 @@ print(hex(b.read_register(100, functioncode=4)))   # expect 0x200
       too hot to touch.
 - [ ] Note the idle 12 V current in the board's test record.
 
-## C7. After conformal coating
+## C7. Protection (the N1-N4 cases)
+
+These steps check the cases every board must survive (`BOARD_SERIES.md`
+section 3b): **N1** board off with its connections live, **N2** 12 V
+reversed, **N3** wires swapped within a connector, **N4** a driven wire
+shorted to GND. The expected results are in [DESIGN.md](DESIGN.md) section
+10 and in each board's README (**Protection**). Each board's `TESTING.md`
+adds its own connections.
+
+Rules for these steps:
+- The bench supply's current limit stands in for the fuse: **500 mA**
+  unless a step says otherwise. Hold a fault for **10 s at most**, then feel
+  the board: nothing may be more than warm.
+- **No laptop on USB during the N2 steps.** Its USB ground is part of the
+  reversed-supply path (DESIGN.md section 10). Use the RS485 adapter or a
+  second, battery-powered laptop to read the board afterwards.
+- After every fault, put it right and check the board still works: `V?`
+  answers, the rails of C3 are unchanged, and the channel involved reads
+  normally.
+- **Don't test a "known limit".** Those are the cases the README says
+  damage a part (a shorted load on the output bank, 12 V on a signal pin,
+  ...). They are written down so they can be avoided, not tried.
+
+### 12 V input and 5 V supply
+
+- [ ] **N2, the board alone:** swap the leads (J50 to +12 V, J5 to the
+      supply's negative), limit 100 mA. Current under 1 mA; no LED lights.
+      Put them right: the board starts normally.
+- [ ] **USB only** (12 V off): the Pico runs and answers on USB; J5 to J50
+      reads about 0 V (D82 and D81 stop USB feeding the 12 V side); the
+      output bank's V+ (pin 1) reads about 0 V, and every output stays off.
+- [ ] **USB and 12 V together**, then each removed in turn: the Pico keeps
+      running each time (it doesn't reset).
+- [ ] (Optional) **N2 installed:** two boards joined by an RS485 cable (pin
+      3 = GND), nothing else connected to either. Board A on the supply
+      normally; board B's J5 / J50 swapped onto the **same** supply. The
+      reversed supply now flows from B's GND through the cable's GND wire
+      to A's GND: the supply runs into its 500 mA limit. Hold 5 s. The XH
+      cable and both boards stay cool; put B right, and both boards answer.
+      (On a real system the 12 V fuse of board B blows here.)
+
+### RS485 (Pico boards)
+
+Two boards on the bus (or a board and the USB-RS485 adapter), the test
+program polling the board under test once a second.
+
+- [ ] **N1, this board off:** switch its 12 V off (and USB): the other
+      board and the adapter keep working with no errors. With BIAS fitted on
+      the board that is off, the bus loses its idle bias: move BIAS to a
+      board that stays on (DESIGN.md section 10). Switch it on: it answers
+      within a second.
+- [ ] **N3, A and B swapped** at this board's J6: no answers from it, the
+      rest of the bus keeps working; swap back: it answers again.
+- [ ] **N4, A shorted to GND** (J6 pin 1 to pin 3) for 10 s: the bus stops;
+      the SP3485 stays cool. Remove the short: everything answers, and only
+      the bad-CRC counters have moved. Repeat with B (pin 2 to pin 3).
+
+### OUT-SINK bank (io16, tc4, ui2, bat1)
+
+A 12 V lamp (or 100 ohm 2 W) as the load, wired normally between V+ (bank
+pin 1) and OUT1.
+
+- [ ] **N1:** board off (12 V and USB): the lamp is off.
+- [ ] **N3, load wired from OUT1 to GND** instead of from V+: it never
+      lights, output on or off; nothing gets warm. Rewire normally.
+- [ ] **N3, two outputs swapped** in the ribbon / connector: the other
+      lamp switches; nothing is harmed.
+- [ ] **N4, the load's OUT1 wire shorted to GND** (the lamp now between V+
+      and GND): the lamp lights whatever OUT1 does; the ULN2803A stays cool.
+- [ ] Do **not** short OUTn to V+ or put 12 V on an output while it is on
+      (the known limit: it burns the ULN2803A).
+
+### IN bank (io16, tc4)
+
+- [ ] **N1:** board off (12 V and USB unplugged), 12 V on all inputs at once
+      (through one switch): each input LED lights (about 5 mA each), the
+      Pico doesn't start (its LED stays dark, no USB port appears), and
+      nothing gets warm. Power the board up with the inputs still at 12 V:
+      it starts normally and reads them all on.
+- [ ] **N4, an input wire shorted to GND:** reads off; nothing else changes.
+- [ ] **N3, an input swapped with a GND pin** of J2: the input's feed is
+      shorted. With the bench supply (limit 500 mA) as the feed, the supply
+      runs into its limit; the board's GND pin and track stay cool. In use,
+      the switch's own fuse blows.
+
+## C8. After conformal coating
 
 Once the coating has cured (see [DESIGN.md](DESIGN.md) section 9):
 

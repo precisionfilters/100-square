@@ -53,6 +53,26 @@ divider from the 3.3 V rail. For example, 10k from 3V3 to J2 pin 2 and
 - [ ] Discharge a known amount (for example 10 A for 1 hour): the counter
       shows 10 Ah used +/- 1 %.
 
+## Protection
+
+Common step C7 (12 V input, RS485, the OUT-SINK bank on J1), then J2-J4.
+Use the bench supply (limit 100 mA) in place of the battery on J2 pin 3.
+
+- [ ] **N1:** board off, 12 V on J2 pin 3: current into pin 3 about 0.2 mA;
+      the Pico doesn't start. Power up: the voltage reads normally.
+- [ ] **N3, shunt pins 1 and 2 swapped:** the current's sign flips (the
+      "With firmware" step already shows this).
+- [ ] **N3, J2 pin 3 swapped with pin 1** (12 V onto the shunt input, through
+      10k): readings go wrong; nothing gets warm. Put it right, then repeat
+      the zero-current check: still under +/-10 mA (the MCP3421 is unharmed).
+- [ ] **N4, J2 pin 3 shorted to GND** (in use, the sense fuse blows): the
+      voltage reads about 0 V and the low-voltage alarm comes on; nothing
+      gets warm. Remove: it reads 12 V again.
+- [ ] **N4, NTC1 shorted** (J3 pins together): T1 reads a fault (-32768) and
+      alarm 5 (sensor fault) comes on. Open it: the reading comes back.
+- [ ] **N3, J3 and J4 swapped:** the two temperatures swap.
+- [ ] Don't put 12 V on an NTC pin (known limit: it destroys the Pico).
+
 ## After conformal coating
 
 - [ ] Repeat the zero-current check (J2 pins 1 and 2 shorted together):

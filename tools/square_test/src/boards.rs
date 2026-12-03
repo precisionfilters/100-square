@@ -66,11 +66,19 @@ pub enum BoardType {
     Level8 = 4,
     Bat1 = 5,
     Ac2 = 6,
+    Dc3 = 7,
 }
 
 impl BoardType {
-    pub const ALL: [BoardType; 6] =
-        [BoardType::Io16, BoardType::Tc4, BoardType::Ui2, BoardType::Level8, BoardType::Bat1, BoardType::Ac2];
+    pub const ALL: [BoardType; 7] = [
+        BoardType::Io16,
+        BoardType::Tc4,
+        BoardType::Ui2,
+        BoardType::Level8,
+        BoardType::Bat1,
+        BoardType::Ac2,
+        BoardType::Dc3,
+    ];
 
     pub fn from_code(code: u16) -> Option<Self> {
         match code {
@@ -80,6 +88,7 @@ impl BoardType {
             4 => Some(BoardType::Level8),
             5 => Some(BoardType::Bat1),
             6 => Some(BoardType::Ac2),
+            7 => Some(BoardType::Dc3),
             _ => None,
         }
     }
@@ -96,6 +105,7 @@ impl BoardType {
             BoardType::Level8 => "level8",
             BoardType::Bat1 => "bat1",
             BoardType::Ac2 => "ac2",
+            BoardType::Dc3 => "dc3",
         }
     }
 
@@ -108,6 +118,7 @@ impl BoardType {
             BoardType::Level8 => Layout { coils: 0, discrete: 8, input: 12, holding: 12 },
             BoardType::Bat1 => Layout { coils: 8, discrete: 7, input: 14, holding: 28 },
             BoardType::Ac2 => Layout { coils: 0, discrete: 16, input: 26, holding: 14 },
+            BoardType::Dc3 => Layout { coils: 0, discrete: 24, input: 49, holding: 32 },
         }
     }
 }
@@ -1060,6 +1071,269 @@ pub mod ac2 {
         /// Commands that lose data and need a confirmation.
         pub fn is_destructive(self) -> bool {
             matches!(self, Command::ResetEnergy)
+        }
+    }
+}
+
+// ---- dc3 --------------------------------------------------------------------
+
+pub mod dc3 {
+    use super::*;
+    pub use super::ac2::Setting;
+    pub use super::bat1::SettingDef;
+
+    pub const CHANNELS: usize = 3;
+    /// Input registers per channel (channel n starts at 16 (n - 1)).
+    pub const CH_INPUTS: u16 = 16;
+    pub const INPUTS: u16 = 49;
+    /// Readings completed, all channels (wraps).
+    pub const INPUT_READINGS: u16 = 48;
+    /// Holding registers per channel (channel n starts at 10 (n - 1)).
+    pub const CH_REGS: u16 = 10;
+    pub const HOLD_AVG: u16 = 30;
+    pub const HOLD_COMMAND: u16 = 31;
+    pub const AVERAGES: [u16; 8] = [1, 4, 16, 64, 128, 256, 512, 1024];
+    pub const AVG_DEFAULT: u16 = 64;
+    /// Holding offsets within a channel's block.
+    pub const S_UNDER_V: u16 = 7;
+    pub const S_IN_USE: u16 = 9;
+
+    /// Status bits of a channel (input 16 (n - 1), discrete inputs 8 (n - 1) + bit).
+    pub const STATUS_BITS: usize = 8;
+    pub const ST_OK: u16 = 0x01;
+    pub const ST_OC: u16 = 0x02;
+    pub const ST_UV: u16 = 0x04;
+    pub const ST_OV: u16 = 0x08;
+    pub const ST_FWD: u16 = 0x10;
+    pub const ST_REV: u16 = 0x20;
+    pub const ST_OFF: u16 = 0x40;
+    pub const ST_CLIP: u16 = 0x80;
+    pub const STATUS_NAMES: [&str; STATUS_BITS] = [
+        "INA228 answering",
+        "over-current seen (latched)",
+        "under-voltage",
+        "over-voltage",
+        "forward (IN to OUT)",
+        "reverse (OUT to IN)",
+        "not in use",
+        "shunt over range (clipped)",
+    ];
+
+    /// How a set status bit should look.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum StatusKind {
+        Good,
+        Info,
+        Warning,
+        Fault,
+    }
+
+    pub fn status_kind(n: usize) -> StatusKind {
+        match n {
+            0 => StatusKind::Good,
+            4 | 5 => StatusKind::Info,
+            6 => StatusKind::Warning,
+            _ => StatusKind::Fault,
+        }
+    }
+
+    /// One channel's input registers.
+    #[derive(Debug, Clone, PartialEq, Default)]
+    pub struct Channel {
+        pub status: u16,
+        /// 0.01 V.
+        pub volts_x100: u16,
+        /// mA, + = IN to OUT.
+        pub milliamps: i32,
+        /// 0.1 W.
+        pub power_x10: i32,
+        /// Wh: forward, reverse.
+        pub energy_wh: [u32; 2],
+        /// mAh: forward, reverse.
+        pub charge_mah: [u32; 2],
+        /// Shunt voltage after the offset, 0.01 mV.
+        pub shunt_x100: i16,
+        pub oc_events: u16,
+    }
+
+    impl Channel {
+        /// Decode one channel's 16 input registers.
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < CH_INPUTS as usize {
+                return None;
+            }
+            let u32_at = |i: usize| ((r[i] as u32) << 16) | r[i + 1] as u32;
+            Some(Channel {
+                status: r[0],
+                volts_x100: r[1],
+                milliamps: u32_at(2) as i32,
+                power_x10: u32_at(4) as i32,
+                energy_wh: [u32_at(6), u32_at(8)],
+                charge_mah: [u32_at(10), u32_at(12)],
+                shunt_x100: s16(r[14]),
+                oc_events: r[15],
+            })
+        }
+        pub fn volts(&self) -> f64 {
+            self.volts_x100 as f64 / 100.0
+        }
+        pub fn amps(&self) -> f64 {
+            self.milliamps as f64 / 1000.0
+        }
+        pub fn watts(&self) -> f64 {
+            self.power_x10 as f64 / 10.0
+        }
+        pub fn shunt_mv(&self) -> f64 {
+            self.shunt_x100 as f64 / 100.0
+        }
+        /// Ah forward (0) or reverse (1).
+        pub fn ah(&self, n: usize) -> f64 {
+            self.charge_mah[n] as f64 / 1000.0
+        }
+        pub fn flag(&self, n: usize) -> bool {
+            bit(self.status, n)
+        }
+        pub fn answering(&self) -> bool {
+            self.status & ST_OK != 0
+        }
+        pub fn in_use(&self) -> bool {
+            self.status & ST_OFF == 0
+        }
+    }
+
+    /// Input registers 0-48.
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Inputs {
+        pub ch: [Channel; CHANNELS],
+        pub readings: u16,
+    }
+
+    impl Inputs {
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < INPUTS as usize {
+                return None;
+            }
+            let c = |k: usize| Channel::decode(&r[k * CH_INPUTS as usize..]).expect("16 registers");
+            Some(Inputs { ch: [c(0), c(1), c(2)], readings: r[INPUT_READINGS as usize] })
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    const fn set(
+        addr: u16,
+        name: &'static str,
+        unit: &'static str,
+        scale: f64,
+        signed: bool,
+        default: i32,
+        min: i32,
+        max: i32,
+        calibration: bool,
+    ) -> Setting {
+        Setting { def: SettingDef { addr, name, unit, scale, signed, default, calibration }, min, max }
+    }
+
+    /// A channel's settings at their offsets in its block of 10 (= channel 1's addresses).
+    pub const CH_SETTINGS: [Setting; CH_REGS as usize] = [
+        set(0, "Shunt rating, current", "A", 1.0, false, 10, 1, 10000, true),
+        set(1, "Shunt rating, voltage", "mV", 0.1, false, 500, 10, 1600, true),
+        set(2, "Current calibration", "x", 0.0001, false, 10000, 5000, 20000, true),
+        set(3, "Current offset", "\u{b5}V", 0.1, true, 0, -32768, 32767, true),
+        set(4, "Voltage calibration", "x", 0.0001, false, 10000, 5000, 20000, true),
+        set(5, "Voltage for power (0 own, 1-3 channel)", "", 1.0, false, 0, 0, 3, false),
+        set(6, "Over-current limit (0 = off)", "A", 0.1, false, 0, 0, 65535, false),
+        set(7, "Under-voltage alarm (0 = off)", "V", 0.01, false, 0, 0, 9000, false),
+        set(8, "Over-voltage alarm (0 = off)", "V", 0.01, false, 0, 0, 9000, false),
+        set(9, "In use (1 = yes)", "", 1.0, false, 1, 0, 1, false),
+    ];
+
+    /// Setting `n` (0-9) of channel `ch` (0-2), with its real address.
+    pub fn setting(ch: usize, n: usize) -> Option<Setting> {
+        if ch >= CHANNELS || n >= CH_REGS as usize {
+            return None;
+        }
+        let mut s = CH_SETTINGS[n];
+        s.def.addr += ch as u16 * CH_REGS;
+        Some(s)
+    }
+
+    /// The setting at holding `addr` (0-29) and its channel (0-2).
+    pub fn setting_at(addr: u16) -> Option<(usize, Setting)> {
+        let ch = (addr / CH_REGS) as usize;
+        setting(ch, (addr % CH_REGS) as usize).map(|s| (ch, s))
+    }
+
+    pub fn avg_ok(v: u16) -> bool {
+        AVERAGES.contains(&v)
+    }
+
+    /// Time for one reading, ms (bus and shunt conversions alternate, 1052 us each).
+    pub fn reading_ms(avg: u16) -> f64 {
+        avg as f64 * 2.0 * 1.052
+    }
+
+    /// Holding 31 commands (the register reads 0). Channels are 0-2.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Command {
+        Zero(u8),
+        ResetAll,
+        Reset(u8),
+        ClearOverCurrent,
+        Defaults,
+    }
+
+    impl Command {
+        pub fn code(self) -> u16 {
+            match self {
+                Command::Zero(k) => 1 + k as u16,
+                Command::ResetAll => 10,
+                Command::Reset(k) => 11 + k as u16,
+                Command::ClearOverCurrent => 20,
+                Command::Defaults => 99,
+            }
+        }
+        pub fn from_code(c: u16) -> Option<Self> {
+            match c {
+                1..=3 => Some(Command::Zero((c - 1) as u8)),
+                10 => Some(Command::ResetAll),
+                11..=13 => Some(Command::Reset((c - 11) as u8)),
+                20 => Some(Command::ClearOverCurrent),
+                99 => Some(Command::Defaults),
+                _ => None,
+            }
+        }
+        pub fn label(self) -> String {
+            match self {
+                Command::Zero(k) => format!("Zero CH{} current", k + 1),
+                Command::ResetAll => "Reset all counters".into(),
+                Command::Reset(k) => format!("Reset CH{} counters", k + 1),
+                Command::ClearOverCurrent => "Clear over-current flags".into(),
+                Command::Defaults => "Load default settings".into(),
+            }
+        }
+        pub fn warning(self) -> String {
+            match self {
+                Command::Zero(k) => format!(
+                    "Takes CH{}'s present shunt reading as zero current (saved).\n\
+                     Only do this with NO current flowing through the channel.",
+                    k + 1
+                ),
+                Command::ResetAll => {
+                    "Sets the energy and charge counters of all three channels to 0 (saved to flash at once).".into()
+                }
+                Command::Reset(k) => {
+                    format!("Sets CH{}'s energy and charge counters to 0 (saved to flash at once).", k + 1)
+                }
+                Command::ClearOverCurrent => "Clears the latched over-current flags. The event counts stay.".into(),
+                Command::Defaults => {
+                    "Every setting back to its default, calibration, offsets and shunt ratings included (saved)."
+                        .into()
+                }
+            }
+        }
+        /// Commands that lose data or calibration and need a confirmation.
+        pub fn is_destructive(self) -> bool {
+            !matches!(self, Command::ClearOverCurrent)
         }
     }
 }

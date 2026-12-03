@@ -21,7 +21,7 @@ Shared theory: [../DESIGN.md](../DESIGN.md).
 
 | Block | Parts | How it works |
 |---|---|---|
-| Inputs 1-7 | R11-R17 10k, D11-D17 3V3 Zener, C11-C17 100n, R21-R27 2k2 + D21-D27 LED | Shared IN bank, [DESIGN.md section 5](../DESIGN.md). On at about 2.4 V, 24 V tolerant, LED lit by the input itself |
+| Inputs 1-7 | R11-R17 47k, D11-D17 3V3 Zener, C11-C17 100n, R21-R27 2k2 + D21-D27 LED | Shared IN bank, [DESIGN.md section 5](../DESIGN.md). On at about 3.9 V, 24 V tolerant, LED lit by the input itself |
 | Outputs 1-8 | U2 ULN2803A, R1-R8 2k2 + D1-D8 LED | Shared OUT-SINK bank, [section 6](../DESIGN.md). Up to about 300 mA per channel from 3.3 V drive; about 1 A per bank |
 | Outputs 9-16 | U3 ULN2803A, R31-R38 2k2 + D31-D38 LED | Same as outputs 1-8 |
 | RS485 | U4 SP3485, R71-R75, C71, JP1, JP2, J6, J7 | Shared, [section 4](../DESIGN.md) |

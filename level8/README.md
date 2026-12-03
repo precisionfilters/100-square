@@ -63,3 +63,13 @@ commands (`R?` shows every probe's raw swing for calibration). Host-tested on
 the PC (`../lib/firmware/hosttest/`, 294 checks); not yet built with the real
 SDK or run on hardware. Calibrate thresholds at the drive frequency in use:
 the reading drops at low frequencies (about 25 % at 100 Hz).
+
+## Protection
+
+The 12 V input, RS485, USB are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1 COM (pins 1, 3) | C3 1u 50 V DC block, R3 1k to GP27 | N1: the probes are driven by this board only, so nothing is live. N3, COM swapped with a probe: readings wrong. N4, COM on grounded metal: reads dry, 3.3 mA peaks. **Known, N2 installed:** if the tank's liquid touches grounded metal, the board's GND jumping by 14.6 V steps through C3 into GP27 (about 11 mA for 1 ms, past the RP2040's rating). A plastic tank with plastic fittings sees nothing |
+| J1 probes 1-8 | C 100n, 100k to VMID, 10k to the 74HC4051, then GP26 | N1: nothing live. N3: wrong levels read. N4: reads wet or dry. N2 installed, as COM but about 1.2 mA |
+| J1 GND (even pins) | GND | Not used by the probes |

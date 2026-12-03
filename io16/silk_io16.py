@@ -37,7 +37,7 @@ silk("2k2", 16.2, 78.3, 0.8)
 silk("LED", 16.2, 84.1, 0.8)
 
 # --- inputs (right) -------------------------------------------------------
-for txt, x in (("100n", 61.55), ("3V3", 66.57), ("10k", 71.77), ("2k2", 77.57), ("LED", 84.23)):
+for txt, x in (("100n", 61.55), ("3V3", 66.57), ("47k", 71.77), ("2k2", 77.57), ("LED", 84.23)):
     silk(txt, x, IN_ROW[1] - 3.1, 0.8)
 
 # references: keep the main parts, hide the small per-channel ones (values are printed above)
@@ -69,7 +69,7 @@ back_blocks = (
     (39.0, 55.2, (           # back of the board, between U2 and U3: no pads there
         "DIGITAL IN THRESHOLD (each channel)",
         "Von ~ 2.0V x (R + 50k) / 50k  (approx.)",
-        "R = R11-R17 (10k)  50k = Pico pull-down",
+        "R = R11-R17 (47k)  50k = Pico pull-down",
         "10k 2.4V  47k 3.9V  100k 6V  200k 10V",
         "IN LED: R21-R27 = (Vin - 2V) / 4mA",
         "OUT LED: R1-8, R31-38 = (V+ - 2V) / 4mA",

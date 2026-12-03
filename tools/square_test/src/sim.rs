@@ -195,9 +195,64 @@ impl RegisterBank {
                 b.discrete[1] = true;
                 b.after_write = Some(ac2_after_write);
             }
+            BoardType::Dc3 => {
+                use boards::dc3;
+                for ch in 0..dc3::CHANNELS {
+                    for n in 0..dc3::CH_REGS as usize {
+                        let s = dc3::setting(ch, n).expect("setting");
+                        b.holding[s.def.addr as usize] = s.def.default as i16 as u16;
+                        if !s.def.signed {
+                            b.limits.insert(s.def.addr, (s.min as u16, s.max as u16));
+                        }
+                    }
+                }
+                b.holding[dc3::HOLD_AVG as usize] = dc3::AVG_DEFAULT;
+                b.limits.insert(dc3::HOLD_AVG, (1, 1024));
+                b.write_only = vec![dc3::HOLD_COMMAND];
+                // CH1 a 12.8 V battery feed (4 A load), CH2 solar charging (reverse), CH3 idle
+                let ch1: [u16; 16] = [0x11, 1280, 0, 4000, 0, 512, 0, 1234, 0, 0, 0, 0x8235, 0, 0, 2000, 0];
+                let ma = (-5500i32) as u32;
+                let dw = (-704i32) as u32;
+                let ch2: [u16; 16] = [
+                    0x21, 1280, (ma >> 16) as u16, ma as u16, (dw >> 16) as u16, dw as u16,
+                    0, 0, 0, 2345, 0, 0, 0x0002, 0xDBBA, (-2750i16) as u16, 0,
+                ];
+                b.input[..16].copy_from_slice(&ch1);
+                b.input[16..32].copy_from_slice(&ch2);
+                b.input[32] = 0x01;
+                b.input[33] = 1280;
+                b.input[48] = 4321;
+                for k in 0..3 {
+                    for n in 0..8 {
+                        b.discrete[8 * k + n] = (b.input[16 * k] >> n) & 1 != 0;
+                    }
+                }
+                b.after_write = Some(dc3_after_write);
+            }
         }
         b
     }
+}
+
+fn dc3_after_write(b: &mut RegisterBank) {
+    // holding 31 is a command: act on it, then it reads 0 again
+    use boards::dc3::{CH_INPUTS, Command, HOLD_COMMAND};
+    let clear = |b: &mut RegisterBank, k: usize| {
+        let s = k * CH_INPUTS as usize;
+        b.input[s + 6..s + 14].fill(0);
+    };
+    match Command::from_code(b.holding[HOLD_COMMAND as usize]) {
+        Some(Command::ResetAll) => (0..3).for_each(|k| clear(b, k)),
+        Some(Command::Reset(k)) => clear(b, k as usize),
+        Some(Command::ClearOverCurrent) => {
+            for k in 0..3 {
+                b.input[k * CH_INPUTS as usize] &= !boards::dc3::ST_OC;
+                b.discrete[8 * k + 1] = false;
+            }
+        }
+        _ => {}
+    }
+    b.holding[HOLD_COMMAND as usize] = 0;
 }
 
 fn ac2_after_write(b: &mut RegisterBank) {
@@ -245,6 +300,7 @@ impl SimSlave {
     pub fn new(board: BoardType, address: u8) -> Self {
         let version = match board {
             BoardType::Io16 | BoardType::Tc4 => 0x0201,
+            BoardType::Ui2 | BoardType::Bat1 | BoardType::Ac2 => 0x0101,
             _ => 0x0100,
         };
         SimSlave {

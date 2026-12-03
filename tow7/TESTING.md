@@ -40,3 +40,18 @@ steps in [../TESTING.md](../TESTING.md) reduce to C1 (bare board) and C2
       controller's manual lever brightens it); reverse -> white LED.
 - [ ] Run the trailer lights for 30 minutes: no tab, lane, breaker socket or
       receptacle is more than warm to the touch.
+
+## Protection
+
+No electronics to protect beyond the LED chains and D7; most cases end at
+the vehicle's own fuses (README, Protection).
+
+- [ ] **D7 (brake flyback):** diode test from J31 (GND, red lead) to J2
+      (BRAKE): about 0.5-0.7 V forward; the other way round: open. A
+      reversed D7 would short the brake line.
+- [ ] **A line below GND** (the "Reverse polarity" step above): no LED, no
+      current.
+- [ ] **Vehicle and trailer sides swapped:** + on J12-J17 lights the same
+      LEDs as on J2-J7 (the "Assembled" step): the board doesn't care.
+- [ ] Don't short J21 (20 A breaker) on purpose: a Type I breaker cycles
+      for as long as the short stays (the known limit).

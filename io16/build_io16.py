@@ -4,7 +4,7 @@ Run with KiCad's bundled Python:
     "%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" build_io16.py
 
 Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND), LED per output fed
-from the load supply V+.  Inputs: IN1-7 -> 10k -> 3.3 V Zener + 100n -> Pico
+from the load supply V+.  Inputs: IN1-7 -> 47k -> 3.3 V Zener + 100n -> Pico
 GP26, GP22, GP21, GP20, GP19, GP18, GP17 (pull-downs enabled in firmware),
 LED + 2k2 per input powered by the input itself.  RS485 (Modbus RTU): SP3485
 on GP27 (TX), GP28 (RX), GP16 (DE); U5 (R-78E5.0-0.5) feeds VSYS from 12 V.
@@ -129,7 +129,7 @@ for n in range(1, 9):
     PARTS += [
         (f"C{10 + n}", CD3, "100n", (60.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
         (f"D{10 + n}", ZV, "3V3", (65.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
-        (f"R{10 + n}", RV, "10k", (70.5, y), 0, {"1": f"SIG{n}", "2": f"IN{n}"}),
+        (f"R{10 + n}", RV, "47k", (70.5, y), 0, {"1": f"SIG{n}", "2": f"IN{n}"}),
         (f"R{20 + n}", RV, "2k2", (76.3, y), 0, {"1": f"IN{n}", "2": f"LAI{n}"}),
         (f"D{20 + n}", LED3, "LED", (85.5, y), 180, {"1": "GND", "2": f"LAI{n}"}),
     ]

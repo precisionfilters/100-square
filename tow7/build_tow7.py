@@ -17,6 +17,9 @@ on the series 99.5 x 99.5 mm outline, with every wire on a vertical 6.35 mm
   F1-F3    ATO/ATC blade sockets for Type I auto-reset breakers
   LED1-6   line indicators: line -> 2k2 -> 1N4148 -> LED -> GND, each
            standing above its own IN tab
+  D7       1N5408 from GND to BRAKE (cathode on BRAKE), below the BRAKE
+           OUT tab: carries the brake magnets' current when the 7-way plug
+           is pulled while braking, so their kickback can't reach the LED
 
 Layout: one column per line, 11 mm apart. From the top: LED, IN tab, OUT
 tab, and for TAIL / +12V AUX / REV the breaker and the fused tab below. The
@@ -73,6 +76,7 @@ YR = 17.5                                      # LED stacks: R pad 1 (line side)
 YDK = round(YR - 7.6, 3)                                # diode cathode pad
 YLK = round(YDK - 5.8, 3)                               # LED cathode pad (top)
 FY = 58.5                                      # breaker pin 1 (top) pads
+YD7 = 59.0                                     # D7 cathode pad (BRAKE lane runs on to it)
 YF = 85.5                                      # fused / extra tabs
 FUSED = {2: ("F2", "ATO 10A", "TAIL_F", "J22"), 3: ("F1", "ATO 20A", "AUX_F", "J21"),
          6: ("F3", "ATO 10A", "REV_F", "J23")}
@@ -88,6 +92,7 @@ ATO = (os.path.join(KLIB, "Fuse.pretty"), "Fuse", "FuseHolder_Blade_ATO_Littelfu
 RV = (os.path.join(KLIB, "Resistor_THT.pretty"), "Resistor_THT",
       "R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical")
 DV = (os.path.join(KLIB, "Diode_THT.pretty"), "Diode_THT", "D_DO-35_SOD27_P2.54mm_Vertical_CathodeUp")
+D201V = (os.path.join(KLIB, "Diode_THT.pretty"), "Diode_THT", "D_DO-201AD_P5.08mm_Vertical_AnodeUp")
 LED5 = (os.path.join(KLIB, "LED_THT.pretty"), "LED_THT", "LED_D5.0mm")
 HOLE = (os.path.join(KLIB, "MountingHole.pretty"), "MountingHole", "MountingHole_3.2mm_M3")
 
@@ -98,6 +103,8 @@ PARTS = [
     ("H4", HOLE, "M3", (95.5, 95.5), 0, {}),
     ("J31", TAB, "EXTRA GND", (X[0], YF), TROT, {"1": "GND"}),
     ("J32", TAB, "EXTRA GND", (X[1], YF), TROT, {"1": "GND"}),
+    # brake magnet freewheel: K (body) on the BRAKE lane, A below on the GND pour
+    ("D7", D201V, "1N5408", (X[1], YD7), 270, {"1": "BRAKE", "2": "GND"}),
 ]
 for i, s in enumerate(SIG):
     PARTS += [
@@ -163,6 +170,7 @@ for i, (ref, *_r) in FUSED.items():
     assert pads(ref, "1") == [(xl, FY), (xl, FY + 3.5), (xr, FY), (xr, FY + 3.5)], pads(ref, "1")
     assert pads(ref, "2")[0] == (xl, round(FY + 9.3, 3)), pads(ref, "2")
     assert X[i] - LW < xl - 1.1 and xr + 1.1 < X[i] + LW, ref       # pads inside the lane
+assert pads("D7", "1") == [(X[1], YD7)] and pads("D7", "2") == [(X[1], round(YD7 + 5.08, 3))], (pads("D7", "1"), pads("D7", "2"))
 assert pads("J1", "1") == [(round(X[0] - 2.54, 3), YA), (round(X[0] + 2.54, 3), YA)], pads("J1", "1")
 assert pads("R1", "1") == [(X[1], YR)] and pads("R1", "2") == [(X[1], round(YR - 2.54, 3))], (pads("R1", "1"), pads("R1", "2"))
 assert pads("D1", "1") == [(X[1], YDK)] and pads("D1", "2") == [(X[1], round(YDK + 2.54, 3))], (pads("D1", "1"), pads("D1", "2"))
@@ -210,7 +218,7 @@ def rect(x1, y1, x2, y2):
 
 
 for i, s in enumerate(SIG):
-    bottom = FY + 4.9 if i in FUSED else LANE_BOT          # fused lines run on to pin 1
+    bottom = FY + 4.9 if i in FUSED else YD7 + 2.4 if s == "BRAKE" else LANE_BOT   # fused lines run on to pin 1, BRAKE to D7
     zone(rect(X[i] - LW, LANE_TOP, X[i] + LW, bottom), s, BOTH)
     if i in FUSED:                                          # pin 2 -> fused tab
         zone(rect(X[i] - LW, FY + 7.6, X[i] + LW, YF + 3.6), FUSED[i][2], BOTH)

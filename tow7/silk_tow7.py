@@ -34,6 +34,10 @@ for i, (ref, val, fnet, jref) in FUSED.items():
 for i, jref in ((0, "J31"), (1, "J32")):
     tab_label(X[i], YF, (f"{jref} GND", "EXTRA", ""), +1)
 
+# --- D7: brake magnet freewheel diode, below the BRAKE OUT tab -------------------
+silk("D7 1N5408", X[1] - 5.4, YD7 + 2.54, 0.8, rot=90, bold=True)
+silk("brake flyback", X[1] - 4.1, YD7 + 2.54, 0.8, rot=90)
+
 # --- LED stacks: one line beside the row -----------------------------------------
 silk("LED lit = line live", X[0] + 1.5, (YLK + YR) / 2, 0.8, rot=90)
 

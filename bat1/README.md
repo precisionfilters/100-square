@@ -7,8 +7,9 @@ temperatures, and reports over RS485 (Modbus RTU) and USB. Eight standard
 alarm outputs can drive lamps, a buzzer or a disconnect contactor (through
 relay4). 99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`.
 
-**Status: board layout only.** The PCB passes DRC; the firmware is not written
-yet, and nothing has been built.
+**Status: layout + firmware 1.1 (host-tested); not built.** The PCB passes
+DRC; the firmware runs in the host simulator and as a virtual board, but
+has not been built with the Pico SDK.
 
 ## Files
 
@@ -80,3 +81,14 @@ including 12 simulated hours); not yet built with the real SDK or run on
 hardware. See `DESIGN.md` for how the counting works. The very first start-up
 (nothing saved yet) assumes a full battery: charge fully once, or set the
 state of charge by hand.
+
+## Protection
+
+The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1 OUT1-8 | ULN2803A, flyback diodes to V+ | N1-N4: nothing is harmed. **Known limit:** a shorted load, or 12 V on an output while it is on, burns the ULN2803A |
+| J2 pins 1, 2 shunt | 10k each + 100n into the MCP3421 (its inputs take 2 mA) | N1: the shunt sits near 0 V, nothing flows. N2 installed: the shunt is 14.6 V below the board's GND, 1.4 mA per input. N3, pins 1 and 2 swapped: the current's sign flips. N4: reads wrong |
+| J2 pin 3 battery + | 47k / 10k into GP26 | N1: about 0.25 mA into the dead rail. N3, pin 3 swapped with pin 1 or 2: 14.6 V through 10k, 1.4 mA into the MCP3421, inside its 2 mA; reads wrong, nothing is harmed. N4: the sense fuse blows |
+| J3 / J4 NTC | 10k pull-up, 100n, straight to GP27 / GP28 | N1 / N2: passive, nothing live. N3: an NTC has no polarity; J3 and J4 swapped swaps the readings. N4: reads a short fault. Known, out of scope: 12 V on an NTC pin destroys the Pico |

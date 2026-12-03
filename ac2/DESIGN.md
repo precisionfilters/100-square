@@ -65,19 +65,26 @@ N  ────────────────────────┴�
 ## 3. Current measurement
 
 ```
-CT tip ── R21 1k ──┬── ICT1 ── U6 CH4
-                   R22 1k5 ── VMID ── CT sleeve
+CT tip ── R21 10k ──┬── ICT1 ── U6 CH4
+                    R22 15k ── VMID ── CT sleeve
                    C21 10n ── GND
 ```
 
-- The CT's own burden gives 1 V rms at its rating. The 1k / 1k5 divider
+- The CT's own burden gives 1 V rms at its rating. The 10k / 15k divider
   scales by 1.5 / 2.5: 70 A rms = 1.98 V peak at the CT = 1.19 V peak at
   the ADC, inside 0-2.5 V around VMID = 1.25 V.
 - The CT floats: its current loops through R21, R22 and back to the sleeve,
   so no signal current flows in VMID. VMID (R25 / R26 22k + C23 10 u) only
   has to hold DC; the firmware removes the mean anyway.
 - C21 10 nF: anti-alias and charge reservoir for the ADC's sample cap
-  (600 Ω source, 6 µs, 0.13° at 60 Hz).
+  (6k source, 60 µs, 1.3° at 60 Hz; the firmware takes the 60 µs out as a
+  fixed time, `CT_LAG_US`, before the phase trims).
+- **Board off, CT live:** the CT still drives up to about 2 V peak, but
+  VMID and the ADC's supply are at 0 V, so the negative half-cycles pull the
+  MCP3208 input below GND. Through 10k / 15k that is under 0.1 mA into its
+  protection diode (1k / 1k5 allowed about 1 mA). The CT's own burden
+  resistor carries its current, so an unplugged or unpowered board never
+  leaves a CT open-circuit.
 - I = (Vadc - mean) x 2.5 / 1.5 x rating (A per volt, holding 4 / 5).
 
 ## 4. ADC and reference

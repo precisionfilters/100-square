@@ -10,7 +10,7 @@ described here; its Modbus map is in
 ## Block diagram
 
 ```
- J11, J12 LCD ──< RS, D4-D7 (shared), E1, E2 ──< Pico GP28, GP22..GP19, GP27, GP26
+ J11, J12 LCD ──< RS, D4-D7 (shared), E1, E2 ──< Pico GP8, GP2..GP5, GP7, GP6
         └── backlight K ── R21/R22 link ── Q1/Q2 BC337 ──< R11/R12 1k ──< GP10, GP11 (PWM)
  RV1, RV2 contrast trimmers ──> LCD V0
 
@@ -47,9 +47,14 @@ described here; its Modbus map is in
   dims each backlight on its own. Most modules have a backlight resistor
   built in, so R21/R22 are wire links. For a module without one:
   R = (5 V - Vf) / I, e.g. (5 - 3.2) / 0.1 A = 18 ohm, 1/4 W.
-- **Connectors:** J11/J12 follow the LCD's own pin order (pin 1 = GND =
-  square pad), so a straight 16-way cable works. A cable plugged in reversed
-  puts 5 V on the module's ground: check pin 1 before power-up.
+- **Connectors:** J11/J12 are keyed 2x8 box headers with pin n = the LCD's
+  pin n (pin 1 = GND). A 2x8 IDC socket puts ribbon conductor n on pin n,
+  so the ribbon's far end solders straight into the display's 1x16 holes in
+  order. The key and the soldered far end mean the cable can't go on
+  reversed or one pin over (one pin over would put 5 V on the display's
+  ground). J11 stands left of the Pico, J12 right of it; the display bus
+  is on the Pico's left column (GP2-GP8) and the encoders on its right
+  (GP19-GP22, GP26, GP27), each next to its own parts.
 
 ## Buttons and LEDs: MCP23017 I/O expander
 

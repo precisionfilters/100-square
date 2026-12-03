@@ -1,4 +1,4 @@
-// Host test: bat1 firmware 1.0 - MCP3421 shunt, ADC voltage + NTCs, coulomb
+// Host test: bat1 firmware 1.1 - MCP3421 shunt, ADC voltage + NTCs, coulomb
 // counting, full sync, empty backstop, time to go, alarms, outputs, flash
 // (settings + state-of-charge log), Modbus map and USB commands.
 // The MCP3421 and the ADC are emulated below; time is the simulated T_us of
@@ -122,8 +122,9 @@ static void run_ms(double ms) {
 }
 static void run_s(double s) { run_ms(s * 1000.0); }
 
-static void set_amps(double a) { mcp_code = (int32_t)lround(a * 192.0); }   // 0.375 mV/A / 1.953125 uV
-static void set_shunt_uv(double uv) { mcp_code = (int32_t)lround(uv / 1.953125); }
+// the chip sees the shunt voltage through R11 / R12, MCP_FRONT_GAIN lower
+static void set_amps(double a) { mcp_code = (int32_t)lround(a * 192.0 * MCP_FRONT_GAIN); }   // 0.375 mV/A / 1.953125 uV
+static void set_shunt_uv(double uv) { mcp_code = (int32_t)lround(uv * MCP_FRONT_GAIN / 1.953125); }
 static void set_volts(double v) { adc_val[0] = v / (3.3 * 5.7) * 4095.0; }
 static double ntc_counts(double t) {
     double r = 10000.0 * exp(3950.0 * (1.0 / (t + 273.15) - 1.0 / 298.15));
@@ -246,24 +247,24 @@ int main(void) {
     check(mcp_raw == -1 && irs(1) == -1, "code -1 (sign-extended) -> -0.0052 A -> -1");
     mcp_code = -131072;
     run_ms(600);
-    checkf(mcp_raw == -131072 && irs(12) == -25600 && irs(1) == -32767,
-           "most negative code: -256 mV, current clamps (%ld, %d, %d)", (long)mcp_raw, irs(12), irs(1));
+    checkf(mcp_raw == -131072 && irs(12) == -27421 && irs(1) == -32767,
+           "most negative code: -256 mV at the chip = -274.2 mV at the shunt, current clamps (%ld, %d, %d)", (long)mcp_raw, irs(12), irs(1));
     mcp_code = 131071;
     run_ms(600);
-    check(mcp_raw == 131071 && irs(12) == 25600, "most positive code: +256 mV");
-    set_shunt_uv(50);                 // offset with no current: 26 LSB = 50.78 uV
+    checkf(mcp_raw == 131071 && irs(12) == 27421, "most positive code: +274.2 mV at the shunt (%d)", irs(12));
+    set_shunt_uv(50);                 // offset with no current: 24 LSB = 50.21 uV at the shunt
     run_s(3);
-    checkf(irs(1) == 14, "50 uV offset reads %d (0.135 A)", irs(1));
+    checkf(irs(1) == 13, "50 uV offset reads %d (0.134 A)", irs(1));
     check(wr(26, 1) == 0, "command 1: zero the current");
-    checkf(hr(11) == 51 && irs(1) == 0 && irs(12) == 0, "offset HR11 = %d uV, current %d", hr(11), irs(1));
-    mcp_code = 1920 + 26;             // 10 A on top of the offset
+    checkf(hr(11) == 50 && irs(1) == 0 && irs(12) == 0, "offset HR11 = %d uV, current %d", hr(11), irs(1));
+    mcp_code = 1793 + 24;             // 10 A (3.75 mV x 0.9336 = 1793 LSB) on top of the offset
     run_ms(600);
     checkf(irs(1) == 1000, "10 A with the offset -> %d", irs(1));
     check(wr(10, 10100) == 0, "current calibration 1.0100");
     checkf(irs(1) == 1010, "-> %d", irs(1));
     run_s(3);
     const char *o = usb_cmd("CAL I 10");
-    checkf(strncmp(o, "CAL I 1000", 10) == 0 && irs(1) == 1000, "USB CAL I 10 -> %d (cal %d)", irs(1), hr(10));
+    checkf(strncmp(o, "CAL I ", 6) == 0 && hr(10) >= 9990 && hr(10) <= 10010 && irs(1) == 1000, "USB CAL I 10 -> %d (cal %d)", irs(1), hr(10));
     check(usb_err("CAL I 0.2"), "CAL I 0.2: too small -> ERR");
     check(usb_err("CAL I -10"), "CAL I -10 while +10 A flows -> ERR");
     check(usb_err("CAL I 30"), "CAL I 30 (factor 3.0, out of range) -> ERR");
@@ -794,7 +795,7 @@ int main(void) {
         check(is_ex(2, 2), "exception 02"); }
     {   uint8_t r[] = {1, 4, 0, 100, 0, 4};
         bus("FC4 read IR100-103", r, 6);
-        check(tx_n == 13 && txcap[3] == 0x01 && txcap[4] == 0x00, "firmware version 0100");
+        check(tx_n == 13 && txcap[3] == 0x01 && txcap[4] == 0x01, "firmware version 0101");
         check(txcap[9] == 0 && txcap[10] == MB_BOARD_BAT1, "board type 5 (bat1)"); }
     {   uint8_t r[] = {1, 3, 0, 100, 0, 2};
         bus("FC3 read HR100-101", r, 6);
@@ -834,9 +835,9 @@ int main(void) {
     check(usb_err("SOC 101") && usb_err("SOC -1") && usb_err("SOC x"), "SOC 101 / -1 / x -> ERR");
     check(usb_ok("soc 12"), "lower case: soc 12");
     check(ir(3) == 120, "SoC 12.0 %");
-    set_shunt_uv(20);
+    set_shunt_uv(20);                 // 10 LSB = 20.92 uV at the shunt
     run_s(3);
-    check(usb_ok("Z") && hr(11) == 20, "Z -> offset 20 uV");
+    check(usb_ok("Z") && hr(11) == 21, "Z -> offset 21 uV");
     set_amps(0);
     usb_ok("SET 11 0");
     check(usb_ok("SET 16 -30") && (int16_t)hr(16) == -30, "SET 16 -30");
@@ -851,7 +852,7 @@ int main(void) {
     check(usb_err("M 248") && usb_err("M 5 1234"), "M 248 / M 5 1234 -> ERR");
     check(usb_ok("M 1 19200"), "M 1 19200");
     check(usb_ok("P"), "P -> OK");
-    check(strcmp(usb_cmd("V?"), "bat1 1.0\n") == 0, "V? -> bat1 1.0");
+    check(strcmp(usb_cmd("V?"), "bat1 1.1\n") == 0, "V? -> bat1 1.1");
     check(strncmp(usb_cmd("?"), "R? | Z", 6) == 0 && strncmp(usb_cmd("H"), "R? | Z", 6) == 0 &&
           strncmp(usb_cmd("help"), "R? | Z", 6) == 0, "? / H / HELP -> command list");
     check(usb_err("XYZZY") && usb_err("R") && usb_err("Z 1") && usb_err("TOOLONGWORD 1") && usb_err("SAVE 1"),

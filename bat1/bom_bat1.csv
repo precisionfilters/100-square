@@ -1,8 +1,8 @@
 Refs,Qty,Value,Package,Notes
 U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
 U3,1,MCP3421A0T-E/CH,SOT-23-6 (surface mount; hand-soldering pads),18-bit delta-sigma ADC across the shunt (I2C address 0x68). Tack one corner then solder the rest; 0.95 mm pitch
-R11 R12,2,1k 1%,1/4 W axial mounted upright,Shunt sense series resistors (filter + limit current if a sense wire touches 12 V)
-C11,1,100n 50 V X7R,Ceramic 2.5 mm pitch,Differential filter across the MCP3421 inputs (about 800 Hz with R11/R12)
+R11 R12,2,10k 1%,1/4 W axial mounted upright,"Shunt sense series resistors: filter, and keep the MCP3421 inputs under 2 mA if J2's battery + wire is swapped onto a shunt pin or the board is off (6.6 % gain loss, corrected in firmware)"
+C11,1,100n 50 V X7R,Ceramic 2.5 mm pitch,Differential filter across the MCP3421 inputs (about 80 Hz with R11/R12)
 C14,1,100n,Ceramic 2.5 mm pitch,U3 decoupling
 R13 R14,2,10k,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL)
 R15,1,47k 1%,1/4 W axial mounted upright,Battery voltage divider top (0-18.8 V full scale; 47k keeps the divider's draw to 0.25 mA)

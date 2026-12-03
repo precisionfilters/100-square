@@ -18,9 +18,10 @@ its Self test) covers the RS485 side. Circuits:
 ## Displays (no firmware needed)
 
 Power off before plugging or unplugging a display.
-- [ ] **Before connecting:** confirm the cable puts LCD pin 1 (GND) on J11
-      pin 1 (square pad, marked). Reversed, it would put 5 V on the
-      display's ground.
+- [ ] **Before connecting:** with the ribbon soldered to the display and
+      nothing powered, beep LCD pin 1 (GND) to J11 pin 1 (square pad) and
+      LCD pin 16 to J11 pin 16. The IDC socket's key goes toward the
+      header's notch.
 - [ ] Connect LCD1, power up. An HD44780 that hasn't been initialised shows
       a row of solid blocks. Turn RV1 until the blocks are just visible
       against the background: that's about the right contrast. Repeat with
@@ -70,3 +71,18 @@ Power off before plugging or unplugging a display.
 - [ ] Each LED output follows its coil.
 - [ ] Backlight timeout: with no button or encoder activity, the backlights
       dim and then go off; any touch wakes them.
+
+## Protection
+
+Common step C7 (12 V input, RS485, the OUT-SINK bank on J1), then:
+
+- [ ] **N1:** board off with the displays connected: the displays are dark
+      (they are powered by this board), nothing else is live.
+- [ ] **N3, the LCD ribbon:** the IDC socket's key only enters J11 / J12 one
+      way: try it the wrong way round without force (it must not go in).
+- [ ] **N4, a button wire shorted to GND:** reads pressed for as long as
+      it lasts; the press counter counts once. A switch pin (J8 / J9 pin 4)
+      on GND: the same.
+- [ ] **N3, encoder A and B swapped** (J8 pins 1 and 3): it counts the
+      other way; nothing else changes.
+- [ ] **N3, two buttons swapped** in J2: the other button number reads.

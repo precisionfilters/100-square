@@ -17,7 +17,7 @@ endian on the wire. "s16" means a signed 16-bit value (two's complement).
 | Input | 100 | Firmware version, 0x0201 = 2.1 |
 | Input | 101 | Good frames for this node (wraps at 65535) |
 | Input | 102 | Frames with a bad CRC, any address |
-| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1, 6 ac2 |
+| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1, 6 ac2, 7 dc3 |
 
 Function codes: 01, 02, 03, 04, 05, 06, 15, 16. Unknown addresses give
 exception 02, bad values exception 03. Address 0 is broadcast (writes only, no
@@ -50,7 +50,7 @@ To find boards, read input registers 100-103 at each address.
 | Holding | 1 | Comms watchdog, 0.1 s steps (0 = off) |
 | Holding | 2 | Input debounce, ms |
 
-## ui2 (board type 3, firmware 1.0)
+## ui2 (board type 3, firmware 1.1)
 
 Two 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders with push switches.
 
@@ -109,7 +109,7 @@ frequencies (about -25 % at 100 Hz), so set thresholds at the frequency used.
 
 LEDs: on = wet, slow blink (1 Hz) = changing, fast blink (5 Hz) = fault.
 
-## bat1 (board type 5, firmware 1.0)
+## bat1 (board type 5, firmware 1.1)
 
 One-shunt battery monitor. Current is positive while charging.
 
@@ -158,7 +158,7 @@ charge is saved every 10 minutes and on command 3.
 Alarms clear with hysteresis: SoC +2 %, voltages 200 mV, temperatures 2 °C.
 A sensor fault (alarm 5) is an open/shorted NTC1 or a silent MCP3421.
 
-## ac2 (board type 6, firmware 1.0)
+## ac2 (board type 6, firmware 1.1)
 
 AC power monitor for a 120/240 V split-phase service (RV 50 A: legs L1, L2
 and neutral), up to 50 A per leg. Voltages through AMC3330 isolated
@@ -217,3 +217,67 @@ LEDs: L1 / L2 on while that leg is present and within its limits, blinking
 (2 Hz) while present but under/over-voltage or over-current, off when absent.
 FAULT on for open neutral, a DIAG low, ADC fault or frequency out of range;
 blinking for legs in phase.
+
+## dc3 (board type 7, firmware 1.0)
+
+Three-channel DC power monitor, one INA228 per channel (CH1 0x40, CH2 0x41,
+CH3 0x44 on I2C0). Current is positive flowing from IN to OUT ("forward").
+The board's own shunts are 5 mR (10 A / 50 mV); an external shunt is set
+with its rating in holding 10n+0 and 10n+1.
+
+Channel n (1-3) uses input registers 16(n-1) to 16(n-1)+15, discrete inputs
+8(n-1) to 8(n-1)+7 and holding registers 10(n-1) to 10(n-1)+9. The
+offsets within a channel's block:
+
+| Table | Offset | Meaning |
+|---|---|---|
+| Discrete inputs | 0-7 | The status bits of input +0 |
+| Input | +0 | Status: bit 0 INA228 answering, 1 over-current seen (latched until command 20), 2 under-voltage, 3 over-voltage, 4 forward (current over +0.2 % of the shunt rating), 5 reverse (under -0.2 %), 6 not in use (holding +9 = 0; all other bits 0), 7 shunt over range (\|shunt\| 163 mV or more: the reading is clipped) |
+| Input | +1 | Voltage at IN (the INA228's VBUS), 0.01 V |
+| Input | +2, +3 | Current, mA, s32 (high word first) |
+| Input | +4, +5 | Power, 0.1 W, s32 (voltage from holding +5 x current) |
+| Input | +6, +7 | Energy forward, Wh, u32 |
+| Input | +8, +9 | Energy reverse, Wh, u32 |
+| Input | +10, +11 | Charge forward, mAh, u32 |
+| Input | +12, +13 | Charge reverse, mAh, u32 |
+| Input | +14 | Shunt voltage after the offset, 0.01 mV, s16 |
+| Input | +15 | Over-current events (wraps at 65535) |
+| Holding | +0 | Shunt rating, A (1-10000, default 10) |
+| Holding | +1 | Shunt rating, 0.1 mV (10-1600, default 500 = 50 mV; with +0 the board's 5 mR) |
+| Holding | +2 | Current calibration, x 1/10000 (5000-20000, default 10000) |
+| Holding | +3 | Current offset, 0.1 µV of shunt voltage, s16 (default 0; set by commands 1-3) |
+| Holding | +4 | Voltage calibration, x 1/10000 (5000-20000, default 10000) |
+| Holding | +5 | Voltage for power: 0 own (default), 1-3 that channel's voltage (for a shunt in the negative wire, whose own voltage reads about 0 V) |
+| Holding | +6 | Over-current limit, 0.1 A (0 = off, default) |
+| Holding | +7 | Under-voltage alarm, 0.01 V (0 = off, default; 0-9000) |
+| Holding | +8 | Over-voltage alarm, 0.01 V (0 = off, default; 0-9000) |
+| Holding | +9 | Channel in use: 1 (default) or 0 |
+
+Board-wide:
+
+| Table | Address | Meaning |
+|---|---|---|
+| Input | 48 | Readings completed, all channels together (wraps) |
+| Holding | 30 | Averages per reading: 1, 4, 16, 64 (default), 128, 256, 512 or 1024; a reading takes averages x 2.1 ms (135 ms at 64) |
+| Holding | 31 | Command (reads 0): 1-3 zero the current of CH1-3 (no current flowing!), 10 reset all energy and charge counters, 11-13 reset CH1-3's counters, 20 clear the over-current flags, 99 load default settings; other values (or zeroing a channel that isn't answering, or whose offset would exceed ±3.2 mV) exception 03 |
+
+Holding 0-30 are saved in flash (2 s after the last change). The counters
+are saved every hour (if they changed) and at once after a reset command,
+so up to an hour of counting is lost at a power cut.
+
+The firmware reads each INA228's shunt and bus voltage registers and does
+its own scaling, so energy and charge can be counted separately in each
+direction: every reading (the average of all conversions since the one
+before) is multiplied by the time since the previous one. Power uses the
+newest voltage of the channel named in holding +5.
+
+Over-current: the limit is written to the chip's SOVL / SUVL registers
+(both directions, the offset included) and compared on every single 1 ms
+conversion, not on the average, so a short peak is caught. The chips' ALERT
+line (GP22) makes the firmware read them at once. An event is counted each
+time the current goes over the limit; the status bit stays until command 20.
+
+Under / over-voltage clear 0.2 V inside the limit. A channel whose INA228
+doesn't answer (or has the wrong device ID, or gives no reading for 3
+readings + 0.5 s) reads 0 with status bit 0 off and is tried again every
+second. A chip that lost its settings is set up again at once.

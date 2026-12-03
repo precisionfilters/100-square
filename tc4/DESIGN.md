@@ -53,7 +53,11 @@ real curve bends away and the error grows.
   noise picked up by long probe leads.
 - **Ungrounded probes only.** The MAX31855 biases T- internally and checks it
   for shorts. A probe whose junction touches a grounded pipe or engine block
-  reads as a "short to GND" fault. Use insulated-junction probes.
+  reads as a "short to GND" fault. Worse, T+ and T- go straight to the chip
+  (limit 0.3 V outside its supply, no series resistor), so a ground offset
+  between that metal and the board's GND (a few tenths of a volt under
+  starter or alternator current) can damage it. Use insulated-junction
+  probes.
 
 ### Fault detection
 

@@ -4,7 +4,7 @@ a Raspberry Pi Pico (RP2040).
   - J2 SHUNT (JST-XH 3): 1 = shunt battery side, 2 = shunt load side (Kelvin
     sense pair from a 200 A / 75 mV shunt in the battery negative), 3 =
     battery + sense
-  - shunt voltage: 1k + 1k + 100n filter -> U3 MCP3421 (18-bit delta-sigma,
+  - shunt voltage: 10k + 10k + 100n filter -> U3 MCP3421 (18-bit delta-sigma,
     PGA x8 = +/-256 mV, I2C0 on GP20/GP21) -> current, amp-hours, SoC
   - battery voltage: 47k / 10k divider + 100n -> Pico ADC0 (GP26), 0-18.8 V
   - J3, J4 NTC1, NTC2 (JST-XH 2): 10k NTC to GND, 10k pull-up + 100n ->
@@ -96,8 +96,8 @@ PARTS = [
     # finger room all round; their parts sit 1.5 mm+ clear of that room.
     # shunt input: Kelvin pair + battery + sense
     ("J2", JST3B, "SHUNT", (JX, J2_Y), 270, {"1": "SHB", "2": "SHS", "3": "VBATS"}),
-    ("R11", RV, "1k", (RCOL, 15.5), 0, {"1": "AINP", "2": "SHB"}),
-    ("R12", RV, "1k", (RCOL, 20.5), 0, {"1": "AINN", "2": "SHS"}),
+    ("R11", RV, "10k", (RCOL, 15.5), 0, {"1": "AINP", "2": "SHB"}),
+    ("R12", RV, "10k", (RCOL, 20.5), 0, {"1": "AINN", "2": "SHS"}),
     ("C11", CD3, "100n", (79.3, 19.75), 90, {"1": "AINN", "2": "AINP"}),
     # MCP3421, rotated so both inputs face the connector and I2C faces the Pico;
     # 2 mm below the 5 V supply group

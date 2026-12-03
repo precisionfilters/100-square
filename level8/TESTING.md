@@ -53,3 +53,21 @@ pin (5, 7 ... 19):
 
 - [ ] Common step C5: wet/dry discrete inputs and raw-signal registers match
       what the LEDs show.
+
+## Protection
+
+Common step C7 (12 V input, RS485). The probes are driven only by this
+board, so with it off nothing on J1 is live (N1). Use the 47k "fresh water"
+resistor from the measurement table:
+
+- [ ] **N3, COM swapped with a probe:** the resistor from probe 1 (pin 5) to
+      probe 2 (pin 7), nothing on COM: neither reads wet, the others don't
+      change. Put it back between COM and probe 1: probe 1 reads wet again.
+- [ ] **N4, COM on GND** (pin 1 to pin 2) for 10 s: every probe reads dry,
+      the 12 V current rises by no more than a few mA, nothing gets warm.
+      Remove: the readings come back.
+- [ ] **N4, a probe on GND** (pin 5 to pin 6): that probe reads dry (or a
+      wrong level); the others don't change.
+- [ ] Don't test N2 with the board on a tank whose liquid touches grounded
+      metal: that is the known limit in the README (a plastic tank sees
+      nothing).

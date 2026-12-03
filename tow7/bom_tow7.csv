@@ -4,7 +4,8 @@ F1 F2 F3,3,Littelfuse 178.6165 (ATO/ATC PCB fuse holder),FuseHolder_Blade_ATO_Li
 -,1,20 A auto-reset breaker,"ATO/ATC blade, Type I (auto-reset), 12/24 V",Plugs into F1 (J21: +12V AUX fused)
 -,2,10 A auto-reset breaker,"ATO/ATC blade, Type I (auto-reset), 12/24 V",Plug into F2 (J22: TAIL fused) and F3 (J23: REV fused)
 R1-R6,6,2k2,"1/4 W metal film, axial, mounted upright",LED resistors: about 5 mA at 13.8 V. 2k2 is the series kit value
-D1-D6,6,1N4148,"DO-35, mounted upright","Blocks reverse voltage and brake-magnet flyback spikes from the LED. Any small-signal silicon diode of 75 V or more (1N4148, 1N914); the 0.8 mm holes are too tight for 1N4001 leads"
+D7,1,1N5408 (3 A 1000 V),"DO-201AD, mounted upright","Brake magnet freewheel, GND -> BRAKE (band = square pad, on the BRAKE lane). Carries the magnets' current if the 7-way plug is pulled while braking"
+D1-D6,6,1N4148,"DO-35, mounted upright","Blocks reverse voltage from the LED (D7 takes the brake magnets' flyback). Any small-signal silicon diode of 75 V or more (1N4148, 1N914); the 0.8 mm holes are too tight for 1N4001 leads"
 LED1,1,5 mm LED blue,LED_D5.0mm,BRAKE (glows with the brake controller output)
 LED2,1,5 mm LED green,LED_D5.0mm,TAIL / running
 LED3,1,5 mm LED red,LED_D5.0mm,+12V AUX

@@ -30,8 +30,8 @@ through a switch, onto the odd pins 5-17; GND is any even pin.
 - [ ] 12 V on IN1 (pin 5): input LED D21 lights, `I?` returns `I 01`, and an
       `I 01` event line appears on its own.
 - [ ] Repeat for IN2-IN7 (pins 7-17): bits 02, 04 ... 40.
-- [ ] Threshold: ramp IN1 up slowly from 0 V. It reads on between about 2.2
-      and 2.6 V (with the fitted 10k).
+- [ ] Threshold: ramp IN1 up slowly from 0 V. It reads on between about 3.3
+      and 4.2 V (with the fitted 47k).
 - [ ] (Optional) 24 V on an input: reads on, nothing gets warm.
 - [ ] Pin 19 (the old IN8) is not connected to anything.
 
@@ -42,6 +42,17 @@ Common step C5, then:
 - [ ] Read discrete inputs 0-6 with IN1 high: the first bit is set.
 - [ ] Holding register 1 = 20 (2 s watchdog), then stop polling: the outputs
       turn off.
+
+## Protection
+
+Common step C7 (12 V input, RS485, the OUT-SINK and IN banks), on one
+channel of each output bank (U2 and U3) and on two inputs. Nothing else on
+io16 leaves the board: J2 pins 1, 3 and 19 are not connected.
+
+| Measurement | Expected | Measured |
+|---|---|---|
+| N1: input current per input, board off, 12 V on the input | about 5 mA (LED) | |
+| N2: reversed supply current | under 1 mA | |
 
 ## Record
 

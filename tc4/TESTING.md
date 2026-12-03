@@ -35,6 +35,23 @@ Use an ungrounded type-K probe with a miniature (SMP) plug.
 - [ ] Input registers 1-4 (temperatures in 0.1 C), 5-8 (fault codes), 9-12
       (cold junctions in 0.01 C) agree with `T?` and `J?`.
 
+## Protection
+
+Common step C7 (12 V input, RS485, the OUT-SINK and IN banks), then the
+thermocouples. Use insulated-junction probes only: a grounded-junction probe
+is the known limit (it can damage the MAX31855).
+
+- [ ] **N1:** a probe plugged in, board off: nothing to see (a thermocouple
+      makes millivolts). Power up: it reads normally.
+- [ ] **N3, T+ and T- swapped** (wires reversed in a plug): warming the tip
+      makes the reading **fall**. Nothing is harmed; correct the plug and it
+      reads properly again.
+- [ ] **N4, a lead touching GND** (a bare lead at the plug, or a
+      conductive sheath, touched to J50 for a second): `SCG` is reported,
+      and the reading recovers when released.
+- [ ] Probe A in J11 and probe B in J12 swapped: the readings swap; no
+      faults.
+
 ## Record
 
 | Measurement | Expected | Measured |

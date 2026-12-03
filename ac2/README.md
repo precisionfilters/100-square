@@ -7,7 +7,7 @@ frequency, neutral current, energy, and the faults that damage RVs (open
 neutral, legs in phase, over/under-voltage). Reports over RS485 (Modbus
 RTU) and USB. 99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`.
 
-**Status: layout + firmware 1.0 (host-tested); not built.** The PCB passes
+**Status: layout + firmware 1.1 (host-tested); not built.** The PCB passes
 DRC and the isolation check; the firmware runs in the host simulator and as a
 virtual board, but has not been built with the Pico SDK.
 
@@ -84,3 +84,12 @@ The voltage path is accurate to about 0.5 % out of the box (0.1 % sense
 resistor, the AMC3330's 0.2 % gain); the CTs are a few percent. With a
 trusted meter, adjust holding registers 6-9 (gain, 0.01 % steps) and, for
 power factor, 10-11 (CT phase, 0.01° steps). The test tool's AC2 page does it.
+
+## Protection
+
+The 12 V input, RS485, USB are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1 L1 / J3 L2 / J2 N | 2 x 1.1M (1.6 kV each) into the AMC3330's isolated input; 1 A panel fuse | N1, board off with mains on: the AMC3330's high side is unpowered and 77 µA flows into its input clamp, harmless. N2: the mains side is isolated from the 12 V side. N3, L1 and L2 swapped: legs swapped against the CTs, power and PF wrong. L and N swapped: phase inverted, a false "legs in phase" flag. Known, out of scope: mains on J5 or on a CT connector destroys parts |
+| J10 / J11 CT (1 tip, 2 VMID, 3 GND) | 10k / 15k divider, 10n; voltage-output CT (1 V at rating) with its own burden | N1, board off with load current flowing: under 0.1 mA into the MCP3208. N2: the CT floats. N3, CT backwards on the wire or tip / sleeve swapped: power reads negative and the CT-reversed flag is set. CT1 and CT2 swapped: readings on the wrong leg. N4: a tip on GND reads wrong. **Known limit:** a current-output CT with no burden (SCT-013-000) is not supported and can destroy U6 and R21 |

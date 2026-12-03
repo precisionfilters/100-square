@@ -34,7 +34,7 @@ int i2c_read_timeout_us(i2c_inst_t *i, uint8_t a, uint8_t *d, size_t n, bool ns,
     bool fresh = conv != vb_read_conv;
     vb_last_conv = conv;
     double uv = vb_amps() * 375.0;                      // 0.375 milliohm shunt, + = charging
-    int32_t code = (int32_t)lround(uv / 1.953125);
+    int32_t code = (int32_t)lround(uv * MCP_FRONT_GAIN / 1.953125);   // through R11 / R12
     uint32_t c = (uint32_t)code & 0x3FFFFu;
     if (code < 0) c |= 0xFC0000u;                       // sign-extended into the top byte
     uint8_t out[4] = {(uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c, (uint8_t)(fresh ? 0x1F : 0x9F)};

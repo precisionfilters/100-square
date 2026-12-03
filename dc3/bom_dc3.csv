@@ -1,0 +1,32 @@
+Refs,Qty,Value,Package,Notes
+U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
+U2 U3 U6,3,INA228AIDGSR (TI),VSSOP-10 (surface mount) on an MSOP-10 to DIP-10 adapter,"85 V, 20-bit current / voltage / power / energy / charge monitor, I2C. No through-hole version, so it sits on a plug-in adapter (see next row). Pin 1 of the adapter to the square pad"
+(adapters),3,MSOP-10 to DIP-10 adapter board (0.5 mm pitch; 300 mil rows; 0.1 in pins),max 18.5 x 13.5 mm,"Generic: Proto-Advantage MSOP-10 to DIP-10, Protosupplies 10-pin SMD-DIP, Artekit DA-MSOP10-3X3P50 (check its row spacing). NOT 600 mil (Waveshare). Chip pin n must come out on DIP pin n. Solder the chip with flux and a hotplate / hot air, or order a carrier with it fitted"
+(sockets),6,1x5 female header 2.54 mm,THT vertical,Two per adapter (square 0.64 mm pins; machined-pin strips don't take them)
+R1 R2 R3,3,5 mR 1% 3 W shunt (TT OAR3-R005FI),15.24 mm (0.6 in) lead pitch,"CH1-CH3 shunts (10 A = 50 mV, 0.5 W). The OAR3 is an open-air metal strip that stands up as a loop: check its height against the enclosure. Any 5 mR 3 W through-hole shunt with 15.24 mm leads fits (footprint pads 3 mm, 1.5 mm holes). Leave it out for an external shunt"
+R11-R13 R21-R23 R31-R33,9,10R 1%,1/4 W axial mounted upright,"INA228 IN+, IN- and VBUS series resistors (pad 1 = shunt side); TI's input filter value, and they fuse open if a sense line shorts"
+D11-D13 D21-D23 D31-D33,9,BAT46 (100 V 150 mA Schottky),DO-35 mounted upright,"GND -> INA228 IN+ / IN- / VBUS clamps (cathode, band = square pad, to the chip side of each 10R; anode to GND). Hold the pins above -0.3 V if the 12 V feed is reversed while a channel sits near 0 V. 100 V parts: not BAT85 / BAT43 (30 V)"
+D1 D2 D3,3,P6KE68A (unidirectional TVS),DO-15 horizontal,"IN -> GND clamp per channel (58.1 V working, 64.6 V breakdown); band = square pad (K) to IN"
+C1 C2 C3,3,100n,Ceramic disc 2.5 mm pitch,INA228 VS decoupling (at pins 6 / 7)
+R4 R5,2,4k7,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL)
+R6,1,10k,1/4 W axial mounted upright,ALERT pull-up (the three INA228 ALERT outputs are open drain and wired together)
+J1 J2 J3 J4 J8 J9,6,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Channel IN / OUT (CH1 J1 / J2 left edge, CH2 J3 / J4 bottom edge, CH3 J8 / J9 right edge). 14 AWG insulated 1/4"" receptacles for 10 A"
+U4,1,SP3485 (3.3 V RS485),DIP-8 + 8-pin socket,RS485 transceiver (series block)
+R71,1,120R,1/4 W axial mounted upright,TERM resistor (via JP1)
+R72 R73,2,390R,1/4 W axial mounted upright,BIAS resistors (via JP2)
+R74 R75,2,10k,1/4 W axial mounted upright,DE pull-down / RO pull-up
+C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
+JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit at the two ends of the bus
+JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
+J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
+U5,1,R-78E5.0-0.5 (Recom),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (series standard)
+D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
+D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
+C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input
+C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
+J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles"
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ (about 0.45 V drop)"
+F1,1,1 A blade fuse,Inline holder,Off-board in the +12 V feed (board about 60 mA)
+Channel fuses,3,sized for the wire (15 A for 14 AWG),Off-board,One at the source end of each channel's IN wire
+Sense fuses,2 per external shunt,0.5-1 A inline fuse,Off-board,At the shunt end of each sense wire when a channel uses an external shunt
+H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions

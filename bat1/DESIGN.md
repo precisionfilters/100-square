@@ -10,9 +10,9 @@ is described here; its Modbus map is in
 ## Block diagram
 
 ```
-shunt battery side ──[1k R11]──┬── MCP3421 Vin+ ┐
+shunt battery side ──[10k R11]─┬── MCP3421 Vin+ ┐
                                = C11 100n        ├ 18-bit ΔΣ, PGA x8 ── I2C0 ── Pico GP20/GP21
-shunt load side    ──[1k R12]──┴── MCP3421 Vin- ┘
+shunt load side    ──[10k R12]─┴── MCP3421 Vin- ┘
 battery + sense ──[47k R15]──┬──[10k R16]── GND        ┐
                              └── C15 100n ── ADC0 GP26  │
 3V3 ──[10k R17]──┬── NTC1 (J3) ── GND, C16 ── ADC1 GP27 ├ Pico
@@ -37,12 +37,17 @@ GP15..GP8 ── ULN2803A ── J1 OUT1-8 (alarms, disconnect contactor via rel
 - **Sign:** Vin+ is the shunt's battery side. During discharge, current flows
   from the load side to the battery side, so the battery side is negative and
   the reading is negative. Charging reads positive.
-- **The 1k + 1k + 100 nF filter** (about 800 Hz) keeps radio-frequency noise
-  out of the ADC. If a sense wire ever touches 12 V, it also limits the fault
-  current into the chip to under 9 mA. The 2k in series with the ADC's
-  input impedance causes a small fixed gain error (under 1 %); the
-  current-calibration setting removes it along with the shunt's own
-  tolerance.
+- **The 10k + 10k + 100 nF filter** (about 80 Hz, far above the 3.75
+  readings a second) keeps radio-frequency noise out of the ADC. The 10k
+  values are for protection: if J2's battery + wire (pin 3) is swapped with
+  a shunt wire, or the board is off while the battery is connected, the
+  14.6 V reaches an MCP3421 input through 10k: about 1.4 mA into its
+  protection diodes, inside the chip's 2 mA limit (1k let through 11 mA).
+- **Gain loss:** the 20k in series works against the MCP3421's differential
+  input impedance (2.25 MΩ / PGA 8 = 281k), so the chip sees 6.6 % less than
+  the shunt. The firmware divides it back out (`MCP_FRONT_GAIN`); the
+  chip-to-chip spread of that impedance (a percent or so) and the shunt's own
+  tolerance go with the current-calibration setting (`CAL I`).
 - **Offset:** the firmware zeros the current reading with no current flowing
   (a USB command, done once with the battery disconnected or the loads off
   and nothing charging).

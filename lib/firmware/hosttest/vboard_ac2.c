@@ -84,8 +84,8 @@ static double vb_volts(unsigned ch, uint64_t t_us) {
     }
     if (ch <= 5) {
         int k = ch - 4;
-        double amps = i[k] * sqrt(2.0) * sin(vb_phase + (k ? VB_PI : 0.0) + ia[k]);
-        return 1.252 + amps / 50.0 * 1.5 / 2.5;     // 50 A / 1 V CTs, 1k / 1.5k to VMID
+        double amps = i[k] * sqrt(2.0) * sin(vb_phase + (k ? VB_PI : 0.0) + ia[k] - atan(2 * VB_PI * 60.0 * 60e-6));
+        return 1.252 + amps / 50.0 * 1.5 / 2.5;     // 50 A / 1 V CTs, 10k / 15k to VMID, 60 us lag
     }
     if (ch == 6) return 12.8 / 5.7;
     return 0.001;

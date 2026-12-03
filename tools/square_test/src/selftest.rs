@@ -1,10 +1,11 @@
 //! Scripted board checks. They never change the Modbus address or baud rate,
 //! never touch bat1 calibration or state of charge (nor ac2 calibration,
-//! energy or min/max), and put back every value they change.
+//! energy or min/max, nor dc3 calibration, shunt ratings or counters), and put
+//! back every value they change.
 
 use std::time::Duration;
 
-use crate::boards::{self, BoardType, SharedInfo, ac2, bat1, ui2};
+use crate::boards::{self, BoardType, SharedInfo, ac2, bat1, dc3, ui2};
 use crate::modbus::{Master, ModbusError, Table};
 
 /// One step of a self test.
@@ -125,6 +126,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
         BoardType::Level8 => boards::level8::HOLD_SLOSH,
         BoardType::Bat1 => 13, // low SoC alarm (not calibration)
         BoardType::Ac2 => ac2::HOLD_IMBALANCE,
+        BoardType::Dc3 => dc3::S_UNDER_V, // CH1 under-voltage alarm (not calibration)
     };
     let s = holding_round_trip(r.m, slave, reg);
     r.step(&format!("Write holding {} and read back (FC06, restore with FC16)", reg), s);
@@ -135,6 +137,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
         BoardType::Ui2 => Some((ui2::HOLD_EDGES, 5)),
         BoardType::Level8 => Some((boards::level8::HOLD_PROBES_FITTED, 9)),
         BoardType::Ac2 => Some((ac2::HOLD_WINDOW, ac2::WINDOW_MAX + 1)),
+        BoardType::Dc3 => Some((dc3::HOLD_AVG, 2048)),
         _ => None,
     };
     if let Some((reg, value)) = bad {
@@ -261,6 +264,56 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
             });
             r.step("Measurements decode and agree", s);
         }
+        BoardType::Dc3 => {
+            let s = r.m.read_holding(slave, 0, dc3::HOLD_COMMAND + 1).map_err(me).and_then(|v| {
+                if v[dc3::HOLD_COMMAND as usize] != 0 {
+                    return Err(format!("command register reads {}", v[dc3::HOLD_COMMAND as usize]));
+                }
+                for a in 0..dc3::HOLD_AVG {
+                    let (_, st) = dc3::setting_at(a).expect("setting");
+                    let raw = v[a as usize];
+                    let x = if st.def.signed { boards::s16(raw) as i32 } else { raw as i32 };
+                    if !(st.min..=st.max).contains(&x) {
+                        return Err(format!("holding {} ({}) = {} outside {}..{}", a, st.def.name, x, st.min, st.max));
+                    }
+                }
+                let avg = v[dc3::HOLD_AVG as usize];
+                if !dc3::avg_ok(avg) {
+                    return Err(format!("averages (holding 30) = {}", avg));
+                }
+                Ok(format!("command 0, holding 0-29 within their ranges, {} averages", avg))
+            });
+            r.step("Command register reads 0, settings in range", s);
+            let s = r.m.read_input(slave, 0, dc3::INPUTS).map_err(me).and_then(|v| {
+                let i = dc3::Inputs::decode(&v).expect("49 registers");
+                let mut parts = Vec::new();
+                for (k, c) in i.ch.iter().enumerate() {
+                    if !c.in_use() {
+                        if c.status != dc3::ST_OFF || c.volts_x100 != 0 || c.milliamps != 0 {
+                            return Err(format!("CH{} not in use but status {:#04x}, {} V, {} mA", k + 1, c.status, c.volts(), c.milliamps));
+                        }
+                        parts.push(format!("CH{} not in use", k + 1));
+                        continue;
+                    }
+                    if c.flag(4) && c.flag(5) {
+                        return Err(format!("CH{} both forward and reverse", k + 1));
+                    }
+                    if !c.answering() {
+                        if c.volts_x100 != 0 || c.milliamps != 0 {
+                            return Err(format!("CH{} not answering but reads {} V, {} mA", k + 1, c.volts(), c.milliamps));
+                        }
+                        parts.push(format!("CH{} not answering", k + 1));
+                        continue;
+                    }
+                    if (c.flag(4) && c.milliamps <= 0) || (c.flag(5) && c.milliamps >= 0) {
+                        return Err(format!("CH{} direction bits {:#04x} but {} mA", k + 1, c.status, c.milliamps));
+                    }
+                    parts.push(format!("CH{} {:.2} V {:.3} A", k + 1, c.volts(), c.amps()));
+                }
+                Ok(parts.join(", "))
+            });
+            r.step("Measurements decode and agree with the status bits", s);
+        }
         BoardType::Io16 => {}
     }
 
@@ -359,10 +412,17 @@ fn coil_tests(r: &mut Runner<'_>, n: u16) {
                 return Err(format!("on: holding 0 = {:#06x}", h0));
             }
             if manual[i as usize] {
-                std::thread::sleep(Duration::from_millis(50));
-                let o = r.m.read_input(slave, 10, 1).map_err(me)?[0];
+                // bat1 keeps every output off for 1.5 s after power-up: allow 2 s
+                let mut o = 0;
+                for _ in 0..40 {
+                    std::thread::sleep(Duration::from_millis(50));
+                    o = r.m.read_input(slave, 10, 1).map_err(me)?[0];
+                    if o & (1 << i) != 0 {
+                        break;
+                    }
+                }
                 if o & (1 << i) == 0 {
-                    return Err(format!("manual output not driven (input 10 = {:#04x})", o));
+                    return Err(format!("manual output not driven within 2 s (input 10 = {:#04x})", o));
                 }
                 driven.push(i + 1);
             }
@@ -375,6 +435,8 @@ fn coil_tests(r: &mut Runner<'_>, n: u16) {
         })();
         if let Err(e) = res {
             failures.push(format!("OUT{}: {}", i + 1, e));
+            // switch it off anyway, so one failure doesn't spoil the outputs after it
+            let _ = r.m.write_coil(slave, i, false);
         }
     }
     let s = if failures.is_empty() {

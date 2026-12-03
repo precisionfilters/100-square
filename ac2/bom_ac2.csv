@@ -8,8 +8,9 @@ U5,1,RECOM R-78E5.0-0.5,SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),1
 R1 R2 R11 R12,4,1.1M 1 % high voltage (Vishay VR25 or similar; 1.6 kV),Axial 0207 horizontal 7.62 mm,Mains voltage dividers. Use HV-rated parts here
 R3 R13,2,10k 0.1 % 25 ppm,Axial 0207 horizontal 7.62 mm,Divider sense resistors (set the voltage gain)
 R4 R14 R29 R74 R75,5,10k,1/4 W axial upright,DIAG pull-ups; supply divider bottom; RS485 pull-up / pull-down
-R21 R23 R31 R32 R33,5,1k,1/4 W axial upright,CT series resistors; LED resistors
-R22 R24,2,1k5 1 %,1/4 W axial upright,CT divider to VMID (sets the current gain)
+R21 R23,2,10k 1 %,1/4 W axial upright,"CT series resistors (with R22 / R24 they also keep a live CT from pushing more than about 0.1 mA into the MCP3208 when the board is off)"
+R31 R32 R33,3,1k,1/4 W axial upright,LED resistors
+R22 R24,2,15k 1 %,1/4 W axial upright,CT divider to VMID (sets the current gain with R21 / R23)
 R25 R26,2,22k,1/4 W axial upright,VMID divider
 R27,1,3k3,1/4 W axial upright,LM4040 feed from VSYS
 R28,1,47k,1/4 W axial upright,12 V supply divider top (x 5.7)

@@ -2,7 +2,7 @@
 //! without hardware: `cargo run --example sim_bus -- [port] [addr:type,...]`
 //! then connect the GUI to "TCP 127.0.0.1:<port>".
 //!
-//! Defaults: port 5020, boards 1:io16,2:tc4,3:ui2,4:level8,5:bat1,6:ac2.
+//! Defaults: port 5020, boards 1:io16,2:tc4,3:ui2,4:level8,5:bat1,6:ac2,7:dc3.
 
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -13,7 +13,7 @@ use square_test::sim::{SimBus, SimSlave, serve_tcp};
 fn main() {
     let mut args = std::env::args().skip(1);
     let port: u16 = args.next().and_then(|p| p.parse().ok()).unwrap_or(5020);
-    let spec = args.next().unwrap_or_else(|| "1:io16,2:tc4,3:ui2,4:level8,5:bat1,6:ac2".into());
+    let spec = args.next().unwrap_or_else(|| "1:io16,2:tc4,3:ui2,4:level8,5:bat1,6:ac2,7:dc3".into());
     let mut slaves = Vec::new();
     for item in spec.split(',') {
         let Some((a, t)) = item.split_once(':') else {

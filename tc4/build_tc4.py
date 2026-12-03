@@ -15,7 +15,7 @@ feeds VSYS from the 12 V input.  The RS485/5 V block is shared with io16:
 ../lib/pico_rs485_block.py.
 
 Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND), LED per output fed
-from the load supply V+.  Inputs: IN1-8 -> 10k -> 3.3 V Zener + 100n -> Pico
+from the load supply V+.  Inputs: IN1-8 -> 47k -> 3.3 V Zener + 100n -> Pico
 GP26, GP22, GP21, GP20, GP19, GP18, GP17, GP16 (pull-downs enabled in
 firmware), LED + 2k2 per input powered by the input itself.
 
@@ -129,7 +129,7 @@ for n in range(1, 9):
     PARTS += [
         (f"C{10 + n}", CD3, "100n", (60.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
         (f"D{10 + n}", ZV, "3V3", (65.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
-        (f"R{10 + n}", RV, "10k", (70.5, y), 0, {"1": f"SIG{n}", "2": f"IN{n}"}),
+        (f"R{10 + n}", RV, "47k", (70.5, y), 0, {"1": f"SIG{n}", "2": f"IN{n}"}),
         (f"R{20 + n}", RV, "2k2", (76.3, y), 0, {"1": f"IN{n}", "2": f"LAI{n}"}),
         (f"D{20 + n}", LED3, "LED", (85.5, y), 180, {"1": "GND", "2": f"LAI{n}"}),
     ]

@@ -198,6 +198,10 @@ def pick_symbol(ref, value, fpname):
         return "Analog_ADC", "MCP3421A0T-ECH"
     if "MCP3208" in v:
         return "Analog_ADC", "MCP3208"
+    if "INA228" in v:
+        return "Sensor_Energy", "INA228"
+    if v.startswith("P6KE"):              # unidirectional TVS: pad 1 = K, 2 = A
+        return "Device", "D_TVS"
     if "AMC3330" in v:
         return "Isolator_Analog", "AMC3330"
     if v.startswith("LM4040-2.5"):          # TO-92 (pins 1 NC, 2 K, 3 A)
@@ -227,7 +231,7 @@ def pick_symbol(ref, value, fpname):
         return "Device", "R_Pack08"
     if "Potentiometer" in f:
         return "Device", "R_Potentiometer_Trim"
-    if f.startswith("R_Axial"):
+    if f.startswith("R_Axial") or f.startswith("R_Bare_Metal"):
         return "Device", "R"
     if f.startswith("C_Disc") or f.startswith("CP_Radial"):
         return "Device", "C"

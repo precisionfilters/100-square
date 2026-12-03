@@ -37,8 +37,12 @@ data and the spare GP7 switches the transceiver's direction. The RS485 and
   junction) and the chip's own temperature sensor stay at the same
   temperature. Range -200 to +1350 C, 0.25 C steps, about +/-2 C
   (-200 to +700 C).
-- **Use ungrounded (insulated-junction) probes.** A probe whose tip touches a
-  grounded pipe or engine block reads as a short-to-GND fault.
+- **Use ungrounded (insulated-junction) probes only.** The thermocouple
+  pins go straight to the MAX31855 (limit 0.3 V outside its supply). A
+  grounded probe on an engine block or pipe ties T- to that metal, and a few
+  tenths of a volt of ground offset (starter or alternator current) is
+  enough to damage the chip. A probe that only touches ground by accident
+  reads as a short-to-GND fault.
 - **SPI:** SPI0 - SCK GP2, SO GP0, chip selects GP1 (TC1), GP3 (TC2), GP5
   (TC3), GP6 (TC4). GP4 is spare.
 - The MAX31855K is surface-mount only (SOIC-8, 1.27 mm pitch; extended
@@ -109,11 +113,21 @@ settings), except outputs are 8 bits and there are 8 inputs, plus:
 - **Outputs:** up to about 300 mA per channel (ULN2803A driven from 3.3 V
   logic) and about 1 A for the whole bank.
 - **12 V current: 1.15 A max, fuse at 2 A** (the output bank at 1 A, the 8
-  output LEDs, and up to 0.1 A for the Pico, converters and RS485). D81 protects the Pico's supply from reversed polarity, but not the
-  output bank.
+  output LEDs, and up to 0.1 A for the Pico, converters and RS485). D80
+  blocks a reversed supply for the whole board, output bank included.
 - Resistor math for the input threshold and LEDs, and the RS485 bias math, are
   on the back of the board (same as the IO16 board).
 
 Not yet built or tested. The firmware's thermocouple decoding, Modbus
 handling and PIO serial timing are tested on a PC (simulated hardware), not on
 a real Pico.
+
+## Protection
+
+The 12 V input, RS485, USB, the OUT-SINK bank (J1) and the IN bank (J2) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1 OUT1-8 | ULN2803A, flyback diodes to V+ | N1-N4: nothing is harmed. **Known limit:** a shorted load, or 12 V on an output while it is on, burns the ULN2803A |
+| J2 IN1-8 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail. N2: the input LED may see 14.6 V reverse. N3 / N4: wrong reading only |
+| J11-J14 TC1-4 | 10n across the pair only; the MAX31855K reports open / short faults | N1: a thermocouple is a millivolt source, harmless. N2 with insulated probes: harmless. N3, T+ / T- swapped: reads wrong (backwards from the cold junction). N4, a lead touching ground: SCG fault, no reading. **Known limit:** a grounded-junction probe, or a lead on grounded metal with a ground offset over 0.3 V (or N2 installed: 14.6 V), damages the MAX31855. Use insulated-junction probes |

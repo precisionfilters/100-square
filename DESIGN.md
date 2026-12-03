@@ -143,7 +143,7 @@ Pico GPIO DE --> DE  │                  B ──┼── J6 pin 2 ── J7 p
 ## 5. IN bank: voltage inputs (io16, tc4)
 
 ```
-INn (bank) --[10k]--+-- Pico GPIO (internal ~50k pull-down)
+INn (bank) --[47k]--+-- Pico GPIO (internal ~50k pull-down)
         |           |
         |          ===100n    ▲ 3V3 Zener (cathode to the GPIO)
         |           |         |
@@ -151,18 +151,22 @@ INn (bank) --[10k]--+-- Pico GPIO (internal ~50k pull-down)
         +--[2k2]--|>|-- GND   (input LED, lit by the input itself)
 ```
 
-- **Threshold:** the 10k series resistor and the Pico's internal pull-down
+- **Threshold:** the 47k series resistor and the Pico's internal pull-down
   (50-80k) form a divider. The RP2040 reads "high" above about 2.0 V at the
   pin, so
 
-      Von = 2.0 V x (R + 50k) / 50k  -> about 2.4 V with 10k
+      Von = 2.0 V x (R + 50k) / 50k  -> about 3.9 V with 47k
 
-  A bigger series resistor raises the threshold (47k -> about 3.9 V,
+  A different series resistor moves the threshold (10k -> about 2.4 V,
   100k -> about 6 V). That's the "field change" printed on the back of the
-  board.
-- **Protection:** the 3V3 Zener clamps the pin; the 10k limits the current
-  (24 V in -> about 2 mA).
-- **Filter:** 10k with 100n is about a 1 ms low-pass; the firmware adds a
+  board. Don't go below 10k (see Protection).
+- **Protection:** the 3V3 Zener clamps the pin; the 47k limits the current
+  (24 V in -> about 0.5 mA). With the board off (12 V off or its fuse blown)
+  and an input still at 14.6 V, the current goes through the Pico's
+  protection diode into its dead 3.3 V rail: 0.3 mA per input with 47k, safe
+  for the RP2040 and too little to power it up. (10k gave 1.4 mA per input,
+  over 10 mA for a full bank, which can half-power the Pico.)
+- **Filter:** 47k with 100n is about a 5 ms low-pass; the firmware adds a
   20 ms debounce (settable).
 - **The input LED** is powered by the input signal itself, so it shows what is
   really on the wire even with the Pico dead.
@@ -261,7 +265,7 @@ before it goes into the RV.
 5. **Cure** for 24 hours at room temperature (check the can).
 6. **Inspect** under a UV torch: no bare patches between pins, no coating on
    the masked parts. Peel the mask off.
-7. **Refit** the chips, jumpers and Pico, then do test step C7.
+7. **Refit** the chips, jumpers and Pico, then do test step C8.
 
 ### What to mask on each board
 
@@ -301,3 +305,69 @@ MAX31855 and MCP3421 chips **are** coated.
 - **Off the board:** don't put dielectric grease into the JST-XH or box
   connectors. Their contacts are tin-plated and rely on contact pressure; the
   enclosure is what keeps them dry.
+
+## 10. Protection of the shared circuits
+
+The series rule (`BOARD_SERIES.md` section 3b) asks for a known result in
+four normal cases: **N1** board off with its connections live, **N2** 12 V
+reversed, **N3** wires swapped within one connector, **N4** a driven wire
+shorted to GND. These are the results for the circuits every board shares;
+each board's README has a **Protection** table for its own connections and
+points here for these.
+
+### 12 V input (J5 / J50)
+
+D80 (1N5822, 40 V 3 A) in series with J5; the fuse is off the board.
+
+| Case | Result |
+|---|---|
+| N2, the board on its own | D80 blocks 14.6 V (40 V rating). Nothing runs, nothing is harmed |
+| N2, installed with other boards | J50 lifts this board's GND to +12-14.6 V. Its other ground connections (RS485 pin 3, bank-ribbon GND pins, a USB cable) then carry the reversed supply to the other boards' GND until **this board's 12 V fuse blows**. Keep that fuse at the printed size: the XH contacts take 3 A, a ribbon wire about 1 A (the GND pins are in parallel). Don't have a laptop on USB while testing a reversed feed: its USB ground is in that path. Each board's own connections in this case are in its table |
+| N3, J5 and J50 swapped | the same as N2 |
+| Known, out of scope | Over 28 V (a 24 V system at 28.8 V charge) exceeds U5's input. There is no load-dump clamp: 12 V systems only |
+
+### 5 V supply and USB
+
+The Pico's own VBUS Schottky and D82 (1N5819) into VSYS share the supply
+between USB and 12 V; either can be present alone or both together.
+
+### RS485 (J6 / J7: 1 A, 2 B, 3 GND)
+
+SP3485: A and B take ±15 V absolute (-7 to +12 V working); the driver is
+current-limited and shuts down when hot. R71 (TERM) and R72 / R73 (BIAS) are
+1/4 W.
+
+| Case | Result |
+|---|---|
+| N1, this board off, the bus live | The unpowered SP3485 stays high-impedance; nothing is harmed. If this board carries the BIAS jumpers, R72 (390R from A to 3V3) passes a few mA from the bus into its dead 3V3 rail: harmless, but the bus has no idle bias while the board is off. Put BIAS on a board that is powered whenever the bus is used |
+| N2 | see 12 V input |
+| N3, A and B swapped | No communication; nothing is harmed |
+| N3, a cable with pin 1 and pin 3 swapped | One board's A or B lands on the other's GND: the driver current-limits, the bus is down, nothing is harmed |
+| N4, A or B shorted to GND | The same: bus down, driver current-limited |
+| Known, out of scope | 12-14.6 V on A or B: the SP3485 survives (0.4 V inside its limit), but with BIAS fitted R72 / R73 overheat (0.33 / 0.55 W) and R72 pushes about 29 mA into 3V3. Use only the SP3485: the MAX3485 (+12.5 V) and SN65HVD3082E (+14 V) have less margin |
+
+### OUT-SINK bank (io16, tc4, ui2, bat1)
+
+ULN2803A: 50 V, 500 mA per channel, flyback diodes to COM (= V+), **no
+current limit and no thermal shutdown**. Output LEDs: V+ -> 2k2 -> LED ->
+OUTn.
+
+| Case | Result |
+|---|---|
+| N1, board off (or V+ fed by another board) | The Pico's pins are low, so every output is off. A voltage on an OUTn pin clamps through the flyback diode into V+ |
+| N2 | D80 blocks; the reversed path through the ULN2803A's substrate and flyback diodes ends at D80 |
+| N3, wires swapped in the bank | The wrong load switches. A load between V+ and GND is always on; a load between OUTn and GND never turns on. Nothing is harmed |
+| N4, a load wire shorted to GND | The load turns on (it is between V+ and GND); the ULN2803A carries nothing. The V+ wire shorted to GND blows the 12 V fuse |
+| Known limit | **A shorted load (OUTn to V+), or 12 V on an OUTn pin while that channel is on**: the Darlington passes 0.5-1 A with about 12 V across it and burns. Fuse each load near its source; keep each channel under 300 mA |
+
+### IN bank (io16, tc4)
+
+INn -> 47k -> 3V3 Zener + 100n -> Pico; INn -> 2k2 -> LED -> GND.
+
+| Case | Result |
+|---|---|
+| N1, board off, inputs at up to 14.6 V | 0.3 mA per input through the Pico's protection diode into its dead 3.3 V rail: inside the RP2040's limits, and too little to power it up (all 8 inputs: 2.4 mA) |
+| N2, installed | The board's GND sits at +12-14.6 V, so an input held at the system's 0 V (a lamp or load on it) is 14.6 V below the board: the Zener conducts forward through 47k (0.3 mA). The input's LED sees up to 14.6 V reverse through 2k2 against a 5 V rating; most LEDs block it, a weak one may fail. Nothing else is harmed. A floating (switched-off) input sees nothing |
+| N3, an input swapped with another | Wrong channel reads; nothing is harmed |
+| N3, an input swapped with a GND pin | The switch's feed is shorted to GND: its own fuse must blow (fuse every field supply). The board's GND pin carries it until then |
+| N4, an input wire shorted to GND | Reads off |

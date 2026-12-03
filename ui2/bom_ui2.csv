@@ -10,7 +10,8 @@ R3,1,10k,1/4 W axial mounted upright,U3 RESET pull-up
 J1 J2,2,20-pin (2x10) shrouded box header,2.54 mm vertical,J1 LED1-8 (OUT-SINK: 1+3 = V+ 12 V; 5-19 odd = LED1-8; evens GND) / J2 BTN1-8 (IN-SW: 1+3 n/c; 5-19 odd = button to GND; evens GND)
 J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles on the wires"
 D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
-J11 J12,2,1x16 pin header,2.54 mm vertical,Displays 1 and 2 in the HD44780 module's own pin order (pin 1 = GND = square pad). Short 16-way ribbon / jumper cable to the 20x4 module
+J11 J12,2,16-pin (2x8) shrouded box header,2.54 mm vertical,"Displays 1 and 2, pin n = HD44780 pin n (pin 1 = GND). Keyed: the cable goes on one way only"
+(cables),2,16-way 1.27 mm ribbon + 2x8 IDC socket (keyed),under 30 cm,"One per display: IDC socket at the board end, the other end soldered into the display's 16 holes in order (red stripe = pin 1). Crimp with the same tool as the 20-pin bank cables"
 RV1 RV2,2,10k trimmer (Bourns 3266Y or similar),3266Y vertical,Display contrast (V0)
 Q1 Q2,2,BC337,TO-92,Backlight switches (up to ~500 mA; 20x4 backlights draw 60-160 mA)
 R11 R12,2,1k,1/4 W axial mounted upright,Backlight base resistors

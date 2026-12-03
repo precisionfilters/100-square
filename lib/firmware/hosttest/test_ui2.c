@@ -1,4 +1,4 @@
-// Host test: ui2 firmware 1.0. The real main.c runs against emulated parts:
+// Host test: ui2 firmware 1.1. The real main.c runs against emulated parts:
 //   - two HD44780s decoded from the GPIO writes (nibbles latched on E falling
 //     edges, 8-/4-bit modes, DDRAM, busy times checked),
 //   - an MCP23017 on I2C1 (registers, port B button levels),
@@ -105,8 +105,8 @@ static void emu_exec(emu_lcd_t *l, bool rs, uint8_t b, bool eight_bit) {
 
 static void emu_strobe(int d) {                    // falling edge of E(d)
     emu_lcd_t *l = &elcd[d];
-    uint8_t nib = (uint8_t)(pins[22] | pins[21] << 1 | pins[20] << 2 | pins[19] << 3);
-    bool rs = pins[28];
+    uint8_t nib = (uint8_t)(pins[LCD_DATA[0]] | pins[LCD_DATA[1]] << 1 | pins[LCD_DATA[2]] << 2 | pins[LCD_DATA[3]] << 3);
+    bool rs = pins[LCD_RS];
     if (!l->n_nibbles) l->first_us = T_us;
     l->n_nibbles++;
     if (T_us - l->e_rise < 1) l->short_e++;
@@ -136,7 +136,7 @@ void gpio_put(uint p, bool v) {
         }
         if (!v && old) emu_strobe(d);
     }
-    if ((p == LCD_RS || p == 19 || p == 20 || p == 21 || p == 22) && v != old && (pins[26] || pins[27]))
+    if ((p == LCD_RS || p == LCD_DATA[0] || p == LCD_DATA[1] || p == LCD_DATA[2] || p == LCD_DATA[3]) && v != old && (pins[LCD_E[0]] || pins[LCD_E[1]]))
         bus_moved_under_e++;
 }
 
@@ -326,7 +326,7 @@ int main(void) {
     check(mcp[0x14] == 0 && (mcp[0x15] & 0x80) == 0, "LEDs off, GPB7 driven low");
     check(mcp_ok, "MCP23017 answering");
     {   bool ok = true;
-        uint lp[] = {19, 20, 21, 22, 26, 27, 28};
+        uint lp[] = {2, 3, 4, 5, 6, 7, 8};
         for (int i = 0; i < 7; i++)
             ok = ok && pin_slew[lp[i]] == GPIO_SLEW_RATE_SLOW && pin_drive[lp[i]] == GPIO_DRIVE_STRENGTH_2MA;
         check(ok, "LCD pins: slow slew, 2 mA"); }
@@ -336,8 +336,8 @@ int main(void) {
         check(s == 5 && pwm_gpio_to_slice_num(11) == 5 && pwm_en[s], "GP10/GP11 on PWM slice 5, enabled");
         check(hz >= 1000 && hz <= 2000, "backlight PWM 1-2 kHz");
         check(duty(10) == 40 && duty(11) == 40, "backlights at the default 40 %"); }
-    check(gpio_cb && (irq_mask[0] & 0xC) == 0xC && (irq_mask[1] & 0xC) == 0xC && (irq_mask[3] & 0xC) == 0xC &&
-          (irq_mask[4] & 0xC) == 0xC && !irq_mask[2] && !irq_mask[5], "edge IRQs on encoder A/B (GP0, 1, 3, 4)");
+    check(gpio_cb && (irq_mask[27] & 0xC) == 0xC && (irq_mask[26] & 0xC) == 0xC && (irq_mask[21] & 0xC) == 0xC &&
+          (irq_mask[20] & 0xC) == 0xC && !irq_mask[22] && !irq_mask[19], "edge IRQs on encoder A/B (GP27, 26, 21, 20), not the switches");
 
     run_us(39000 - T_us);
     check(elcd[0].n_nibbles == 0 && elcd[1].n_nibbles == 0, "nothing sent to the LCDs in the first 39 ms");
@@ -367,7 +367,7 @@ int main(void) {
     // ================= Modbus: tables, ranges, exceptions =================
     printf("-- Modbus map\n");
     mb_read(4, 100, 4);
-    check(tx_n == 13 && rreg(0) == 0x0100 && rreg(3) == MB_BOARD_UI2, "IR100 version 0x0100, IR103 board type 3");
+    check(tx_n == 13 && rreg(0) == 0x0101 && rreg(3) == MB_BOARD_UI2, "IR100 version 0x0101, IR103 board type 3");
     mb_read(4, 0, 14);
     check(tx_n == 5 + 28, "FC4 IR0-13");
     mb_read(4, 0, 15);
@@ -733,7 +733,7 @@ int main(void) {
 
     // ================= USB =================
     printf("-- USB\n");
-    usb_says("V?", "ui2 1.0");
+    usb_says("V?", "ui2 1.1");
     usb_says("L 5a", "OK");
     RUN_MS(3);
     check(leds_out() == 0x5A && hr(0) == 0x5A, "L 5a -> LEDs 5A");

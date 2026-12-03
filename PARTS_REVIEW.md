@@ -1,6 +1,6 @@
 # 100-square parts review
 
-Every part on the eight current boards (io16, tc4, ui2, level8, relay4, bat1, tow7, ac2): what
+Every part on the nine current boards (io16, tc4, ui2, level8, relay4, bat1, tow7, ac2, dc3): what
 it does, how exact it has to be, and where values can be merged so the whole
 series runs from a small, common parts kit. Counts are taken from the board
 files.
@@ -30,12 +30,12 @@ silkscreen notes changed. The tables below show the parts as they are now.
 
 | Value | Qty (boards) | Job | How exact | Works with |
 |---|---|---|---|---|
-| 10k | 47 (io16 9, tc4 10, ui2 17, level8 4, bat1 7) | Pull-ups and pull-downs, input series resistors, encoder filters, I2C pull-ups, NTC pull-ups, dividers | Pull-ups: not critical. Input series on io16/tc4: **sets the input threshold** (see the silkscreen math) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
+| 10k | 34 (io16 2, tc4 2, ui2 17, level8 4, bat1 9) | Pull-ups and pull-downs, encoder filters, I2C pull-ups, NTC pull-ups, dividers, bat1's shunt sense pair | Pull-ups: not critical. bat1 R11/R12: **keep 10k or more** (they hold the MCP3421 inside 2 mA if a sense wire is swapped; the firmware corrects the gain for 10k) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
 | 2k2 | 57 (io16 23, tc4 16, relay4 4, bat1 8, tow7 6) | Indicator LEDs fed from 12 V (about 4.5 mA) | Brightness only | 1k8-3k3 at 12 V; 4k7 for 24 V systems |
-| 1k | 13 (ui2 2, level8 9, bat1 2) | Backlight transistor base (ui2); common-probe drive and troubleshooting LEDs from 3.3 V, about 1.3 mA (level8); shunt sense filter (bat1) | Not critical (bat1's pair is calibrated out) | Base: 470-1k5. Probe drive: 470-2k2. LEDs: 470-1k. Shunt filter: a matched pair 470-2k2 |
+| 1k | 11 (ui2 2, level8 9) | Backlight transistor base (ui2); common-probe drive and troubleshooting LEDs from 3.3 V, about 1.3 mA (level8) | Not critical | Base: 470-1k5. Probe drive: 470-2k2. LEDs: 470-1k |
 | 390 | 10 (one pair per Pico board) | RS485 bias, A to 3.3 V and B to GND | **Semi-critical**: must give at least 0.2 V across A-B with both bus ends terminated | 330-430. Not 470 or higher (falls below 0.2 V) |
 | 120 | 5 | RS485 termination | **Critical**: matches the cable | 100-130 (twisted pair is 100-120 ohm) |
-| 47k | 1 (bat1 R15) | Battery-voltage divider top (with 10k: x 5.7, 0-18.8 V) | Not critical (calibrated in firmware) | 39k-56k 1 %. Kept on purpose: a divider from kit values (10k/2k2) would draw 1.2 mA from the battery around the clock, 47k/10k draws 0.25 mA |
+| 47k | 16 (io16 7, tc4 8, bat1 1) | io16/tc4 input series resistors; bat1's battery-voltage divider top (with 10k: x 5.7, 0-18.8 V) | Inputs: **sets the input threshold** (about 3.9 V; see the silkscreen math) and limits the current into an unpowered Pico. Divider: not critical (calibrated in firmware) | Inputs: 33k-100k (not below 10k). Divider: 39k-56k 1 % |
 | Wire link | 2 (ui2 R21, R22) | Backlight series link | A lead offcut, unless the LCD lacks its own backlight resistor | (5 V - Vf) / I if needed |
 | 10k trimmer | 2 (ui2) | LCD contrast | Not critical | 5k-20k, any 3-pin trimmer in the 3266Y footprint |
 
@@ -59,22 +59,24 @@ silkscreen notes changed. The tables below show the parts as they are now.
 
 | Part | Qty | Job | Works with |
 |---|---|---|---|
-| Raspberry Pi Pico | 5 | Controller | Original Pico or Pico W (RP2040). **Not** Pico 2 (RP2350 input erratum E9) |
+| Raspberry Pi Pico | 6 | Controller | Original Pico or Pico W (RP2040). **Not** Pico 2 (RP2350 input erratum E9) |
 | ULN2803A | 5 | 8-channel sinking output driver | ULN2803A from any maker (TI, ST, Toshiba ULN2803APG). TBD62083APG is a lower-drop drop-in |
-| SP3485 | 5 | 3.3 V RS485 transceiver | SP3485CP/EN, MAX3485, SN65HVD3082E (standard 8-pin pinout, 3.3 V) |
+| SP3485 | 6 | 3.3 V RS485 transceiver | SP3485CP/EN, MAX3485, SN65HVD3082E (standard 8-pin pinout, 3.3 V) |
 | MCP23017-E/SP | 1 | I2C expander (ui2) | DIP version only for this footprint |
 | 74HC4051 | 1 | 8-channel analog switch (level8) | 74HC4051 or CD74HC4051 (not the 4000-series CD4051: higher on-resistance at 3.3 V) |
 | MAX31855KASA+ | 4 | Type-K thermocouple converter (tc4) | K version only (the letter is the thermocouple type) |
 | MCP3421A0T-E/CH | 1 | 18-bit ADC across the battery shunt (bat1), I2C 0x68 | MCP3421A1-A7 work with a firmware address change. SOT-23-6, the one surface-mount part on bat1 |
 | BC337 | 2 | Backlight switch (ui2) | BC337-25/-40, 2N4401 (same TO-92 pinout: check C-B-E order) |
-| R-78E5.0-0.5 | 5 (io16, tc4, level8, bat1, ac2) | 12 V to 5 V for the Pico: switching module, 7805 pinout, 10.4 mm tall, no heatsink, low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A TO-220 7805 fits the holes in a pinch (standing, 19 mm tall, triples bat1's battery drain) |
+| R-78E5.0-0.5 | 6 (io16, tc4, level8, bat1, ac2, dc3) | 12 V to 5 V for the Pico: switching module, 7805 pinout, 10.4 mm tall, no heatsink, low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A TO-220 7805 fits the holes in a pinch (standing, 19 mm tall, triples bat1's battery drain) |
 | R-78E5.0-1.0 | 1 (ui2) | 12 V to 5 V, 1 A, for two LCD backlights | Traco TSR 1-2450; not a 7805 here (it would need a heatsink) |
-| 1N4001 | 9 | Reverse protection for the regulators; relay coil flyback (relay4) | 1N4002-1N4007 |
-| 1N5819 | 5 | 5 V into Pico VSYS (OR'd with USB) | Any 1 A Schottky, 20 V or more (SB120, SR1100) |
-| 1N5822 | 6 (one per board with a 12 V input) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
+| 1N4001 | 10 | Reverse protection for the regulators; relay coil flyback (relay4) | 1N4002-1N4007 |
+| 1N5819 | 6 | 5 V into Pico VSYS (OR'd with USB) | Any 1 A Schottky, 20 V or more (SB120, SR1100) |
+| 1N5822 | 7 (one per board with a 12 V input) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
 | 3V3 Zener | 15 (io16 7, tc4 8) | Input clamp | BZX55C3V3, BZX79-C3V3, 1N5226B, 1N4728A |
 | 3 mm LED | 59 | Indicators | Any 3 mm LED. Red is brightest at low current |
-| 1N4148 | 6 (tow7) | Blocks reverse voltage and brake-magnet spikes from each line LED | 1N914, any small-signal diode of 75 V or more. Not 1N4001: its leads don't fit the 0.8 mm holes |
+| 1N4148 | 6 (tow7) | Blocks reverse voltage from each line LED | 1N914, any small-signal diode of 75 V or more. Not 1N4001: its leads don't fit the 0.8 mm holes |
+| 1N5408 | 1 (tow7 D7) | Brake-magnet freewheel, GND to BRAKE | 1N5406-1N5408, any 3 A rectifier of 600 V or more in DO-201AD |
+| BAT46 | 9 (dc3) | Hold each INA228 input above -0.3 V | Any 100 V small Schottky in DO-35. Not BAT85 / BAT43 (30 V) |
 | 5 mm LED, coloured | 6 (tow7) | Line indicators, colour-coded: blue brake, green tail, red +12V AUX, amber turns, white reverse | Any 5 mm LED; diffused reads best in daylight |
 
 ### Connectors and mechanical
@@ -82,13 +84,14 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | Part | Qty | Notes |
 |---|---|---|
 | 2x10 shrouded box header, 2.54 mm | 11 | One part for every bank on every board |
-| JST XH B3B-XH-A | 15 | RS485 (2 per Pico board), bat1 shunt input, ac2 CT inputs (2); cable side XHP-3 + SXH-001T-P0.6 |
+| 2x8 shrouded box header, 2.54 mm | 2 | ui2 J11 / J12 displays (keyed; 16-way IDC ribbon soldered at the display) |
+| JST XH B3B-XH-A | 17 | RS485 (2 per Pico board), bat1 shunt input, ac2 CT inputs (2); cable side XHP-3 + SXH-001T-P0.6 |
 | JST XH B2B-XH-A | 2 | NTC thermistors (bat1); cable side XHP-2 |
 | JST XH B5B-XH-A | 2 | Encoders (ui2); cable side XHP-5 |
-| 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST (12 V input) | 12 | J5 (+12 V) and J50 (GND) on every board except tow7 |
-| Pin header strip, 2.54 mm | - | 1x2 TERM and 2x2 BIAS (5 boards), 1x16 LCD (ui2): cut from one 2x40 and one 1x40 strip |
-| Jumper shunts, 2.54 mm | 15 | 3 per Pico board (TERM + 2 x BIAS) |
-| DIP sockets | 8-pin x5, 16-pin x1, 18-pin x5, 28-pin x1 | |
+| 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST (12 V input) | 14 | J5 (+12 V) and J50 (GND) on every board except tow7 |
+| Pin header strip, 2.54 mm | - | 1x2 TERM and 2x2 BIAS (6 boards): cut from one 2x40 strip |
+| Jumper shunts, 2.54 mm | 18 | 3 per Pico board (TERM + 2 x BIAS) |
+| DIP sockets | 8-pin x6, 16-pin x1, 18-pin x5, 28-pin x1 | |
 | T9A relay (T9AS1D22-12) | 4 | relay4 only |
 | Omega PCC-SMP-K socket | 4 | tc4 only |
 | 200 A / 75 mV shunt | 1 | bat1, off-board in the battery negative |
@@ -113,15 +116,20 @@ footprint or the PCB layout.
 
 The whole series now uses:
 
-- **Resistors:** 10k, 2k2, 1k, 390, 120, plus one 47k on bat1.
+- **Resistors:** 10k, 47k, 2k2, 1k, 390, 120.
 - **Resistor networks:** 10k bussed SIP-9, 100k bussed SIP-9, 10k isolated DIP-16.
 - **Capacitors:** 100n, 10n, 1u (all 50 V X7R).
 - **Diodes:** 1N4001, 1N5819, 1N5822, 3V3 Zener, 3 mm LED.
 
 **ac2-only parts** (all needed by the mains measurement, none replaceable by
 a kit value): AMC3330 x 2, MCP3208, LM4040AIZ-2.5 (TO-92), 1.1M high-voltage
-resistors x 4, 10k 0.1 % x 2, 1k5 1 %, 22k, 3k3, 47k, disc capacitors (1n C0G,
+resistors x 4, 10k 0.1 % x 2, CT dividers 10k 1 % x 2 and 15k 1 % x 2, 22k, 3k3, 47k, disc capacitors (1n C0G,
 1n, 100n, 1u), a 10u electrolytic. See `ac2/bom_ac2.csv`.
+
+**dc3-only parts:** 3 x INA228 (VSSOP-10) on MSOP-10 to DIP-10 adapters in
+1x5 female headers, 3 x 5 mR 3 W shunt (TT OAR3-R005FI, 15.24 mm leads),
+3 x P6KE68A TVS, nine 10R, nine BAT46 clamps and one 4k7 pair, and six more 1287-ST tabs for
+the channels. See `dc3/bom_dc3.csv`.
 
 **Optional, not recommended now:**
 - **relay4's 1N5822 -> 1N5819.** It fits the holes and carries the 0.7 A worst case, but runs warm; the 3 A part has margin for a 12 V bus.
@@ -130,12 +138,12 @@ resistors x 4, 10k 0.1 % x 2, 1k5 1 %, 22k, 3k3, 47k, disc capacitors (1n C0G,
 
 | Part | Qty in one set | Buy |
 |---|---|---|
-| 10k 1/4 W | 47 | 100 |
+| 10k 1/4 W | 34 | 100 |
 | 2k2 1/4 W | 57 | 100 |
-| 1k 1/4 W | 13 | 25 |
+| 1k 1/4 W | 11 | 25 |
 | 390 1/4 W | 10 | 25 |
 | 120 1/4 W | 5 | 10 |
-| 47k 1/4 W 1 % | 1 | 10 |
+| 47k 1/4 W 1 % | 16 | 25 |
 | 100n 50 V X7R | 44 | 100 |
 | 10n 50 V X7R | 10 | 25 |
 | 1u 50 V X7R | 7 | 10 |

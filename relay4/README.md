@@ -55,3 +55,15 @@ all three contact holes are present, so SPST-NO, SPST-NC and SPDT versions all
 fit; single-throw relays just leave a hole empty.
 
 Not yet built or tested.
+
+## Protection
+
+relay4 has no microcontroller. Its 12 V input is the series standard (D1
+1N5822, see [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits));
+the cases are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1 IN / J2 THRU, channel pins | 144R coil to V+, 1N4001 across it, 2k2 + LED | N1, relay4 off and the driver board on: the coils have no supply, nothing happens. N2: D1 blocks; installed, the ribbon's GND carries the reversed supply until its fuse blows. N3, channels swapped: the wrong relay. N4, a channel pin on GND: that relay stays on with the full supply on its coil (up to 139 % of rated power at 14.6 V): it runs warm but is not harmed in normal use |
+| J1 / J2 pins 1, 3 | V+ behind D1 | N4: the feeding board's fuse blows |
+| K1-K4 contact tabs | not on any net; 3.2 mm keep-out; the load's own fuse | N3, NO and NC swapped: the load works backwards. **Known limit:** contacts rated 20 A at up to 28 VDC (30 A at 240 VAC); no DC rating above 28 V. Fuse every load (ATO, 20 A or less) near its source |

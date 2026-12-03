@@ -1,7 +1,8 @@
 """ui2: user-interface board for the rv_level_pcb series, built around a
 Raspberry Pi Pico (RP2040).
 
-  - 2 HD44780 character displays (20x4) on 16-pin headers J11-J12,
+  - 2 HD44780 character displays (20x4) on keyed 2x8 box headers J11-J12
+    (16-way IDC ribbon, soldered into the display's own 16 holes),
     4-bit bus straight off the Pico (RS + D4-D7 shared, one E each, R/W tied
     to GND), contrast trimmer and BC337 backlight switch per display (PWM)
   - 8 LED outputs: MCP23017 port A -> ULN2803A -> J1 (OUT-SINK bank, V+ = 12 V)
@@ -49,18 +50,19 @@ RV = ("Resistor_THT", "R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical")
 CD3 = ("Capacitor_THT", "C_Disc_D3.0mm_W1.6mm_P2.50mm")
 HOLE = ("MountingHole", "MountingHole_3.2mm_M3")
 TB2 = ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal")
-HDR16 = ("Connector_PinHeader_2.54mm", "PinHeader_1x16_P2.54mm_Vertical")
+IDC16 = ("Connector_IDC", "IDC-Header_2x08_P2.54mm_Vertical")   # 2x8 box header (keyed)
 TRIM = ("Potentiometer_THT", "Potentiometer_Bourns_3266Y_Vertical")
 TO92 = ("Package_TO_SOT_THT", "TO-92_Inline_Wide")
 JST5 = ("Connector_JST", "JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical")
 
 # ---- Pico pin map -----------------------------------------------------------
-# left column: encoders, backlights, button 8, MCP23017 (I2C1); GP6-GP9 spare
-PICO_LEFT = {1: "ENC1A", 2: "ENC1B", 4: "ENC1S", 5: "ENC2A", 6: "ENC2B", 7: "ENC2S",
+# left column: the display bus (J11 stands beside it), backlights, button 8,
+# MCP23017 (I2C1); GP0, GP1, GP9 spare
+PICO_LEFT = {4: "LD4", 5: "LD5", 6: "LD6", 7: "LD7", 9: "E2", 10: "E1", 11: "LRS",
              14: "BL1", 15: "BL2", 16: "BTN8", 17: "XINT", 19: "SDA", 20: "SCL"}
-# right column: the display bus (next to the display headers) and RS485
-PICO_RIGHT = {21: "DE485", 22: "RX485", 24: "TX485", 25: "LD7", 26: "LD6",
-              27: "LD5", 29: "LD4", 31: "E2", 32: "E1", 34: "LRS"}
+# right column: RS485 and the encoders (their filters are on the right); GP28 spare
+PICO_RIGHT = {21: "DE485", 22: "RX485", 24: "TX485", 25: "ENC2S", 26: "ENC2B",
+              27: "ENC2A", 29: "ENC1S", 31: "ENC1B", 32: "ENC1A"}
 pico_nets = {str(p): "GND" for p in (3, 8, 13, 18, 23, 28, 33, 38)}
 for p, nn in list(PICO_LEFT.items()) + list(PICO_RIGHT.items()):
     pico_nets[str(p)] = nn
@@ -114,6 +116,7 @@ for i in range(1, 9):
     rn2[str(i)] = f"SW{9 - i}"
     rn2[str(17 - i)] = f"BTN{9 - i}"
 
+ULN_X = 21.33                      # as far left as J1's side room allows: J11 sits right of it
 j1 = bank("V+", [f"LED{n}" for n in range(1, 9)])
 j2 = bank(None, [f"SW{n}" for n in range(1, 9)])      # pins 1, 3 not connected
 
@@ -123,7 +126,7 @@ PARTS = [
     # left edge: LEDs (OUT-SINK), ground row on the edge side, 4 mm+ below
     # the 12 V tabs' finger room so the ribbon plug comes off
     ("J1", IDC20, "LED1-8", (6.9, 52.0), 180, j1),
-    ("U2", DIP18, "ULN2803A", (24.5, 54.0), 180, uln),
+    ("U2", DIP18, "ULN2803A", (ULN_X, 54.0), 180, uln),
     # bottom edge: buttons (IN-SW), ground row on the edge side
     ("J2", IDC20, "BTN1-8", (J2_X, J2_Y), 270, j2),
     ("RN1", SIP9, "10k x8 bussed", (BTN_X0 - 2.54, 84.0), 0, rn1),
@@ -141,24 +144,27 @@ PARTS = [
     ("H4", HOLE, "M3", (W - 4.0, H - 4.0), 0, {}),
 ]
 
-# Displays: 16-pin headers in the LCD's own pin order, standing in a row to
-# the right of the Pico (1.5 mm+ clear of it for the cable plug) so the
-# shared bus pins line up across both.
-DISP_X = {1: 63.0, 2: 68.5}
-DISP_Y = 12.0                      # pin 1 (GND), pins run downwards
+# Displays: keyed 2x8 box headers, pin n = display pin n (a 16-way IDC
+# ribbon keeps conductor n on pin n, so it solders into the display's 1x16
+# holes in order). J11 stands left of the Pico, between the ULN2803A and the
+# Pico's courtyard (1.5 mm side room each way, 4 mm pull room above, clear of
+# D80); J12 right of the Pico, its pull room clear of the 5 V regulator.
+DISP_POS = {1: (28.14, 28.84), 2: (64.4, 19.2)}     # pin 1
+DISP_X = {k: xy[0] for k, xy in DISP_POS.items()}
+BL_LINK_X = {1: 63.0, 2: 68.5}     # backlight links, under the old header row
 RV_X = {1: 76.0, 2: 82.0}          # contrast trimmers, right of the headers
 Q_X = {1: 58.5, 2: 67.5}           # backlight switches, below the RS485 transceiver
 Q_Y = 76.0
 for k, x in DISP_X.items():
     PARTS += [
-        (f"J{10 + k}", HDR16, f"LCD{k}", (x, DISP_Y), 0, {
+        (f"J{10 + k}", IDC16, f"LCD{k}", DISP_POS[k], 0, {
             "1": "GND", "2": "+5V", "3": f"V0{k}", "4": "LRS", "5": "GND", "6": f"E{k}",
             "11": "LD4", "12": "LD5", "13": "LD6", "14": "LD7", "15": "+5V", "16": f"BLK{k}"}),
         # contrast: 10k trimmer across 5 V, wiper to V0
         (f"RV{k}", TRIM, "10k", (RV_X[k], 11.0), 90,
          {"1": "+5V", "2": f"V0{k}", "3": "GND"}),
         # backlight: K -> Rk (wire link unless the module lacks a resistor) -> BC337
-        (f"R{20 + k}", RV, "link", (x, 55.0), 0, {"1": f"BLK{k}", "2": f"BLC{k}"}),
+        (f"R{20 + k}", RV, "link", (BL_LINK_X[k], 55.0), 0, {"1": f"BLK{k}", "2": f"BLC{k}"}),
         # collector on top, emitter at the bottom
         (f"Q{k}", TO92, "BC337", (Q_X[k], Q_Y), 270, {"1": f"BLC{k}", "2": f"BLB{k}", "3": "GND"}),
         # base resistor beside the transistor, its upper pad level with the base
@@ -207,11 +213,17 @@ exec(open(os.path.join(HERE, "..", "lib", "pcb_router.py")).read())
 PAD_FIRST = {"GND": [("J1", "20"), ("U2", "9")]}
 WID = {"V+": 1.0, "GND": 1.0, "+5V": 1.0}
 for k in DISP_X:
-    WID[f"BLK{k}"] = WID[f"BLC{k}"] = 0.5
+    WID[f"BLK{k}"] = WID[f"BLC{k}"] = 0.4      # backlight, up to about 0.2 A
 for n in range(1, 9):
     WID[f"LED{n}"] = 0.6
 
 ROUTE_ORDER = ["+12V_IN", "V+", "VIN", "+5V", "VSYS"]     # the supply first: wide, and it crosses the board
+ROUTE_ORDER += ["3V3"]     # its Pico pin (36) is boxed in by J12 and the bus later on
+ROUTE_ORDER += ["BLK1", "BLK2"]     # backlight returns: wider, through the channel under the Pico
+# the encoder lines cross from the right edge to the Pico's left column: early
+for e in (1, 2):
+    for s in "ABS":
+        ROUTE_ORDER += [f"ENC{e}{s}"]
 for n in range(1, 9):
     ROUTE_ORDER += [f"SW{n}", f"BTN{n}"]
 for c in range(1, 9):

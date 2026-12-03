@@ -47,6 +47,27 @@ disconnected). Currents read, but power reads 0 with no voltage.
    a 30-to-50 A adapter (legs in phase); a variac on an isolated test rig
    for under/over-voltage.
 
+## E. Protection
+
+Without mains (sections A-C), using the 12 V bench supply and the CT test
+current from section C. Mains-side swaps (L1 / L2, L / N) are not tested:
+their results are known (README, Protection) and the test isn't worth the
+risk.
+
+1. Common step C7 for the 12 V input and RS485.
+2. **N1, board off with CT current:** CT1 carrying 1-3 A, 12 V off for 10 s,
+   then on: I1 reads normally at once.
+3. **N3, CT backwards** (turned round on the wire): with no mains, I1 still
+   reads its amps; on the line (section D, step 3) the power goes negative
+   and the CT-reversed flag is set.
+4. **N3, CT1 and CT2 swapped** (J10 / J11 plugs): the currents swap legs.
+5. **N4, CT tip on GND** (J10 pin 1 to pin 3) while it carries current:
+   I1 reads wrong (about 0 A); remove the short: it reads normally.
+6. **N2:** reversed 12 V (limit 100 mA): no current, and the isolation of
+   step A3 still reads open afterwards.
+7. Don't use a current-output CT with no burden (SCT-013-000): that is the
+   known limit.
+
 ## Results
 
 | Date | Step | Reading | OK |

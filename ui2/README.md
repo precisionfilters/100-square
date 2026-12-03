@@ -5,8 +5,9 @@ displays, 8 LED outputs for 12 V panel indicators, 8 button inputs and two
 rotary encoders with push switches, reachable over RS485 (Modbus RTU) or USB.
 99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`.
 
-**Status: board layout only.** The PCB passes DRC; the firmware is not written
-yet, and nothing has been built.
+**Status: layout + firmware 1.1 (host-tested); not built.** The PCB passes
+DRC; the firmware runs in the host simulator and as a virtual board, but
+has not been built with the Pico SDK.
 
 ## Files
 
@@ -25,7 +26,7 @@ yet, and nothing has been built.
 
 | Block | Connector | Notes |
 |---|---|---|
-| Displays | J11, J12 (1x16, 2.54 mm) | HD44780 4-bit bus straight off the Pico: RS + D4-D7 shared, own E per display, R/W tied to GND. Contrast trimmer RV1/RV2 and a PWM-dimmed backlight (BC337) per display |
+| Displays | J11 (left of the Pico), J12 (right of it): 16-pin (2x8) keyed box headers | 16-way IDC ribbon, its far end soldered into the display. HD44780 4-bit bus straight off the Pico: RS + D4-D7 shared, own E per display, R/W tied to GND. Contrast trimmer RV1/RV2 and a PWM-dimmed backlight (BC337) per display |
 | LEDs | J1 (20-pin bank, OUT-SINK) | MCP23017 port A -> ULN2803A. 12 V panel indicators with built-in resistors go between V+ (pins 1/3) and LEDn |
 | Buttons | J2 (20-pin bank, IN-SW, bottom edge) | Each button between its channel pin and the GND pin beside it. 10k pull-up + 10k series per channel. Buttons 1-7 on the MCP23017, button 8 on GP12 |
 | Encoders | J8, J9 (JST-XH 5-pin, right edge above RS485) | 1 = A, 2 = GND (common), 3 = B, 4 = switch, 5 = GND. 10k pull-up, 10k series, 10 nF per line |
@@ -36,19 +37,27 @@ yet, and nothing has been built.
 
 | GPIO | Use | GPIO | Use |
 |---|---|---|---|
-| GP0, GP1, GP2 | encoder 1 A, B, switch | GP16 | RS485 DE (+RE#) |
-| GP3, GP4, GP5 | encoder 2 A, B, switch | GP17 | RS485 RX (SP3485 RO) |
-| GP6-GP9 | spare | GP18 | RS485 TX (SP3485 DI) |
-| GP10, GP11 | backlight 1, 2 (PWM 5A, 5B) | GP19-GP22 | display D7, D6, D5, D4 |
-| GP12 | button 8 | GP26, GP27 | display E2, E1 |
-| GP13 | MCP23017 INTB | GP28 | display RS |
+| GP0, GP1 | spare | GP16 | RS485 DE (+RE#) |
+| GP2-GP5 | display D4, D5, D6, D7 | GP17 | RS485 RX (SP3485 RO) |
+| GP6, GP7 | display E2, E1 | GP18 | RS485 TX (SP3485 DI) |
+| GP8 | display RS | GP19, GP20, GP21 | encoder 2 switch, B, A |
+| GP9 | spare | GP22 | encoder 1 switch |
+| GP10, GP11 | backlight 1, 2 (PWM 5A, 5B) | GP26, GP27 | encoder 1 B, A |
+| GP12 | button 8 | GP28 | spare |
+| GP13 | MCP23017 INTB | | |
 | GP14, GP15 | I2C1 SDA, SCL (MCP23017 at 0x20) | | |
 
 ## Wiring and power
 
-- **Displays:** use a short 16-way ribbon or jumper cable (under ~30 cm) to a
-  standard 20x4 HD44780 module (5 V). Pin 1 is GND and has the square pad on
-  the board - a reversed cable puts 5 V on the display's ground and kills it.
+- **Displays:** a 16-way ribbon (under ~30 cm) with a 2x8 IDC socket at the
+  board end; strip its far end and solder conductor 1-16 into the 20x4
+  HD44780 module's holes 1-16 in order (a 2x8 IDC socket puts conductor n on
+  pin n, so the ribbon's red stripe = pin 1 = GND). The box header's key
+  stops the socket going on backwards or one pin over, and the soldered
+  display end can't move, so the cable can only go on one way. Don't fit a
+  header and a push-on housing at the display end instead: that end could
+  then slip a pin, which puts 5 V on the display's ground and can kill the
+  display and the Pico.
   If your module has no backlight resistor of its own, fit R21/R22 =
   (5 V - LED forward voltage) / current instead of the wire link.
 - **LEDs:** standard series OUT-SINK bank, so a relay board can plug in here
@@ -77,3 +86,14 @@ commands (listed at the top of `main.c`). Host-tested on the PC
 (`../lib/firmware/hosttest/`, 285 checks); not yet built with the real SDK or
 run on hardware. Check the encoder direction on the bench: +1 is counted when
 A changes before B.
+
+## Protection
+
+The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1 LED1-8 | ULN2803A, flyback diodes to V+ | N1-N4: nothing is harmed. **Known limit:** a shorted LED load, or 12 V on an output while it is on, burns the ULN2803A |
+| J2 BTN1-8 | 10k pull-up to 3V3, 10k series to the MCP23017 (GP12 for button 8) | Buttons switch to GND and carry nothing of their own: N1 and N2 have nothing to do. N3: the wrong button reads. N4: reads pressed |
+| J8 / J9 encoders | 10k pull-up, 10k series, 10n | As the buttons. N3, A / B swapped: turns the other way |
+| J11 / J12 LCD (2x8 keyed box headers) | the key; the bus pins go straight to the Pico | N1 / N2: the displays are powered by this board, so they are off with it. N3: the keyed socket fits one way only, and the ribbon is soldered at the display. N4, a bus line on GND: the display shows garbage, the Pico's 2 mA drive is harmless. Known, out of scope: a push-on housing at the display end could slip a pin and put 5 V on the display's ground |

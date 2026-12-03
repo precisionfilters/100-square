@@ -17,7 +17,9 @@ fn shared_registers() {
     }
     assert_eq!(BoardType::from_code(0), None);
     assert_eq!(BoardType::from_code(6), Some(BoardType::Ac2));
-    assert_eq!(BoardType::from_code(7), None);
+    assert_eq!(BoardType::from_code(7), Some(BoardType::Dc3));
+    assert_eq!(BoardType::from_code(8), None);
+    assert_eq!(board_type_name(7), "dc3");
     assert_eq!(board_type_name(6), "ac2");
     assert_eq!(board_type_name(4), "level8");
     assert_eq!(board_type_name(9), "unknown (9)");
@@ -49,6 +51,8 @@ fn layouts_match_contract() {
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 7, 14, 28));
     let l = BoardType::Ac2.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 16, 26, 14));
+    let l = BoardType::Dc3.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 24, 49, 32));
 }
 
 #[test]
@@ -385,4 +389,80 @@ fn ac2_settings_and_commands() {
     assert_eq!(ac2::Command::ResetMinMax.code(), 0x5A5A);
     assert!(ac2::Command::ResetEnergy.is_destructive());
     assert!(!ac2::Command::ResetMinMax.is_destructive());
+}
+
+#[test]
+fn dc3_decode() {
+    let mut r = vec![0u16; 49];
+    // CH1: 12.34 V, 5.000 A, 61.7 W, 1234 Wh forward, 7 Wh reverse, 100 Ah / 2 Ah, 25.00 mV, 3 events
+    r[..16].copy_from_slice(&[0x11, 1234, 0, 5000, 0, 617, 0, 1234, 0, 7, 0x0001, 0x86A0, 0, 2000, 2500, 3]);
+    // CH2: -400 A (external shunt), -20480.0 W
+    let ma = (-400_000i32) as u32;
+    let dw = (-204_800i32) as u32;
+    r[16..22].copy_from_slice(&[0x21, 5120, (ma >> 16) as u16, ma as u16, (dw >> 16) as u16, dw as u16]);
+    r[30] = (-1500i16) as u16;
+    // CH3 not in use
+    r[32] = dc3::ST_OFF;
+    r[48] = 777;
+    let i = dc3::Inputs::decode(&r).unwrap();
+    assert!(dc3::Inputs::decode(&r[..48]).is_none());
+    let c = &i.ch[0];
+    assert_eq!(c.volts(), 12.34);
+    assert_eq!(c.amps(), 5.0);
+    assert!((c.watts() - 61.7).abs() < 1e-9);
+    assert_eq!(c.energy_wh, [1234, 7]);
+    assert_eq!(c.charge_mah, [100_000, 2000]);
+    assert_eq!(c.ah(0), 100.0);
+    assert_eq!(c.shunt_mv(), 25.0);
+    assert_eq!(c.oc_events, 3);
+    assert!(c.answering() && c.in_use() && c.flag(4) && !c.flag(5));
+    let c = &i.ch[1];
+    assert_eq!(c.milliamps, -400_000);
+    assert_eq!(c.amps(), -400.0);
+    assert_eq!(c.power_x10, -204_800);
+    assert_eq!(c.shunt_mv(), -15.0);
+    assert!(c.flag(5));
+    assert!(!i.ch[2].in_use() && !i.ch[2].answering());
+    assert_eq!(i.readings, 777);
+    assert_eq!(dc3::STATUS_NAMES.len(), 8);
+    assert_eq!(dc3::status_kind(0), dc3::StatusKind::Good);
+    assert_eq!(dc3::status_kind(4), dc3::StatusKind::Info);
+    assert_eq!(dc3::status_kind(6), dc3::StatusKind::Warning);
+    assert_eq!(dc3::status_kind(1), dc3::StatusKind::Fault);
+}
+
+#[test]
+fn dc3_settings_and_commands() {
+    assert_eq!(dc3::CH_SETTINGS.len(), 10);
+    for (k, s) in dc3::CH_SETTINGS.iter().enumerate() {
+        assert_eq!(s.def.addr, k as u16);
+        assert!((s.min..=s.max).contains(&s.def.default), "{} default", s.def.name);
+    }
+    let s = dc3::setting(2, 1).unwrap();
+    assert_eq!(s.def.addr, 21);
+    assert_eq!(s.to_raw(50.0), Some(500));
+    assert_eq!(s.to_raw(160.1), None);
+    assert_eq!(s.to_raw(0.9), None);
+    let (ch, s) = dc3::setting_at(13).unwrap();
+    assert_eq!((ch, s.def.addr, s.def.name), (1, 13, "Current offset"));
+    assert_eq!(s.to_raw(-8.1), Some((-81i16) as u16));
+    assert!(s.def.calibration);
+    assert!(dc3::setting_at(30).is_none());
+    assert!(dc3::setting(3, 0).is_none());
+    let oc = dc3::setting(0, 6).unwrap();
+    assert_eq!(oc.to_raw(12.5), Some(125));
+    assert!(!oc.def.calibration);
+    assert!(dc3::avg_ok(64) && dc3::avg_ok(1024) && !dc3::avg_ok(5) && !dc3::avg_ok(0));
+    assert!((dc3::reading_ms(64) - 134.656).abs() < 1e-6);
+    use dc3::Command::*;
+    for c in [Zero(0), Zero(2), ResetAll, Reset(0), Reset(2), ClearOverCurrent, Defaults] {
+        assert_eq!(dc3::Command::from_code(c.code()), Some(c));
+    }
+    assert_eq!(Zero(1).code(), 2);
+    assert_eq!(Reset(2).code(), 13);
+    assert_eq!(ClearOverCurrent.code(), 20);
+    assert_eq!(Defaults.code(), 99);
+    assert_eq!(dc3::Command::from_code(4), None);
+    assert!(Zero(0).is_destructive() && ResetAll.is_destructive() && !ClearOverCurrent.is_destructive());
+    assert_eq!(Zero(1).label(), "Zero CH2 current");
 }

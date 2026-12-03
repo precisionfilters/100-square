@@ -109,6 +109,33 @@ Every board is soldered by hand, so:
 | tc4 | MAX31855K (x 4) | SOIC-8 only | `SOIC-8_3.9x4.9mm_P1.27mm_HandSolder` (pads 2.7 mm) |
 | bat1 | MCP3421 | SOT-23-6 only (no DIP) | KiCad `SOT-23-6_Handsoldering` |
 | ac2 | AMC3330 (x 2) | SOIC-16 wide only (isolated amplifier) | `TI_DWE0016A_..._HV_HandSolder` (TI HV pattern, pads 2.6 mm, 8.1 mm between rows kept) |
+| dc3 | INA228 (x 3) | VSSOP-10 only (0.5 mm pitch, too fine for the board) | none on the board: each sits on a generic MSOP-10 to DIP-10 adapter in two 1x5 female headers (`INA228_MSOP10-DIP10_Adapter_W7.62mm_Socket`, `lib/make_ina228_adapter_footprint.py`) |
+
+## 3b. Known protection on every input and output
+
+Every pin that leaves the board has a **known** protection: what limits the
+current, what clamps the voltage, and what it survives. It doesn't have to be
+perfect, but it must be written down, and **the normal cases below may not
+destroy a part**. Blowing the off-board fuse or reading wrongly is
+acceptable. A burnt part, a burnt trace or a damaged chip is not.
+
+The cases that must be survived, each on its own:
+
+| # | Case |
+|---|---|
+| N1 | **Board off, inputs live.** The board unpowered (12 V off, its fuse blown, or not yet connected) while its inputs, outputs, sensors, ribbons and RS485 bus are still live from the RV and the other boards |
+| N2 | **12 V reversed** at J5 / J50, on its own or with other boards on the same bus |
+| N3 | **Pins swapped within one connector or group**: pin order, RS485 A / B, a sense pair or sensor wires swapped, IN / OUT tabs swapped, an unkeyed cable fitted reversed or one pin over |
+| N4 | **A short to GND** on an output or sensor wire (a chafed wire), where the board drives it |
+
+Out of scope: a cable in the wrong connector, 12 V on a signal pin, a system
+above the board's rating. Where a result is known for one of these anyway,
+the README records it, but no part is added for it.
+
+Each board's README has a **Protection** table: every connection, its
+protection, and the result of each case that applies. Where a case still
+damages something and fixing it costs more than it is worth, the README says
+so in that table and the silkscreen warns about it.
 
 ## 4. RS485 bus (boards with a microcontroller)
 
@@ -212,6 +239,7 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 1 A | **Compliant** |
 | `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines up to 20 A each) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
 | `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB | 0.15 A (about 60 mA) | 1 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
+| `dc3/` | DC power monitor, 3 channels (one per edge), 0-60 V, 10 A each on the board or an external shunt: Pico, 3 x INA228 on plug-in adapters, 5 mR through-hole shunts, IN / OUT on 1287-ST tabs, RS485 Modbus + USB | 0.1 A (about 60 mA) | 1 A | **Compliant** (no banks: a measurement board) |
 
 ### Archive (`archive/`, not part of the series)
 

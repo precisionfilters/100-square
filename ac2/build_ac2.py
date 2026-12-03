@@ -20,7 +20,7 @@ Low-voltage side:
   - J10 CT1, J11 CT2: JST-XH 3-pin on the right edge (the RS485 connector;
     1 = CT tip, 2 = CT sleeve, 3 = GND for a shield) for clamp-on CTs with a
     1 V output (e.g.
-    SCT-013-050, 50 A : 1 V): tip -> 1 k -> ADC -> 1.5 k -> VMID, sleeve ->
+    SCT-013-050, 50 A : 1 V): tip -> 10 k -> ADC -> 15 k -> VMID, sleeve ->
     VMID, 10 n to GND. 70 A rms -> 1.19 V peak at the ADC
   - U7 LM4040-2.5 reference, TO-92 (VREF, from VSYS through 3.3 k); VMID =
     VREF / 2
@@ -154,11 +154,11 @@ PARTS = [
     # rotated like J6 / J7 (pins downward); front end beside U6
     ("J10", JST3, "CT1", (JX, J10_Y - 2.5), 270, {"1": "CT1T", "2": "VMID", "3": "GND"}),
     ("J11", JST3, "CT2", (JX, J11_Y - 2.5), 270, {"1": "CT2T", "2": "VMID", "3": "GND"}),
-    ("R21", RV, "1k", (COLA, J10_Y - 5.0), 0, {"1": "ICT1", "2": "CT1T"}),
-    ("R22", RV, "1k5", (COLA, J10_Y - 1.6), 0, {"1": "ICT1", "2": "VMID"}),
+    ("R21", RV, "10k", (COLA, J10_Y - 5.0), 0, {"1": "ICT1", "2": "CT1T"}),
+    ("R22", RV, "15k", (COLA, J10_Y - 1.6), 0, {"1": "ICT1", "2": "VMID"}),
     ("C21", CD3, "10n", (COLA, J10_Y + 1.8), 0, {"1": "ICT1", "2": "GND"}),
-    ("R23", RV, "1k", (COLA, J11_Y - 5.0), 0, {"1": "ICT2", "2": "CT2T"}),
-    ("R24", RV, "1k5", (COLA, J11_Y - 1.6), 0, {"1": "ICT2", "2": "VMID"}),
+    ("R23", RV, "10k", (COLA, J11_Y - 5.0), 0, {"1": "ICT2", "2": "CT2T"}),
+    ("R24", RV, "15k", (COLA, J11_Y - 1.6), 0, {"1": "ICT2", "2": "VMID"}),
     ("C22", CD3, "10n", (COLA, J11_Y + 1.8), 0, {"1": "ICT2", "2": "GND"}),
     # 12 V supply monitor -> CH6
     ("R28", RV, "47k", (66.0, 19.2), 0, {"1": "V+", "2": "VSUPD"}),

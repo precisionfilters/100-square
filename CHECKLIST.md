@@ -48,7 +48,8 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 16. Board listed in `BOARD_SERIES.md` and the root `README.md`.
 17. `DESIGN.md`: how each of the board's own circuits works and why the values
     are what they are (shared circuits in the root `DESIGN.md`).
-18. `TESTING.md`: power-up and test steps with expected readings.
+18. `TESTING.md`: power-up and test steps with expected readings, including
+    the protection cases (common step C7 plus the board's own; row 19b).
 19. Parts checked against `PARTS_REVIEW.md`: common kit values used wherever
     the circuit allows.
 
@@ -65,40 +66,42 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 25. Every connector and channel tested on the bench (inputs, outputs, RS485
     to another board, USB), results recorded in the board's `TESTING.md` table.
 26. Cleaned, masked and conformal coated (root `DESIGN.md` section 9), then
-    re-checked (test step C7).
+    re-checked (test step C8).
 27. Field-tested in the RV; README updated with anything learned.
 
 ## Status (2026-12-01)
 
-| # | Item | io16 | tc4 | ui2 | level8 | relay4 | bat1 | tow7 | ac2 |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | Circuit reviewed | yes | yes | yes | yes | yes | yes | yes (Rev J) | yes |
-| 2 | Series standard | yes | yes | yes | yes | yes | yes | outline + holes only (no banks, no 12 V input) | yes (no banks; mains section with 6 mm isolation) |
-| 3 | 12 V max / fuse on silk + README | 2.2 A / 3 A | 1.15 A / 2 A | 1.25 A / 2 A | 0.1 A / 1 A | 0.35 A (0.7 A with THRU) / 1 A | 1.05 A / 2 A (about 10 mA itself) | n/a: LEDs only; lines 20 A, extras fused on board | 0.15 A / 1 A (about 60 mA) |
-| 4 | Through-hole / footprints checked | yes | yes (MAX31855 SOIC on the underside, hand-solder pads; socket checked against SparkFun's PCB) | yes | yes | yes (T9A against TE datasheet) | yes (MCP3421 SOT-23-6, KiCad hand-solder pads) | yes (1287-ST tab drawn from Keystone's catalogue: check one tab on the first board) | yes (AMC3330 on TI's HV land pattern with hand-solder pads; everything else through-hole: disc caps, LM4040 TO-92, MCP3208 DIP, JST-XH CT inputs) |
-| 5 | Builds, no routing failures | yes | yes | yes | yes | yes | yes | yes | yes |
-| 6 | DRC 0 / 0 | yes | yes | yes | yes | yes | yes | yes | yes (+ isolation check in the build) |
-| 7 | Nets traced | yes | yes | yes | yes | yes | yes | yes (heavy paths checked as zone copper) | yes |
-| 8 | Silkscreen complete | yes | yes | yes | yes | yes | yes | yes | yes |
-| 9 | Renders | yes | yes | yes | yes | yes | yes | yes | yes |
-| 10 | Gerber zip current | yes | yes (with paste) | yes | yes | yes | yes | yes | yes (with paste) |
-| 11 | One-page schematic | yes (A2) | yes (A2) | yes (A2) | yes (A2) | yes (A3) | yes (A2) | yes (A4) | yes (A2) |
-| 12 | Schematic = PCB | yes | yes | yes | yes | yes | yes | yes | yes |
-| 13 | ERC | Pico quirk only | Pico quirk only | Pico quirk only | Pico quirk only | clean | Pico quirk + MCP3421 symbol warning | clean | Pico quirk + AMC3330 high-side ground (shared N, intended) |
-| 14 | README | yes | yes | yes (firmware section is a to-do) | yes (firmware section is a to-do) | yes | yes (firmware section is a to-do) | yes | yes |
-| 15 | BOM | yes | yes | yes | yes | yes | yes | yes | yes |
-| 16 | Listed in series docs | yes | yes | yes | yes | yes | yes | yes | yes |
-| 17 | DESIGN.md | yes | yes | yes | yes | yes | yes | yes | yes |
-| 18 | TESTING.md | yes | yes | yes | yes | yes | yes | yes | yes (no-mains bring-up first) |
-| 19 | Common parts used | yes | yes | yes | yes | yes | yes (one 47k, on purpose) | yes (2k2; tabs, ATO, 1N4148, 5 mm LEDs are tow7-only) | mostly (ac2-only analog parts listed in PARTS_REVIEW) |
-| 20 | Firmware written | yes (2.1) | yes (2.1) | yes (1.0) | yes (1.0) | n/a | yes (1.0) | n/a | yes (1.0) |
-| 21 | Host tests | sim (55) + virtual board | sim (16) + virtual board | sim (285) + virtual board | sim (294) + virtual board | n/a | sim (512) + virtual board | n/a | sim (190) + virtual board |
-| 22 | Real Pico SDK build | **no** | **no** | **no** | **no** | n/a | **no** | n/a | **no** |
-| 23 | PC tools | `io16.py` (USB) + square_test (RS485) | `tc4.py` (USB) + square_test | square_test | square_test | n/a | square_test | n/a | square_test |
-| 24 | Ordered and powered up | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
-| 25 | Bench-tested | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
-| 26 | Coated, re-checked | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
-| 27 | Field-tested | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
+| # | Item | io16 | tc4 | ui2 | level8 | relay4 | bat1 | tow7 | ac2 | dc3 |
+|---|---|---|---|---|---|---|---|---|---| --- |
+| 1 | Circuit reviewed | yes | yes | yes | yes | yes | yes | yes (Rev J) | yes | yes |
+| 2 | Series standard | yes | yes | yes | yes | yes | yes | outline + holes only (no banks, no 12 V input) | yes (no banks; mains section with 6 mm isolation) | yes (no banks) |
+| 3 | 12 V max / fuse on silk + README | 2.2 A / 3 A | 1.15 A / 2 A | 1.25 A / 2 A | 0.1 A / 1 A | 0.35 A (0.7 A with THRU) / 1 A | 1.05 A / 2 A (about 10 mA itself) | n/a: LEDs only; lines 20 A, extras fused on board | 0.15 A / 1 A (about 60 mA) | 0.1 A / 1 A (about 60 mA) |
+| 4 | Through-hole / footprints checked | yes | yes (MAX31855 SOIC on the underside, hand-solder pads; socket checked against SparkFun's PCB) | yes | yes | yes (T9A against TE datasheet) | yes (MCP3421 SOT-23-6, KiCad hand-solder pads) | yes (1287-ST tab drawn from Keystone's catalogue: check one tab on the first board) | yes (AMC3330 on TI's HV land pattern with hand-solder pads; everything else through-hole: disc caps, LM4040 TO-92, MCP3208 DIP, JST-XH CT inputs) | yes (INA228 on plug-in MSOP-10 adapters; everything on the board through-hole) |
+| 5 | Builds, no routing failures | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 6 | DRC 0 / 0 | yes | yes | yes | yes | yes | yes | yes | yes (+ isolation check in the build) | yes |
+| 7 | Nets traced | yes | yes | yes | yes | yes | yes | yes (heavy paths checked as zone copper) | yes | yes (current paths as zone copper) |
+| 8 | Silkscreen complete | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 9 | Renders | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 10 | Gerber zip current | yes | yes (with paste) | yes | yes | yes | yes | yes | yes (with paste) | yes |
+| 11 | One-page schematic | yes (A2) | yes (A2) | yes (A2) | yes (A2) | yes (A3) | yes (A2) | yes (A4) | yes (A2) | yes (A2) |
+| 12 | Schematic = PCB | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 13 | ERC | Pico quirk only | Pico quirk only | Pico quirk only | Pico quirk only | clean | Pico quirk + MCP3421 symbol warning | clean | Pico quirk + AMC3330 high-side ground (shared N, intended) | Pico quirk only |
+| 14 | README | yes | yes | yes (firmware section is a to-do) | yes (firmware section is a to-do) | yes | yes (firmware section is a to-do) | yes | yes | yes (firmware section) |
+| 15 | BOM | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 16 | Listed in series docs | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 17 | DESIGN.md | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 18 | TESTING.md | yes | yes | yes | yes | yes | yes | yes | yes (no-mains bring-up first) | yes |
+| 19 | Common parts used | yes | yes | yes | yes | yes | yes (one 47k, on purpose) | yes (2k2; tabs, ATO, 1N4148, 1N5408, 5 mm LEDs are tow7-only) | mostly (ac2-only analog parts listed in PARTS_REVIEW) | mostly (dc3-only parts listed in PARTS_REVIEW) |
+| 19a | Protection table (BOARD_SERIES 3b) | yes | yes (insulated probes only) | yes | yes | yes | yes | yes | yes | yes |
+| 19b | Protection test steps (TESTING C7 + the board's own) | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| 20 | Firmware written | yes (2.1) | yes (2.1) | yes (1.1) | yes (1.0) | n/a | yes (1.1) | n/a | yes (1.1) | yes (1.0) |
+| 21 | Host tests | sim (55) + virtual board | sim (16) + virtual board | sim (285) + virtual board | sim (294) + virtual board | n/a | sim (512) + virtual board | n/a | sim (192) + virtual board | sim (198) + virtual board |
+| 22 | Real Pico SDK build | **no** | **no** | **no** | **no** | n/a | **no** | n/a | **no** | **no** |
+| 23 | PC tools | `io16.py` (USB) + square_test (RS485) | `tc4.py` (USB) + square_test | square_test | square_test | n/a | square_test | n/a | square_test | square_test |
+| 24 | Ordered and powered up | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
+| 25 | Bench-tested | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
+| 26 | Coated, re-checked | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
+| 27 | Field-tested | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
 
 ### What's left, by board
 
@@ -114,4 +117,6 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
   build and test.
 - **ac2:** real Pico SDK build; then hardware, bring-up without mains first
   (`ac2/TESTING.md`), then calibration against a meter on the line.
+- **dc3:** real Pico SDK build; then order, build and test on a bench
+  supply (`dc3/TESTING.md`), ending with calibration of each channel.
 - **All boards:** nothing has been built yet, so section F is open everywhere.

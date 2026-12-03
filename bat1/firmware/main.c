@@ -90,8 +90,13 @@
 #include "modbus_rtu.h"
 #include "pico/stdlib.h"
 
-#define FW_VERSION "bat1 1.0"
-#define FW_VERSION_REG 0x0100
+// Versions (input 100 / V?):
+//   1.0  first version
+//   1.1  shunt input series resistors R11 / R12 are 10k (protection): the
+//        MCP3421 sees 6.6 % less than the shunt, corrected by MCP_FRONT_GAIN.
+//        Register map unchanged; a calibration made with 1.0 is off by 7 %.
+#define FW_VERSION "bat1 1.1"
+#define FW_VERSION_REG 0x0101
 #define N_OUT 8
 
 static const uint OUT_PINS[N_OUT] = {15, 14, 13, 12, 11, 10, 9, 8};   // OUT1-8
@@ -107,6 +112,8 @@ static const uint OUT_PINS[N_OUT] = {15, 14, 13, 12, 11, 10, 9, 8};   // OUT1-8
 #define MCP_ADDR 0x68
 #define MCP_CONFIG 0x1F
 #define MCP_LSB_UV 1.953125          // 2 x 2.048 V / 2^18 / 8
+#define MCP_FRONT_GAIN 0.9336       // R11 + R12 (20k) against the MCP3421's 281k differential
+                                     // input (2.25M / PGA 8): the chip sees 6.6 % less than the shunt
 #define MCP_POLL_US 20000u           // look for a new result every 20 ms
 #define MCP_SILENT_US 1000000u       // no result for this long = not answering
 
@@ -435,7 +442,7 @@ static void mcp_result(uint64_t now, int32_t raw) {
     mcp_last_result_us = now;
     mcp_ok = true;
     mcp_raw = raw;
-    shunt_raw_uv = raw * MCP_LSB_UV;
+    shunt_raw_uv = raw * MCP_LSB_UV / MCP_FRONT_GAIN;
     shunt_ring[ring_i] = shunt_raw_uv;
     ring_i = (ring_i + 1) % 8;
     if (ring_n < 8) ring_n++;

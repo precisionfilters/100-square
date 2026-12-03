@@ -120,7 +120,7 @@ watchdog switched the outputs off.
 
 The same notes are printed on the back of the board.
 
-**Digital input threshold** (per channel, R11-R17, fitted 10k). The series
+**Digital input threshold** (per channel, R11-R17, fitted 47k). The series
 resistor and the Pico's internal pull-down (about 50-80k) form a divider, and
 the Pico reads high above about 2.0 V at its pin:
 
@@ -128,8 +128,8 @@ the Pico reads high above about 2.0 V at its pin:
 
 | R11-R17 | Input reads ON above about |
 |---|---|
-| 10k (fitted) | 2.4 V |
-| 47k | 3.9 V |
+| 10k | 2.4 V (more current into the Pico when the board is off) |
+| 47k (fitted) | 3.9 V |
 | 100k | 6 V |
 | 200k | 10 V |
 
@@ -163,8 +163,8 @@ runs from 12 V alone; USB can be plugged in at the same time.
 
 **12 V current: 2.2 A max, fuse at 3 A** (two output banks at 1 A each, the
 16 output LEDs, and up to 0.1 A for the Pico and RS485).
-D81 protects the Pico's supply from reversed polarity, but not the output
-banks, so still wire it carefully.
+D80 blocks a reversed supply for the whole board, output banks included
+(see Protection).
 
 On a ribbon cable every signal wire sits next to a ground wire. J1 = OUT1-8
 (left edge), J3 = OUT9-16 (bottom edge), J2 = IN1-7 (right edge), J6/J7 =
@@ -183,3 +183,13 @@ edge; pin 1 is marked.
 
 Not yet built or tested. The firmware's Modbus handling and its PIO serial
 timing are tested on a PC (simulated hardware), not on a real Pico.
+
+## Protection
+
+The 12 V input, RS485, USB, the OUT-SINK banks (J1, J3) and the IN bank (J2) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.
+
+| Connection | Protection | Results |
+|---|---|---|
+| J1 / J3 OUT1-16 | ULN2803A, flyback diodes to V+; V+ pins behind D80 | N1-N4: nothing is harmed. **Known limit:** a shorted load, or 12 V on an output while it is on, burns the ULN2803A |
+| J2 IN1-7 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail. N2: the input LED may see 14.6 V reverse. N3 / N4: wrong reading only |
+| J2 pins 1, 3, 19 | not connected | anything |

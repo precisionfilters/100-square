@@ -22,9 +22,9 @@
 //     fail-safe (high side not running): differential output about -2.5 V
 //     and DIAG low.
 //   Current, per leg: SCT-013-050 style CT, 1 V rms at its rating (holding 4/5,
-//     A per volt, default 50), sleeve to VMID (1.25 V = VREF/2), tip -> 1k ->
-//     ADC node -> 1.5k -> VMID, 10 nF node to GND (about 0.13 deg of lag; the
-//     phase trims cover it). Vct = (Vnode - mean) x 2.5/1.5, I = Vct x rating
+//     A per volt, default 50), sleeve to VMID (1.25 V = VREF/2), tip -> 10k ->
+//     ADC node -> 15k -> VMID, 10 nF node to GND (6k x 10n = 60 us of lag,
+//     1.3 deg at 60 Hz, taken out as a fixed time, CT_LAG_US). Vct = (Vnode - mean) x 2.5/1.5, I = Vct x rating
 //     (50 A on a 50 A CT swings the node 1.25 +/-0.85 V). The DC level is the
 //     mean over the measurement window (not assumed 1.25 V).
 //
@@ -124,8 +124,13 @@
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 
-#define FW_VERSION "ac2 1.0"
-#define FW_VERSION_REG 0x0100
+// Versions (input 100 / V?):
+//   1.0  first version
+//   1.1  CT input filter is 10k / 15k + 10 nF (protection): its 60 us lag
+//        (1.3 deg at 60 Hz) is taken out (CT_LAG_US). Register map unchanged;
+//        phase trims set with 1.0 are 1.3 deg off.
+#define FW_VERSION "ac2 1.1"
+#define FW_VERSION_REG 0x0101
 
 #define RS485_TX 18
 #define RS485_RX 17
@@ -145,7 +150,8 @@ static const uint DIAG_PINS[2] = {6, 7};
 #define VREF 2.5                     // LM4040AIZ-2.5
 #define ADC_COUNTS 4096.0
 #define V_PER_COUNT (VREF / ADC_COUNTS / 2.0 * 221.0)   // line volts per count of OUTP - OUTN
-#define CT_PER_COUNT (VREF / ADC_COUNTS * 2.5 / 1.5)    // CT volts per count at the node (1k / 1.5k)
+#define CT_PER_COUNT (VREF / ADC_COUNTS * 2.5 / 1.5)    // CT volts per count at the node (10k / 15k)
+#define CT_LAG_US 60.0                                  // the CT node lags by (10k || 15k) x 10 nF
 #define SUP_PER_COUNT (VREF / ADC_COUNTS * 5.7)         // supply volts per count
 #define I_MID 2048.0f                                    // currents are summed around mid-scale (VMID)
 #define AC_PI 3.14159265358979323846
@@ -385,7 +391,7 @@ static void window_start(uint32_t t) {
     w.cycles = 0;
     w.want = set[H_WINDOW] >= 1 && set[H_WINDOW] <= 600 ? set[H_WINDOW] : 30;
     double f = w.freq > 1.0f ? w.freq : 60.0;
-    for (int k = 0; k < 2; k++) w.trim_us[k] = (float)((int16_t)set[H_PT1 + k] / 100.0 / 360.0 / f * 1e6);
+    for (int k = 0; k < 2; k++) w.trim_us[k] = (float)((int16_t)set[H_PT1 + k] / 100.0 / 360.0 / f * 1e6 - CT_LAG_US);
     w.start_t = w.last_cross_t = t;
     w.state = W_RUN;
 }

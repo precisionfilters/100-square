@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Color32, ComboBox, ProgressBar, RichText, TextEdit, TextStyle, Ui};
 
-use square_test::boards::{self, BoardType, ac2, bat1, level8, tc4, ui2};
+use square_test::boards::{self, BoardType, ac2, bat1, dc3, level8, tc4, ui2};
 use square_test::modbus::{Request, Table};
 
 use super::widgets::*;
@@ -25,9 +25,10 @@ pub fn show_board(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<A
         Some(BoardType::Level8) => level8_tab(ui, b, acts),
         Some(BoardType::Bat1) => bat1_tab(ui, b, acts),
         Some(BoardType::Ac2) => ac2_tab(ui, b, acts),
+        Some(BoardType::Dc3) => dc3_tab(ui, b, acts),
         None => {
             ui.label(format!(
-                "Board type code {} is not known to this program (REGISTERS.md lists 1-6). \
+                "Board type code {} is not known to this program (REGISTERS.md lists 1-7). \
                  Use the raw register tool.",
                 b.code
             ));
@@ -86,7 +87,7 @@ fn common(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>) 
                 .on_hover_text(
                     "Reads every range, writes a setting and reads it back (then restores it), \
                      toggles each output, and for ui2 writes and reads back text. \
-                     Never changes the address, baud rate, bat1 or ac2 calibration.",
+                     Never changes the address, baud rate, or bat1, ac2 or dc3 calibration.",
                 )
                 .clicked()
         {
@@ -927,5 +928,243 @@ fn ac2_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
                 }
             }
         }
+    });
+}
+
+// ---- dc3 --------------------------------------------------------------------
+
+fn dc3_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    let a = b.address;
+    let inp = b.cache.regs(Table::InputRegisters, 0, dc3::INPUTS).and_then(|r| dc3::Inputs::decode(&r));
+    let i = inp.as_ref();
+    // status bits from the discrete inputs when read, else from the input registers
+    let flags: Vec<Vec<Option<bool>>> = (0..dc3::CHANNELS)
+        .map(|k| {
+            (0..dc3::STATUS_BITS)
+                .map(|n| b.cache.di((8 * k + n) as u16).or(i.map(|x| x.ch[k].flag(n))))
+                .collect()
+        })
+        .collect();
+
+    let avg = b.cache.h(dc3::HOLD_AVG);
+    ui.horizontal_wrapped(|ui| {
+        let total = i.map(|x| x.ch.iter().map(|c| c.watts()).sum::<f64>());
+        big_value(ui, "Sum of the powers", total.map_or("--".into(), |p| format!("{:.1} W", p)), None);
+        ui.add_space(10.0);
+        big_value(ui, "Readings completed", i.map_or("--".into(), |x| x.readings.to_string()), None);
+        ui.add_space(10.0);
+        let rate = avg.map_or("--".into(), |v| format!("{} averages, {:.0} ms a reading", v, dc3::reading_ms(v)));
+        big_value(ui, "Averaging", rate, None);
+    });
+
+    ui.add_space(6.0);
+    let big = |t: String, c: Option<Color32>| {
+        let r = RichText::new(t).size(18.0).strong();
+        match c {
+            Some(c) => r.color(c),
+            None => r,
+        }
+    };
+    // a channel's value: "--" when not read, "off" when not in use, "no chip" when not answering
+    let val = |k: usize, f: &dyn Fn(&dc3::Channel) -> String| -> String {
+        match i {
+            None => "--".into(),
+            Some(x) if !x.ch[k].in_use() => "off".into(),
+            Some(x) if !x.ch[k].answering() => "no chip".into(),
+            Some(x) => f(&x.ch[k]),
+        }
+    };
+    let flag = |k: usize, n: usize| flags[k][n] == Some(true);
+    egui::Grid::new(("dc3_channels", a)).striped(true).num_columns(4).min_col_width(140.0).show(ui, |ui| {
+        ui.label("");
+        for k in 0..dc3::CHANNELS {
+            ui.strong(format!("CH{}", k + 1));
+        }
+        ui.end_row();
+        ui.label("INA228").on_hover_text("CH1 0x40, CH2 0x41, CH3 0x44");
+        for k in 0..dc3::CHANNELS {
+            match i.map(|x| &x.ch[k]) {
+                None => {
+                    ui.label("--");
+                }
+                Some(c) if !c.in_use() => {
+                    ui.colored_label(GREY, "not in use");
+                }
+                Some(c) if !c.answering() => {
+                    ui.colored_label(RED, "not answering");
+                }
+                Some(_) => {
+                    ui.colored_label(GREEN, "answering");
+                }
+            }
+        }
+        ui.end_row();
+        ui.label("Voltage (IN)").on_hover_text("reads about 0 V with the shunt in the negative wire");
+        for k in 0..dc3::CHANNELS {
+            let c = if flag(k, 2) || flag(k, 3) { Some(AMBER) } else { None };
+            ui.label(big(val(k, &|c| format!("{:.2} V", c.volts())), c));
+        }
+        ui.end_row();
+        ui.label("Current").on_hover_text("+ = IN to OUT (forward)");
+        for k in 0..dc3::CHANNELS {
+            let c = if flag(k, 7) { Some(RED) } else { None };
+            ui.label(big(val(k, &|c| format!("{:+.3} A", c.amps())), c));
+        }
+        ui.end_row();
+        ui.label("Power").on_hover_text("voltage (own, or the channel set in 'Voltage for power') x current");
+        for k in 0..dc3::CHANNELS {
+            ui.label(big(val(k, &|c| format!("{:+.1} W", c.watts())), None));
+        }
+        ui.end_row();
+        ui.label("Energy forward / reverse");
+        for k in 0..dc3::CHANNELS {
+            ui.label(i.map_or("--".into(), |x| format!("{} / {} Wh", x.ch[k].energy_wh[0], x.ch[k].energy_wh[1])));
+        }
+        ui.end_row();
+        ui.label("Charge forward / reverse");
+        for k in 0..dc3::CHANNELS {
+            ui.label(i.map_or("--".into(), |x| format!("{:.3} / {:.3} Ah", x.ch[k].ah(0), x.ch[k].ah(1))));
+        }
+        ui.end_row();
+        ui.label("Shunt voltage").on_hover_text("after the offset; +/-163.84 mV full scale");
+        for k in 0..dc3::CHANNELS {
+            ui.label(val(k, &|c| format!("{:+.2} mV", c.shunt_mv())));
+        }
+        ui.end_row();
+        ui.label("Over-current events").on_hover_text("counted by the INA228's own limit, on single 1 ms conversions");
+        for k in 0..dc3::CHANNELS {
+            let c = if flag(k, 1) { RED } else { ui.visuals().text_color() };
+            ui.colored_label(c, i.map_or("--".into(), |x| x.ch[k].oc_events.to_string()));
+        }
+        ui.end_row();
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Status (inputs 0 / 16 / 32, discrete inputs 0-23)");
+    ui.columns(dc3::CHANNELS, |cols| {
+        for (k, col) in cols.iter_mut().enumerate() {
+            col.label(format!("CH{}", k + 1));
+            for (n, name) in dc3::STATUS_NAMES.iter().enumerate() {
+                let c = match dc3::status_kind(n) {
+                    dc3::StatusKind::Good => GREEN,
+                    dc3::StatusKind::Info => BLUE,
+                    dc3::StatusKind::Warning => AMBER,
+                    dc3::StatusKind::Fault => RED,
+                };
+                led_label(col, flags[k][n], c, format!("{}: {}", 8 * k + n, name));
+            }
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Settings (holding 0-30, saved in flash)");
+    ui.horizontal(|ui| {
+        ui.label("Averages per reading (holding 30, all channels)");
+        let cur = avg.map_or("--".to_string(), |v| v.to_string());
+        ComboBox::from_id_salt(("dc3_avg", a)).selected_text(cur).show_ui(ui, |ui| {
+            for v in dc3::AVERAGES {
+                let text = format!("{} ({:.0} ms)", v, dc3::reading_ms(v));
+                if ui.selectable_label(avg == Some(v), text).clicked() && avg != Some(v) {
+                    acts.push(Action::write_reg(a, dc3::HOLD_AVG, v, "averages"));
+                }
+            }
+        });
+        ui.weak(format!("default {}", dc3::AVG_DEFAULT));
+    });
+    for k in 0..dc3::CHANNELS {
+        let base = k as u16 * dc3::CH_REGS;
+        egui::CollapsingHeader::new(format!("CH{} settings (holding {}-{})", k + 1, base, base + 9))
+            .id_salt(("dc3_set", a, k))
+            .show(ui, |ui| {
+                egui::Grid::new(("dc3_settings", a, k)).striped(true).num_columns(5).show(ui, |ui| {
+                    ui.label("Setting");
+                    ui.label("Board value");
+                    ui.label("New value");
+                    ui.label("Default");
+                    ui.label("");
+                    ui.end_row();
+                    for n in 0..dc3::CH_REGS as usize {
+                        let s = dc3::setting(k, n).expect("setting");
+                        let d = &s.def;
+                        let dec = d.decimals();
+                        ui.label(d.name).on_hover_text(format!(
+                            "holding {}, {:.*} to {:.*} {}",
+                            d.addr,
+                            dec,
+                            s.min_value(),
+                            dec,
+                            s.max_value(),
+                            d.unit
+                        ));
+                        let cur = b.cache.h(d.addr).map(|r| d.to_value(r));
+                        ui.label(format!("{} {}", opt_num(cur, dec), d.unit));
+                        let suffix = format!(" {}", d.unit);
+                        if let Some(v) =
+                            num_edit(ui, &mut b.ui.edits, d.addr, cur, s.min_value()..=s.max_value(), dec, &suffix)
+                        {
+                            let what = format!("CH{} {}", k + 1, d.name);
+                            match s.to_raw(v) {
+                                Some(raw) if d.calibration => acts.push(Action::Confirm(Confirm {
+                                    title: "Change calibration".into(),
+                                    text: format!(
+                                        "CH{} {} is a calibration value.\nWrite {:.*} {} (raw {}) to holding {}?",
+                                        k + 1,
+                                        d.name,
+                                        dec,
+                                        v,
+                                        d.unit,
+                                        if d.signed { boards::s16(raw) as i32 } else { raw as i32 },
+                                        d.addr
+                                    ),
+                                    ok_label: "Write".into(),
+                                    actions: vec![Action::write_reg(a, d.addr, raw, what)],
+                                })),
+                                Some(raw) => acts.push(Action::write_reg(a, d.addr, raw, what)),
+                                None => acts.push(Action::Status(format!("{}: value out of range", what), true)),
+                            }
+                        }
+                        ui.weak(format!("{:.*} {}", dec, d.default_value(), d.unit));
+                        if d.calibration {
+                            ui.colored_label(AMBER, "calibration");
+                        } else {
+                            ui.label("");
+                        }
+                        ui.end_row();
+                    }
+                });
+            });
+    }
+
+    ui.add_space(6.0);
+    ui.strong("Commands (holding 31)");
+    let mut command = |ui: &mut Ui, c: dc3::Command| {
+        if ui.button(c.label()).on_hover_text(c.warning()).clicked() {
+            let act = Action::write_reg(a, dc3::HOLD_COMMAND, c.code(), c.label());
+            if c.is_destructive() {
+                acts.push(Action::Confirm(Confirm {
+                    title: c.label(),
+                    text: c.warning(),
+                    ok_label: c.label(),
+                    actions: vec![act],
+                }));
+            } else {
+                acts.push(act);
+            }
+        }
+    };
+    ui.horizontal_wrapped(|ui| {
+        for k in 0..dc3::CHANNELS as u8 {
+            command(ui, dc3::Command::Zero(k));
+        }
+    });
+    ui.horizontal_wrapped(|ui| {
+        for k in 0..dc3::CHANNELS as u8 {
+            command(ui, dc3::Command::Reset(k));
+        }
+        command(ui, dc3::Command::ResetAll);
+    });
+    ui.horizontal_wrapped(|ui| {
+        command(ui, dc3::Command::ClearOverCurrent);
+        command(ui, dc3::Command::Defaults);
     });
 }

@@ -58,13 +58,13 @@
 // or USB K) wakes them.
 //
 // Pin map (matches the ui2 PCB):
-//   encoder 1 A, B, switch = GP0, GP1, GP2; encoder 2 = GP3, GP4, GP5
+//   encoder 1 A, B, switch = GP27, GP26, GP22; encoder 2 = GP21, GP20, GP19
 //   backlight 1, 2 = GP10, GP11 (PWM slice 5 A/B -> BC337, high = on)
 //   button 8 = GP12, MCP23017 INTB = GP13 (not used: port B is polled)
 //   I2C1 SDA, SCL = GP14, GP15 -> MCP23017 at 0x20: GPA0-7 = LED1-8,
 //                   GPB0-6 = button 1-7 (pressed = low), GPB7 output low
 //   RS485 = GP18 TX (SP3485 DI), GP17 RX (RO), GP16 DE (DE + RE#)
-//   LCD RS = GP28, D4-D7 = GP22, GP21, GP20, GP19, E1 = GP27, E2 = GP26
+//   LCD RS = GP8, D4-D7 = GP2, GP3, GP4, GP5, E1 = GP7, E2 = GP6
 //   (shared bus, write-only: R/W is tied low, so fixed delays, no busy flag)
 //
 // Main loop: never waits on the displays. Each display has a "ready at" time;
@@ -90,13 +90,18 @@
 #include "modbus_rtu.h"
 #include "pico/stdlib.h"
 
-#define FW_VERSION "ui2 1.0"
-#define FW_VERSION_REG 0x0100
+// Versions (input 100 / V?):
+//   1.0  first version (displays on XH-16 connectors)
+//   1.1  pin map for the 2x8 box-header board: LCD RS GP8, D4-D7 GP2-GP5,
+//        E1 GP7, E2 GP6; encoder 1 A/B/switch GP27/26/22, encoder 2 GP21/20/19.
+//        Register map unchanged. 1.0 does not work on this board.
+#define FW_VERSION "ui2 1.1"
+#define FW_VERSION_REG 0x0101
 
 // ---- pins -----------------------------------------------------------------
-static const uint ENC_A[2] = {0, 3};
-static const uint ENC_B[2] = {1, 4};
-static const uint ENC_SW[2] = {2, 5};
+static const uint ENC_A[2] = {27, 21};
+static const uint ENC_B[2] = {26, 20};
+static const uint ENC_SW[2] = {22, 19};
 static const uint BL_PINS[2] = {10, 11};
 #define BTN8_PIN 12
 #define MCP_INT_PIN 13
@@ -105,9 +110,9 @@ static const uint BL_PINS[2] = {10, 11};
 #define RS485_DE 16
 #define RS485_RX 17
 #define RS485_TX 18
-#define LCD_RS 28
-static const uint LCD_DATA[4] = {22, 21, 20, 19};    // D4, D5, D6, D7
-static const uint LCD_E[2] = {27, 26};               // E1 (display 1), E2 (display 2)
+#define LCD_RS 8
+static const uint LCD_DATA[4] = {2, 3, 4, 5};        // D4, D5, D6, D7
+static const uint LCD_E[2] = {7, 6};                 // E1 (display 1), E2 (display 2)
 
 // ---- MCP23017 (IOCON.BANK = 0, the power-on default) -----------------------
 #define MCP_I2C i2c1
