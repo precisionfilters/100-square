@@ -87,6 +87,24 @@ adapters are the same and interchangeable.
 | GP20, GP21 | I2C0 SDA, SCL (4k7 pull-ups): INA228 CH1 0x40, CH2 0x41, CH3 0x44 |
 | GP22 | ALERT (all three INA228s, open drain, 10k pull-up) |
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| 3 x INA228 | $15 |
+| 3 MSOP adapters + 6 socket strips | $6 |
+| 3 x 5 mOhm 3 W shunts | $4.50 |
+| 9 BAT46, 3 P6KE68A | $4.20 |
+| Resistors and capacitors | $1.70 |
+| 6 channel tabs | $3.60 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $57** |
+
+**Off board:** One fuse per channel sized for its wire, about $5 in all.
+
 ## Protection
 
 The 12 V input, RS485, USB are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.

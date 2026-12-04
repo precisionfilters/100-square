@@ -111,6 +111,21 @@ Colours still vary by brand, so check the pigtail with a tester first.
 
 Not yet built or tested.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| 20 x 1287-ST tabs | $12 |
+| 3 x ATO holders | $6 |
+| Breakers: 20 A + 2 x 10 A | $9 |
+| 6 LEDs, 7 diodes, 6 resistors | $2 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $35** |
+
+**Off board:** 20 insulated receptacles about $5, WAGO 221s about $5.
+
 ## Protection
 
 tow7 is copper lanes, three auto-reset breakers and indicator LEDs; the

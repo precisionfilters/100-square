@@ -133,6 +133,24 @@ Battery or not, keep the supply's V ADJ above about 14.4 V. Below the
 
 Not yet built or tested.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| 4 x IRFB7440 + 4 x Aavid 576802B heatsinks | $15 |
+| 8 x 1287-ST tabs | $5 |
+| ATO holder + 15 A breaker | $5 |
+| IRF4905, 2 x LM339 + sockets, 2 x TL431, 8 small transistors | $8 |
+| Diodes (zeners, 2 TVS, 1N5822, 14 small) | $4 |
+| About 50 resistors, 5 W resistor, PTC, capacitors | $7 |
+| 7 LEDs, jumper | $2 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $52** |
+
+**Off board:** LRS-200-15 about $30-35, fused C14 inlet with switch and T6.3 A fuses $5-12, battery-lead ATO fuse and holder about $4, receptacles and wire about $8-10: about $45-60. A battery adds $30-60 (a small LiFePO4 pack), or nothing on the RV's own.
+
 ## Protection
 
 Full table: DESIGN.md section 6 (cases from `../BOARD_SERIES.md` 3b).

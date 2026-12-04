@@ -184,6 +184,21 @@ edge; pin 1 is marked.
 Not yet built or tested. The firmware's Modbus handling and its PIO serial
 timing are tested on a PC (simulated hardware), not on a real Pico.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| 2 x ULN2803A + sockets | $2.60 |
+| 3 x 20-pin box headers | $1.80 |
+| 23 LEDs, 30 resistors, 7 zeners, 9 capacitors | $8 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $35** |
+
+**Off board:** Ribbon cables for the banks, about $3 each.
+
 ## Protection
 
 The 12 V input, RS485, USB, the OUT-SINK banks (J1, J3) and the IN bank (J2) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.

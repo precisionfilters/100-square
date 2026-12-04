@@ -85,6 +85,24 @@ resistor, the AMC3330's 0.2 % gain); the CTs are a few percent. With a
 trusted meter, adjust holding registers 6-9 (gain, 0.01 % steps) and, for
 power factor, 10-11 (CT phase, 0.01° steps). The test tool's AC2 page does it.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| 2 x AMC3330 isolated amplifiers | $13 |
+| MCP3208 + socket | $3.90 |
+| LM4040 reference | $1 |
+| 4 high-voltage + 2 x 0.1 % resistors | $4.60 |
+| 20 resistors, 30 capacitors, 3 LEDs | $5.50 |
+| 3 line tabs, 2 CT jacks (JST-XH) | $2.20 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $52** |
+
+**Off board:** 2 x SCT-013-050 clamp-on CTs about $10 each, 2 line fuses and holders about $8: about $28.
+
 ## Protection
 
 The 12 V input, RS485, USB are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.

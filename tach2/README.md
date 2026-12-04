@@ -97,6 +97,23 @@ input, -7.4 V to +7.4 V. The math is on the silkscreen:
 
 GP0-9, GP12 and GP14 are spare.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| LM2903, MCP6024 + sockets | $3.70 |
+| 2 x 6-way DIP switches | $3 |
+| 4 x MF-R010 PTCs | $1.60 |
+| 8 BAT46 | $2.40 |
+| 40 resistors, 13 capacitors, LEDs, BC337s, headers, JST-XH | $7 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $40** |
+
+**Off board:** None beyond the sensors and wire.
+
 ## Protection
 
 The 12 V input, RS485, USB are the series' shared circuits; their results

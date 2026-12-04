@@ -122,6 +122,23 @@ Not yet built or tested. The firmware's thermocouple decoding, Modbus
 handling and PIO serial timing are tested on a PC (simulated hardware), not on
 a real Pico.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| ULN2803A + socket | $1.30 |
+| 4 x MAX31855KASA+ | $26 |
+| 4 x Omega PCC-SMP-K sockets | $40 |
+| 2 x 20-pin box headers | $1.20 |
+| 16 LEDs, 24 resistors, 8 zeners, 18 capacitors | $7 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $97** |
+
+**Off board:** Type-K probes with miniature plugs, about $10-15 each (up to 4). The thermocouple chips and sockets are two-thirds of the board.
+
 ## Protection
 
 The 12 V input, RS485, USB, the OUT-SINK bank (J1) and the IN bank (J2) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.

@@ -80,6 +80,26 @@ under a lens. Everything else is through-hole.
 
 GP7 and GP12-15 are spare.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| ADS1220 | $5 |
+| ISO7741 isolator | $4.50 |
+| NME0509SC isolated DC/DC | $8 |
+| 2 x LP2950, MCP6022, ULN2003A + sockets | $4.20 |
+| 4 reed relays | $16 |
+| Precision and fusible resistors | $4.50 |
+| 4 x Cliff 4 mm sockets | $16 |
+| BAV199s, buzzer, LEDs, other R / C | $6 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $86** |
+
+**Off board:** 4 mm test leads about $12; a can of conformal coating (about $15) does many boards. The relays and 4 mm sockets are a third of the board.
+
 ## Protection
 
 The 12 V input, RS485, USB are the series' shared circuits; their results

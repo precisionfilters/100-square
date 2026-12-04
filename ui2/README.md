@@ -87,6 +87,24 @@ commands (listed at the top of `main.c`). Host-tested on the PC
 run on hardware. Check the encoder direction on the bench: +1 is counted when
 A changes before B.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core (with the 1 A 5 V module) | $17 |
+| ULN2803A, MCP23017 + sockets | $3.30 |
+| 2 resistor networks | $1.50 |
+| 2 x 20-pin and 2 x 16-pin box headers | $2.20 |
+| 2 x 3266Y contrast trimmers | $3 |
+| 2 rotary encoders | $5 |
+| BC337s, JST-XH 5-pin, 17 resistors, 8 capacitors | $3 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $41** |
+
+**Off board:** 2 x 20x4 HD44780 displays, about $10 each, and 2 x 16-way ribbon cables, about $3 each: about $26.
+
 ## Protection
 
 The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.

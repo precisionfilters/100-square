@@ -105,6 +105,42 @@ Zip the Gerber and drill files into `<board>_gerbers.zip` (tc4 also
 needs `F.Paste` for its surface-mount chips). Every board in this folder
 passes DRC with no errors and no unconnected nets as stored.
 
+## Cost estimates
+
+Rough parts cost per board at typical single-quantity distributor prices
+(2026-12). These are from memory, not live quotes, so allow 10-20 %. Each
+board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
+
+| Board | Board parts + PCB | Off board | Biggest costs |
+|---|---|---|---|
+| [io16](io16/README.md) | about $35 | ribbon cables | series core ($16) |
+| [tc4](tc4/README.md) | about $97 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
+| [ui2](ui2/README.md) | about $41 | 2 displays + cables, about $26 | encoders, trimmers |
+| [level8](level8/README.md) | about $28 | probes, about $10 | series core |
+| [bat1](bat1/README.md) | about $30 | shunt, NTCs, fuses: about $26 | series core |
+| [relay4](relay4/README.md) | about $30 | load receptacles | 4 relays ($18) |
+| [tow7](tow7/README.md) | about $35 | receptacles, WAGOs: about $10 | 20 tabs ($12), breakers ($9) |
+| [ac2](ac2/README.md) | about $52 | 2 CTs + line fuses: about $28 | AMC3330s ($13) |
+| [dc3](dc3/README.md) | about $57 | channel fuses, about $5 | INA228s ($15) |
+| [ohm1](ohm1/README.md) | about $86 | test leads, about $12 | reed relays ($16), 4 mm sockets ($16) |
+| [tach2](tach2/README.md) | about $40 | - | series core |
+| [psu1](psu1/README.md) | about $52 | supply, inlet, fuses: $45-60 (+ battery) | MOSFETs + heatsinks ($15) |
+| **One of each** | **about $585** | **about $220** | |
+
+What one of each board actually costs you:
+
+- **PCBs:** every design is its own order, so 12 x $30 = **$360**. That buys
+  5 of each, not one. Later copies cost only their parts.
+- **Parts:** about $510 without the PCBs.
+- **Off board:** about $220 (no battery).
+- **Shared:** a USB-RS485 adapter (about $10) and the bank ribbon cables
+  (about $3 each).
+- **Total: about $1,100-1,150 plus shipping.**
+
+Buying for all the boards at once brings the parts down by roughly 10-15 %.
+Nine boards share the Pico, SP3485, 5 V module and JST-XH parts, and the
+resistors, LEDs and capacitors reach the 10- and 100-piece price breaks.
+
 ## Ordering
 
 Upload `<board>_gerbers.zip` to JLCPCB, PCBWay or similar: 2 layers, 1.6 mm,

@@ -64,6 +64,22 @@ the PC (`../lib/firmware/hosttest/`, 294 checks); not yet built with the real
 SDK or run on hardware. Calibrate thresholds at the drive frequency in use:
 the reading drops at low frequencies (about 25 % at 100 Hz).
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| 74HC4051 + socket | $0.90 |
+| 2 resistor networks | $1.50 |
+| 20-pin box header | $0.60 |
+| 8 LEDs, 11 resistors, 12 capacitors | $3 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $28** |
+
+**Off board:** 9 stainless probes (316 rod or bolts) and wire, about $10.
+
 ## Protection
 
 The 12 V input, RS485, USB are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.

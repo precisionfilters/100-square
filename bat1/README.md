@@ -82,6 +82,22 @@ hardware. See `DESIGN.md` for how the counting works. The very first start-up
 (nothing saved yet) assumes a full battery: charge fully once, or set the
 state of charge by hand.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| MCP3421 | $3 |
+| ULN2803A + socket | $1.30 |
+| 20-pin box header | $0.60 |
+| 8 LEDs, 17 resistors, 6 capacitors, 3 JST-XH | $3.50 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $30** |
+
+**Off board:** 200 A / 75 mV shunt about $15, 2 NTC ring-lug probes about $4 each, 3 sense fuses about $3: about $26.
+
 ## Protection
 
 The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared circuits; their results are in [../DESIGN.md section 10](../DESIGN.md#10-protection-of-the-shared-circuits). The cases (N1 board off with its connections live, N2 12 V reversed, N3 wires swapped within a connector, N4 a driven wire shorted to GND) are `../BOARD_SERIES.md` section 3b.

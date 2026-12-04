@@ -56,6 +56,21 @@ fit; single-throw relays just leave a hole empty.
 
 Not yet built or tested.
 
+## Cost (estimate)
+
+Rough parts cost for one board: typical single-quantity distributor prices (2026-12), from memory rather than live quotes, so allow 10-20 %. The whole series is in [../README.md](../README.md#cost-estimates).
+
+| Part group | Approx. |
+|---|---|
+| 4 x TE T9AS1D22-12 relays | $18 |
+| 2 x 20-pin box headers | $1.20 |
+| 12 V tabs, inline fuse | $3.20 |
+| 4 LEDs, 5 diodes, 4 resistors | $1.80 |
+| PCB (5 for $30) | $6 |
+| **Board** | **about $30** |
+
+**Off board:** Load receptacles, about $0.25 each. No Pico: it hangs off another board's bank.
+
 ## Protection
 
 relay4 has no microcontroller. Its 12 V input is the series standard (D1
