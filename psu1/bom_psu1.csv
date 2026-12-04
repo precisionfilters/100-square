@@ -1,0 +1,52 @@
+Refs,Qty,Value,Package,Notes
+J1-J8,8,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical, Sturdi-Mount","J1 VIN+, J2 VIN-, J3 BAT+, J4 BAT-, J5-J6 OUT+, J7-J8 OUT-. As tow7"
+Q1-Q4,4,Infineon IRFB7440PBF,"TO-220, N-FET 40 V 2.5 mOhm","Q1 / Q2 AC switch (back to back), Q3 battery cut-off, Q4 run switch. Active (2026-12-04)"
+HS1-HS4,4,Aavid / Boyd 576802B03900G,"TO-220 clip-on heatsink with solder pin, 27.3 C/W","One on each of Q1-Q4; the pin is soldered (it's a drain connection, so the heatsink is live). Active (2026-12-04)"
+F1,1,Littelfuse 178.6165 (ATO/ATC PCB fuse holder),FuseHolder_Blade_ATO_Littelfuse_FLR_178.6165,"22.5 A continuous. As tow7"
+-,1,15 A auto-reset breaker,"ATO/ATC blade, Type I (auto-reset), 12/24 V","Plugs into F1. A Type II breaker or a plain 15 A ATO fuse also fits"
+Q5,1,Infineon IRF4905PBF,"TO-220, P-FET","Charger switch (0.8 A max, no heatsink). Active (2026-12-04)"
+U1 U2,2,TI LM339N,DIP-14 in a socket,"Quad comparator. Active (2026-12-04)"
+-,2,DIP-14 socket,"7.62 mm, turned-pin or stamped",For U1 U2
+U3 U4,2,TI TL431ACLP,TO-92,"U3 reference (4.99 V), U4 charger float. TI's part: onsemi's TL431ACLP is obsolete"
+Q6-Q8 Q10 Q11 Q13,6,onsemi BC32740TA (BC327-40),TO-92,"PNP: gate drivers, pump low side, charger control, charge sense"
+Q9 Q12,2,onsemi BC33740TA (BC337-40),TO-92,"NPN: pump high side, charger lock-out"
+D14-D16,3,1N4744A,"DO-41, 15 V 1 W zener, mounted upright","Gate-source clamps (Q1/Q2, Q3, Q4)"
+D13,1,1N4751A,"DO-41, 30 V 1 W zener, mounted upright",VPUMP clamp
+D5,1,Littelfuse P6KE20CA,"DO-15, bidirectional TVS, mounted upright",BAT+ to GND surge clamp
+D6,1,P6KE20A,"DO-15, unidirectional TVS, mounted upright",OUT to GND (a reversed supply on OUT trips F1)
+D2,1,1N5822,"DO-201AD, 3 A 40 V Schottky, mounted upright",Charger output diode
+D11 D12 D20-D22 D25-D31,12,1N4148,"DO-35, mounted upright","Pump, VCTL OR-ing, logic, LED blocking"
+D23 D24,2,BAT46,"DO-35 Schottky, mounted upright",Clamps on the VIN and BAT dividers
+F2,1,Bourns MF-R110,"radial PTC, 1.1 A hold",Charger feed. Active (2026-12-04)
+R1,1,5.6 Ohm 5 W,"Vishay AC05 wirewound, mounted upright, spaced off the board","Sets the charge current. In production (2026-12-04)"
+R50 R55 R67 R71 R74-R76 R78 R81 R83 R85 R87 R89 R91,14,100k,"1/4 W 1 % metal film, mounted upright",
+R51 R57 R61 R62 R64 R66 R70 R77 R82 R86 R90,11,10k,"1/4 W 1 % metal film, mounted upright",R61 / R62 set VREF: 1 % or better
+R59 R92-R97,7,4k7,"1/4 W metal film, mounted upright",LED resistors (about 2.5 mA)
+R53 R56 R60 R79,4,2k2,"1/4 W metal film, mounted upright",
+R80 R84 R88,3,220k,"1/4 W metal film, mounted upright",Gate-driver base-emitter
+R52 R58,2,1k,"1/4 W metal film, mounted upright",
+R72 R73,2,47k,"1/4 W metal film, mounted upright",
+R54,1,453k,"1/4 W 1 % metal film, mounted upright",Charger float divider (13.8 V)
+R63,1,46k4,"1/4 W 1 % metal film, mounted upright",AC detect divider
+R65,1,1M,"1/4 W 1 % metal film, mounted upright",AC detect hysteresis
+R68,1,26k1,"1/4 W 1 % metal film, mounted upright",Battery divider
+R69,1,560k,"1/4 W 1 % metal film, mounted upright",Battery hysteresis
+C1,1,470 uF 25 V,"radial electrolytic, 8 mm, 3.5 mm pitch, low ESR, 105 C",OUT bulk
+C4 C11,2,10 uF 50 V,"radial electrolytic, 5 mm, 2 mm pitch",VPUMP reservoir; VCTL
+C3,1,1 uF 50 V,"MLCC, X7R, 2.5 mm pitch",Pump flying capacitor
+C10 C12 C13 C16,4,100 nF 50 V,"MLCC, 2.5 mm pitch",
+C14,1,220 nF 50 V,"MLCC, X7R, 2.5 mm pitch",AC switch delay (15 ms)
+C15,1,1 nF 50 V,"C0G, 2.5 mm pitch",Pump oscillator
+LED1 LED2,2,3 mm LED green,LED_D3.0mm,AC; OUT
+LED3 LED4,2,3 mm LED yellow,LED_D3.0mm,ON BAT; CHG
+LED5-LED7,3,3 mm LED red,LED_D3.0mm,BAT OFF; BAT REV; FUSE
+JP1,1,"1x02 pin header, 2.54 mm",PinHeader_1x02_P2.54mm_Vertical,CHARGE (with a shunt)
+-,1,"2.54 mm jumper shunt",,For JP1
+H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions
+PCB,1,100-square PSU1 v1,"99.5 x 99.5 mm, 2 layers, 1.6 mm FR4, 1 oz copper, HASL",
+Off board,1,Mean Well LRS-200-15,"15 V 14 A, fanless enclosed supply","Set to 115 V; V ADJ to 14.9 V. Active (2026-12-04)"
+Off board,1,"IEC C14 inlet, fused, with switch","panel mount, 5 x 20 mm fuse drawer",On the enclosure
+Off board,1,T6.3 A 250 V time-lag fuse,"5 x 20 mm, ceramic",In the inlet
+Off board,1,20 A ATO fuse + inline ATO holder,"12 AWG holder","In the battery's + lead, at the battery (required)"
+Wiring,8,"0.250"" (6.35 mm) female receptacle, 12-10 AWG",Fully insulated nylon quick-connect,"One per tab, on 12 AWG"
+Wiring,-,"12 AWG stranded, red / black",,"Supply to J1 / J2, battery to J3 / J4, loads from J5-J8; 18 AWG for AC (in the supply's own terminal block)"

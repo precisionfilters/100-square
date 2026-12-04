@@ -6,7 +6,7 @@ Every board has the same outline and M3 holes, the same 20-pin ribbon-cable
 bank pinout, 12 V input tabs in the same spot (reverse-polarity protected),
 and (Pico boards) the
 same RS485 Modbus port. The rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
-tow7 is a wiring board: it shares only the outline and holes.
+tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
 
 ## Boards
 
@@ -23,6 +23,7 @@ tow7 is a wiring board: it shares only the outline and holes.
 | [dc3/](dc3/) | DC power monitor: 3 channels, 0-60 V, 10 A each through the board (or an external shunt), V / A / W / energy / charge via INA228s on plug-in adapters, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
 | [ohm1/](ohm1/) | Resistance meter: 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated, short buzzer and OPEN / SHORT / LIVE / 4W lights, 4 mm sockets, RS485 Modbus + USB | Layout; no firmware yet; not built |
 | [tach2/](tach2/) | Two tach / pulse inputs: frequency, RPM, duty, pulse totals, 0.1 Hz-100 kHz, +/-60 V, DIP-switched conditioning (pull-ups, filters, hysteresis, single-ended / differential), sensor power, a pulse output per channel, RS485 Modbus + USB | Layout; no firmware yet; not built |
+| [psu1/](psu1/) | PSU1: 15 A backup supply for the 12 V system: off-board Mean Well LRS-200-15 (120 VAC in), battery takeover with no gap, 13.8 V float charger, battery cut-off at 11.6 V, 15 A auto-reset breaker, 7 LEDs (no Pico) | Layout; not built |
 
 Earlier designs are in [archive/](archive/).
 
