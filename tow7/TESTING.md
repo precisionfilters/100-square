@@ -21,6 +21,7 @@ steps in [../TESTING.md](../TESTING.md) reduce to C1 (bare board) and C2
       each of J2-J7 in turn: that line's LED lights and draws about 5 mA.
       Nothing else lights.
 - [ ] Same at J12-J17: + on each lights the same LED (the lanes run both ways).
+- [ ] + on J24 (breakaway): the blue BRAKE LED lights; J2 and J12 read +12 V.
 - [ ] Reverse polarity: + on GND and - on a line: no LED lights, and the
       current is near zero (the 1N4148 blocks it).
 
@@ -40,6 +41,9 @@ steps in [../TESTING.md](../TESTING.md) reduce to C1 (bare board) and C2
       controller's manual lever brightens it); reverse -> white LED.
 - [ ] Run the trailer lights for 30 minutes: no tab, lane, breaker socket or
       receptacle is more than warm to the touch.
+- [ ] Breakaway (trailer parked, wheels chocked, tow vehicle unplugged):
+      pull the breakaway pin: the blue LED lights and the brakes hold. Put
+      the pin back straight away (the magnets drain the battery).
 
 ## Protection
 

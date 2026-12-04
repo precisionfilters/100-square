@@ -110,6 +110,9 @@ Every board is soldered by hand, so:
 | bat1 | MCP3421 | SOT-23-6 only (no DIP) | KiCad `SOT-23-6_Handsoldering` |
 | ac2 | AMC3330 (x 2) | SOIC-16 wide only (isolated amplifier) | `TI_DWE0016A_..._HV_HandSolder` (TI HV pattern, pads 2.6 mm, 8.1 mm between rows kept) |
 | dc3 | INA228 (x 3) | VSSOP-10 only (0.5 mm pitch, too fine for the board) | none on the board: each sits on a generic MSOP-10 to DIP-10 adapter in two 1x5 female headers (`INA228_MSOP10-DIP10_Adapter_W7.62mm_Socket`, `lib/make_ina228_adapter_footprint.py`) |
+| ohm1 | ADS1220 | TSSOP-16 or VQFN only | `TSSOP-16_4.4x5mm_P0.65mm_HandSolder` (pads 2.3 mm; the 0.65 mm pitch is fanned out to the router's grid in `build_ohm1.py`) |
+| ohm1 | ISO7741 | SOIC-16 wide only (digital isolator) | the ac2 `TI_DWE0016A_..._HV_HandSolder` (TI's DW pattern is the same) |
+| ohm1 | BAV199 (x 4) | SOT-23 only (low-leakage clamp pair) | KiCad `SOT-23_Handsoldering` |
 
 ## 3b. Known protection on every input and output
 
@@ -180,6 +183,7 @@ checks it, and a board isn't done until it reports 0 problems:
 | JST-XH | 3 mm all round |
 | Pin headers (jumpers, cables) | 1.5 mm all round |
 | Thermocouple socket | 1.5 mm round the socket (its plug pushes in from outside the board edge) |
+| 4 mm banana socket (right-angle, board edge) | 1.5 mm round the socket's body (the plug pushes in from outside the board edge) |
 | Mounting holes | a 4 mm radius for the standoff |
 
 Finger room may overlap another connector's finger room (you unplug one at a
@@ -237,9 +241,10 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | `level8/` | RV level sensor, 8 probes + common: Raspberry Pi Pico, 1 x PROBE (8), per-channel LEDs, RS485 Modbus + USB | 0.1 A | 1 A | **Compliant** |
 | `bat1/` | Battery monitor, one 200 A / 75 mV shunt: Pico, MCP3421 shunt ADC, battery voltage, 2 NTC inputs, 1 x OUT-SINK (8 alarm outputs), RS485 Modbus + USB | 1.05 A (about 10 mA itself) | 2 A | **Compliant** |
 | `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 1 A | **Compliant** |
-| `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines up to 20 A each) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
+| `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, a BRAKE tab for the breakaway switch, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines up to 20 A each) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
 | `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB | 0.15 A (about 60 mA) | 1 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
 | `dc3/` | DC power monitor, 3 channels (one per edge), 0-60 V, 10 A each on the board or an external shunt: Pico, 3 x INA228 on plug-in adapters, 5 mR through-hole shunts, IN / OUT on 1287-ST tabs, RS485 Modbus + USB | 0.1 A (about 60 mA) | 1 A | **Compliant** (no banks: a measurement board) |
+| `ohm1/` | Resistance meter, 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated measuring side (30 V DC tolerant): Pico, ADS1220 with ratiometric current source and divider ranges, ISO7741 + NME0509, 4 reed relays, short buzzer, 4 mm sockets on the bottom edge + JST-XH, RS485 Modbus + USB | 0.1 A (about 70 mA) | 1 A | **Compliant** (no banks: a measurement board) |
 
 ### Archive (`archive/`, not part of the series)
 

@@ -3,6 +3,11 @@ end of each build_*.py after routing (needs SILK_FILE = the board's silk
 script): drop dangling stubs, GND stitching vias, board outline, GND pours on
 both layers, silkscreen, zone fill (dropping stitching vias that missed the
 fill), save, and the router's failure list.
+
+A board with more than one ground (ohm1's isolated side) sets GROUND_POURS =
+{net: [outline, ...]} (each outline a list of (x, y) points) before exec'ing
+this file; each net is poured inside its own outlines and stitched where its
+own routing masks allow. The default is GND over the whole board.
 """
 # Drop short stubs with a loose end (a path that ended right on its own
 # start can leave a 1-cell track touching nothing).
@@ -34,17 +39,20 @@ print("removed stubs:", stubs)
 # ---------------------------------------------------------------- GND stitching
 # A GND via wherever there is room on a 4 mm grid, so the top and bottom pours
 # tie together and no scrap of pour is left as an island.
-blk_g, vblk_g = build_masks("GND", 0.6)
+_FULL = [(0.3, 0.3), (W - 0.3, 0.3), (W - 0.3, H - 0.3), (0.3, H - 0.3)]
+GROUND_POURS = globals().get("GROUND_POURS", {"GND": [_FULL]})
 n_stitch = 0
 STITCH = []
-for yy in np.arange(6.0, H - 5.0, 4.0):
-    for xx in np.arange(6.0, W - 5.0, 4.0):
-        i, j = int(round(xx / G)), int(round(yy / G))
-        if vblk_g[j, i]:
-            continue
-        STITCH.append(add_via("GND", i * G, j * G))
-        n_stitch += 1
-        rasterize(vblk_g, "c", (i * G, j * G, VIA_D / 2), VIA_D / 2 + 1.0)
+for _pn in GROUND_POURS:
+    blk_g, vblk_g = build_masks(_pn, 0.6)
+    for yy in np.arange(6.0, H - 5.0, 4.0):
+        for xx in np.arange(6.0, W - 5.0, 4.0):
+            i, j = int(round(xx / G)), int(round(yy / G))
+            if vblk_g[j, i]:
+                continue
+            STITCH.append(add_via(_pn, i * G, j * G))
+            n_stitch += 1
+            rasterize(vblk_g, "c", (i * G, j * G, VIA_D / 2), VIA_D / 2 + 1.0)
 print("stitching vias:", n_stitch)
 
 # ---------------------------------------------------------------- outline
@@ -57,13 +65,13 @@ edge.SetWidth(mm(0.1))
 board.Add(edge)
 
 # ---------------------------------------------------------------- GND pours
-for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+def _pour(netname, pts, layer):
     z = pcbnew.ZONE(board)
     z.SetLayer(layer)
-    z.SetNet(net["GND"])
+    z.SetNet(net[netname])
     ol = z.Outline()
     ol.NewOutline()
-    for x, y in ((0.3, 0.3), (W - 0.3, 0.3), (W - 0.3, H - 0.3), (0.3, H - 0.3)):
+    for x, y in pts:
         ol.Append(mm(x), mm(y))
     z.SetLocalClearance(mm(0.4))
     z.SetMinThickness(mm(0.3))
@@ -72,6 +80,12 @@ for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
     z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
     board.Add(z)
+
+
+for _pn, _outlines in GROUND_POURS.items():
+    for _pts in _outlines:
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            _pour(_pn, _pts, layer)
 
 # ---------------------------------------------------------------- silkscreen
 
@@ -95,11 +109,12 @@ exec(open(os.path.join(HERE, SILK_FILE)).read())
 pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 # drop stitching vias that didn't land in the GND fill on both layers (DRC
 # would flag them as dangling), then refill
-gnd_zones = [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "GND"]
+gnd_zones = [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() in GROUND_POURS]
 dropped = 0
 for v in STITCH:
     pos = v.GetPosition()
-    if not all(any(z.GetLayer() == L and z.HitTestFilledArea(L, pos) for z in gnd_zones)
+    if not all(any(z.GetLayer() == L and z.GetNetname() == v.GetNetname() and z.HitTestFilledArea(L, pos)
+                   for z in gnd_zones)
                for L in (pcbnew.F_Cu, pcbnew.B_Cu)):
         board.Remove(v)
         dropped += 1

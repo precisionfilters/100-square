@@ -10,6 +10,7 @@ circuit is unchanged from the Trailer Light Interface Rev J
      └── 2k2 ── 1N4148 ──► LED ── GND                         (lines 2-7)
 
  J4 +12V AUX ── F1 20 A ── J21      J3 TAIL ── F2 10 A ── J22      J7 REV ── F3 10 A ── J23
+ J2 BRAKE ── lane ── J12, D7 ── J24 (breakaway switch output)
  GND (J1, J11) ── pour ── J31, J32
 ```
 
@@ -46,8 +47,8 @@ neighbours in a row are 2.5 mm apart:
 |---|---|
 | LEDs, y 2-19 | end above the IN row's grip zone |
 | IN y 29, OUT y 44.5 | the IN and OUT grip zones share the 9 mm between them |
-| breakers, y 54-75 | between the OUT row's and the fused row's grip zones |
-| fused / extra GND, y 85.5 | grip zone below runs to y 95 |
+| breakers and D7, y 54-75 | between the OUT row's and the bottom row's grip zones |
+| fused / breakaway / extra GND, y 85.5 | grip zone below runs to y 95 |
 
 F1 and F2 (neighbouring columns) are each moved 1.5 mm away from the other,
 pads still inside their lanes, leaving 7 mm between their bodies to pull a
@@ -99,7 +100,14 @@ line -> 2k2 -> 1N4148 -> LED -> GND.
   drive BRAKE hundreds of volts negative, past the 1N4148's 100 V, into the
   LED. D7 (3 A, 200 A surge) carries it for the few tens of milliseconds it
   takes to die away, and holds BRAKE at about -1 V. In normal use it is
-  reverse-biased and does nothing.
+  reverse-biased and does nothing. It lies across the BRAKE lane's left
+  edge (cathode in the lane, anode on the GND pour), so the lane can run
+  on down to J24.
+- **J24, the breakaway switch's output.** The BRAKE lane runs on past D7
+  to a third BRAKE tab at the bottom of its column, where the extra GND J32
+  used to be (J32 moved under the LEFT column). The breakaway battery drives
+  the magnets through it (12-20 A while the switch is pulled); D7 is
+  reverse-biased then and the BRAKE LED lights.
 - **Colours:** brake blue, tail green, +12V AUX red, turns amber, reverse
   white.
 - **GND has no LED:** any lit LED proves the ground connection.

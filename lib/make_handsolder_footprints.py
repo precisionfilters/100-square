@@ -24,6 +24,11 @@ PARTS = [
      "SOIC-8 3.9 x 4.9 mm, 1.27 mm pitch (JEDEC MS-012AA; KiCad's IPC pads have "
      "their inner ends at 1.5 mm), pads lengthened outward to 2.7 mm for hand "
      "soldering. MAX31855 (tc4)"),
+    ("TSSOP-16_4.4x5mm_P0.65mm_HandSolder", 16, 0.65, 2.125, 2.3, 0.4, 2.2, 2.5,
+     "Package_SO.3dshapes/TSSOP-16_4.4x5mm_P0.65mm.step",
+     "TSSOP-16 4.4 x 5.0 mm, 0.65 mm pitch (JEDEC MO-153; KiCad's IPC pads have "
+     "their inner ends at 2.125 mm), pads lengthened outward to 2.3 mm for hand "
+     "soldering. ADS1220 (ohm1)"),
 ]
 
 

@@ -13,13 +13,16 @@ on the series 99.5 x 99.5 mm outline, with every wire on a vertical 6.35 mm
   J21      +12V AUX through F1 (20 A)
   J22      TAIL through F2 (10 A)
   J23      REV through F3 (10 A)
-  J31, J32 extra GND
+  J24      BRAKE again, at the bottom of the BRAKE column: the breakaway
+           switch's output (trailer battery -> switch -> brake magnets)
+  J31, J32 extra GND (J32 under the LEFT column)
   F1-F3    ATO/ATC blade sockets for Type I auto-reset breakers
   LED1-6   line indicators: line -> 2k2 -> 1N4148 -> LED -> GND, each
            standing above its own IN tab
-  D7       1N5408 from GND to BRAKE (cathode on BRAKE), below the BRAKE
-           OUT tab: carries the brake magnets' current when the 7-way plug
-           is pulled while braking, so their kickback can't reach the LED
+  D7       1N5408 from GND to BRAKE (cathode on BRAKE), lying across the
+           BRAKE lane's left edge below the OUT tab: carries the brake
+           magnets' current when the 7-way plug is pulled while braking, so
+           their kickback can't reach the LED
 
 Layout: one column per line, 11 mm apart. From the top: LED, IN tab, OUT
 tab, and for TAIL / +12V AUX / REV the breaker and the fused tab below. The
@@ -76,7 +79,8 @@ YR = 17.5                                      # LED stacks: R pad 1 (line side)
 YDK = round(YR - 7.6, 3)                                # diode cathode pad
 YLK = round(YDK - 5.8, 3)                               # LED cathode pad (top)
 FY = 58.5                                      # breaker pin 1 (top) pads
-YD7 = 59.0                                     # D7 cathode pad (BRAKE lane runs on to it)
+YD7 = 65.0                                     # D7 pads (K in the BRAKE lane, A on GND to its left)
+XD7 = 7.5 + 11.0 - 2.0                         # D7 cathode pad x (BRAKE column - 2)
 YF = 85.5                                      # fused / extra tabs
 FUSED = {2: ("F2", "ATO 10A", "TAIL_F", "J22"), 3: ("F1", "ATO 20A", "AUX_F", "J21"),
          6: ("F3", "ATO 10A", "REV_F", "J23")}
@@ -102,9 +106,11 @@ PARTS = [
     ("H3", HOLE, "M3", (4.0, 95.5), 0, {}),
     ("H4", HOLE, "M3", (95.5, 95.5), 0, {}),
     ("J31", TAB, "EXTRA GND", (X[0], YF), TROT, {"1": "GND"}),
-    ("J32", TAB, "EXTRA GND", (X[1], YF), TROT, {"1": "GND"}),
-    # brake magnet freewheel: K (body) on the BRAKE lane, A below on the GND pour
-    ("D7", D201V, "1N5408", (X[1], YD7), 270, {"1": "BRAKE", "2": "GND"}),
+    ("J32", TAB, "EXTRA GND", (X[4], YF), TROT, {"1": "GND"}),       # GND pour under the LEFT column
+    # breakaway switch output: the BRAKE lane runs on down to it
+    ("J24", TAB, "BREAKAWAY", (X[1], YF), TROT, {"1": "BRAKE"}),
+    # brake magnet freewheel: K (body) in the BRAKE lane, A to the left on the GND pour
+    ("D7", D201V, "1N5408", (XD7, YD7), 180, {"1": "BRAKE", "2": "GND"}),
 ]
 for i, s in enumerate(SIG):
     PARTS += [
@@ -170,7 +176,8 @@ for i, (ref, *_r) in FUSED.items():
     assert pads(ref, "1") == [(xl, FY), (xl, FY + 3.5), (xr, FY), (xr, FY + 3.5)], pads(ref, "1")
     assert pads(ref, "2")[0] == (xl, round(FY + 9.3, 3)), pads(ref, "2")
     assert X[i] - LW < xl - 1.1 and xr + 1.1 < X[i] + LW, ref       # pads inside the lane
-assert pads("D7", "1") == [(X[1], YD7)] and pads("D7", "2") == [(X[1], round(YD7 + 5.08, 3))], (pads("D7", "1"), pads("D7", "2"))
+assert pads("D7", "1") == [(XD7, YD7)] and pads("D7", "2") == [(round(XD7 - 5.08, 3), YD7)], (pads("D7", "1"), pads("D7", "2"))
+assert X[1] - LW + 0.5 + 1.6 <= XD7 and XD7 - 5.08 + 1.6 + 0.5 <= X[1] - LW, "D7 pads vs the lane edge"
 assert pads("J1", "1") == [(round(X[0] - 2.54, 3), YA), (round(X[0] + 2.54, 3), YA)], pads("J1", "1")
 assert pads("R1", "1") == [(X[1], YR)] and pads("R1", "2") == [(X[1], round(YR - 2.54, 3))], (pads("R1", "1"), pads("R1", "2"))
 assert pads("D1", "1") == [(X[1], YDK)] and pads("D1", "2") == [(X[1], round(YDK + 2.54, 3))], (pads("D1", "1"), pads("D1", "2"))
@@ -218,7 +225,7 @@ def rect(x1, y1, x2, y2):
 
 
 for i, s in enumerate(SIG):
-    bottom = FY + 4.9 if i in FUSED else YD7 + 2.4 if s == "BRAKE" else LANE_BOT   # fused lines run on to pin 1, BRAKE to D7
+    bottom = FY + 4.9 if i in FUSED else YF + 3.6 if s == "BRAKE" else LANE_BOT   # fused lines run on to pin 1, BRAKE to J24
     zone(rect(X[i] - LW, LANE_TOP, X[i] + LW, bottom), s, BOTH)
     if i in FUSED:                                          # pin 2 -> fused tab
         zone(rect(X[i] - LW, FY + 7.6, X[i] + LW, YF + 3.6), FUSED[i][2], BOTH)

@@ -31,12 +31,13 @@ for i, (ref, val, fnet, jref) in FUSED.items():
     side = -1 if FSHIFT[i] < 0 else 1
     silk(f"{ref} {amps} {FUNC[i]}", X[i] + FSHIFT[i] + side * 4.55, FY + 6.4, 0.9, rot=90, bold=True)
     tab_label(X[i], YF, (f"{jref} {FUNC[i]}", "FUSED", f"via {ref} {amps}"), +1)
-for i, jref in ((0, "J31"), (1, "J32")):
+for i, jref in ((0, "J31"), (4, "J32")):
     tab_label(X[i], YF, (f"{jref} GND", "EXTRA", ""), +1)
+tab_label(X[1], YF, ("J24 BRAKE", "BREAKAWAY", "switch out"), +1)
 
-# --- D7: brake magnet freewheel diode, below the BRAKE OUT tab -------------------
-silk("D7 1N5408", X[1] - 5.4, YD7 + 2.54, 0.8, rot=90, bold=True)
-silk("brake flyback", X[1] - 4.1, YD7 + 2.54, 0.8, rot=90)
+# --- D7: brake magnet freewheel diode, across the BRAKE lane's left edge ---------
+silk("D7 1N5408", XD7 - 2.54, YD7 + 4.0, 0.8, bold=True)
+silk("brake flyback", XD7 - 2.54, YD7 + 5.3, 0.8)
 
 # --- LED stacks: one line beside the row -----------------------------------------
 silk("LED lit = line live", X[0] + 1.5, (YLK + YR) / 2, 0.8, rot=90)
@@ -63,7 +64,10 @@ for k, txt in enumerate(("Jn = 7-way cavity n",
                          "J22 TAIL via F2",
                          "J23 REV via F3",
                          "auto-reset ATO",
-                         "breakers")):
+                         "breakers",
+                         "",
+                         "J24 BRAKE: breakaway",
+                         "switch out")):
     if txt:
         silk(txt, RX, 54.0 + 1.5 * k, 0.8, just="left")
 
@@ -79,5 +83,6 @@ for k, txt in enumerate(("100-square TOW7 v2",
                          "the tow vehicle's fuses protect them",
                          "F1 20A: J21   F2 10A: J22",
                          "F3 10A: J23",
+                         "J24 = BRAKE, for the breakaway switch",
                          "LED: (13.8-0.7-2) V / 2k2 = 5 mA")):
     silk(txt, (X[3] + FSHIFT[3] + X[6] + FSHIFT[6]) / 2, 54.0 + 1.6 * k, 1.0 if k == 0 else 0.8, layer=BACK, bold=(k == 0))

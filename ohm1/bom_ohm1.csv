@@ -1,0 +1,56 @@
+Refs,Qty,Value,Package,Notes
+U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
+U2,1,ADS1220IPWR (TI),TSSOP-16 (surface mount; hand-solder pads),"24-bit ADC with PGA, two IDACs and burn-out sources; SPI. No through-hole version. Pin 1 to the dot on the silkscreen; solder with flux"
+U3,1,ISO7741DWR (TI),SOIC-16 wide (surface mount; hand-solder pads),"Digital isolator, 3 forward + 1 back, 5 kV rms. DW and DWE land patterns are the same. Pin 1 to the dot"
+D1 D2 D3 D4,4,BAV199 (Nexperia BAV199 / onsemi BAV199LT1G),SOT-23 (surface mount; hand-solder pads),"Low-leakage clamp pairs (3 pA typical): pin 1 AGND, pin 2 AVDD, pin 3 the clamped node (FP, FM, SP, SM)"
+U9,1,NME0509SC (Murata),SIP-4,"Isolated 5 V -> 9 V, 1 W, 1 kV DC. Needs 10 % load: R15 is its preload"
+U7,1,LP2950-50LPR (TI),TO-92,"AVDD 5.0 V (pin 1 OUT, 2 GND, 3 IN, flat face toward the silkscreen's flat side). Not the obsolete LP2950CZ-5.0"
+U8,1,LP2950-33LPR (TI),TO-92,"DVDD 3.3 V (turned round on the board: follow the silkscreen's flat side)"
+U6,1,MCP6022-I/P (Microchip),DIP-8 + 8-pin socket,"Buffer of FP to AIN2 and guard driver. Alternative in the same holes: TI LMC6482AIN/NOPB (not the obsolete LMC6482AIN without /NOPB)"
+U10,1,ULN2003A,DIP-16 + 16-pin socket,"Relay coil and buzzer driver, COM to 5 V; channels 1 and 2 spare"
+K1 K2 K3 K4,4,Standex SIL05-1A72-71D,SIL reed relay (Form 1A),"5 V coil 500 R with built-in diode and shield; 1.5 kV DC coil to contact. Pin 1 to the square pad"
+R1 R2,2,330R 2 W flameproof (fusible) metal film,DIN0414 (11.9 x 4.5 mm) mounted upright,"Force lead protection. Must be flameproof / fusible: it opens rather than burns above about 58 V"
+R5 R6,2,10k 0.6 W metal film,1/4-0.6 W axial mounted upright,Sense lead protection (S+ -> AIN0 / S- -> AIN1)
+R7 R8,2,2k2 0.6 W metal film,1/4-0.6 W axial mounted upright,"In series with K1 / K2 (2-wire): limits a wrong hook-up on a live circuit to 14 mA at 30 V"
+R9,1,1k50 0.1 % 25 ppm metal film,1/4 W axial mounted upright,Rref: the low range's reference resistor
+R10,1,1M00 0.1 % metal film,1/4 W axial mounted upright,Divider's lower resistor (1 MOhm range)
+R11,1,9M1 1 % metal film (high-voltage / high-value type),1/4 W axial mounted upright,Divider's upper resistor (shorted by K3 on the 1 MOhm range; calibrated by transfer)
+R3 R4,2,100R,1/4 W axial mounted upright,"FP -> AIN3 / IDAC1, and FM -> RT: limit the ADS1220's own input diodes to about 4 mA"
+R12,1,100k,1/4 W axial mounted upright,Buffer input (FP -> MCP6022 +IN A)
+R13,1,10k,1/4 W axial mounted upright,Buffer output -> AIN2
+R14,1,1k,1/4 W axial mounted upright,Buffer output -> guard pour
+R15,1,1k 0.25 W,1/4 W axial mounted upright,NME0509 preload (9 mA at 9 V: 0.08 W)
+D5,1,1N4734A (5.6 V 1 W Zener),DO-41 mounted upright,"Holds AVDD when the clamps take current; band (K) = square pad, to AVDD"
+D6,1,1N5819 (Schottky),DO-41 mounted upright,"AVDD -> 9 V: stops the clamps back-feeding the LDO with the board off; band = square pad"
+C1,1,1u 25 V X7R,Ceramic (MLCC) 2.5 mm pitch,NME0509 input (5 V)
+C3 C4 C6,3,1u 25 V X7R,Ceramic (MLCC) 2.5 mm pitch,"LP2950 output (AVDD), the LDOs' shared 9 V input, LP2950 output (DVDD)"
+C5,1,10u 16 V,Radial electrolytic 5 mm (2 mm pitch),AVDD bulk at the ADS1220
+C7 C13,2,100n,Ceramic disc 2.5 mm pitch,ADS1220 DVDD / AVDD decoupling
+C8 C9,2,100n,Ceramic disc 2.5 mm pitch,ISO7741 side 1 (3V3) / side 2 (DVDD) decoupling
+C10,1,100n,Ceramic disc 2.5 mm pitch,MCP6022 decoupling
+C11 C12,2,1n C0G (NP0),Ceramic disc 2.5 mm pitch,"Differential filters: AIN0-AIN1, AIN2-AIN1. Must be C0G (X7R leaks and is microphonic)"
+BZ1,1,Same Sky CEM-1206S,12 mm magnetic transducer (6.5 mm pins),"Externally driven, 5 V, 2.4 kHz; + to the square pad"
+R16,1,33R,1/4 W axial mounted upright,Buzzer series resistor
+D11 D12 D13 D14,4,"3 mm LED: green, amber, red, yellow",T-1 (3 mm),"SHORT, OPEN, LIVE, 4W (top to bottom); flat side (K) = square pad"
+R21 R22 R23 R24,4,1k,1/4 W axial mounted upright,LED resistors (1.3 mA from 3.3 V)
+J1 J2,2,Cliff S16N-2PC red (FCR7370R),"4 mm shrouded socket, PCB mount, right-angle",S+ and F+ (bottom edge; or Schuetzinger SWEB 8094)
+J3 J4,2,Cliff S16N-2PC black (FCR7370B),"4 mm shrouded socket, PCB mount, right-angle",F- and S-
+J8,1,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Terminals in parallel with the sockets: 1 = F+  2 = S+  3 = S-  4 = F-"
+U4,1,SP3485 (3.3 V RS485),DIP-8 + 8-pin socket,RS485 transceiver (series block)
+R71,1,120R,1/4 W axial mounted upright,TERM resistor (via JP1)
+R72 R73,2,390R,1/4 W axial mounted upright,BIAS resistors (via JP2)
+R74 R75,2,10k,1/4 W axial mounted upright,DE pull-down / RO pull-up
+C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
+JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit at the two ends of the bus
+JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
+J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
+U5,1,R-78E5.0-0.5 (Recom),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (series standard)
+D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
+D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
+C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input
+C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
+J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles"
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ (about 0.45 V drop)"
+F1,1,1 A blade fuse,Inline holder,Off-board in the +12 V feed (board about 70 mA)
+(coating),1,Acrylic conformal coating,-,"After testing, coat the isolated side (not the sockets, relays' pins or J8): the 10 MOhm range relies on a clean, coated board"
+H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions
