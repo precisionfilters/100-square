@@ -1,0 +1,56 @@
+Refs,Qty,Value,Package,Notes
+U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
+U2,1,LM2903P (TI),DIP-8 + 8-pin socket,"Dual comparator, one half per channel, on +5 V; open-collector outputs. LM2903 / LM393 from any maker fit the same holes. Active (checked 2026-12-04)"
+U3,1,MCP6024-I/P (Microchip),DIP-14 + 14-pin socket,"Quad rail-to-rail op-amp on 3V3: VT1, VT2, VB followers (D spare, as a follower of VB). Active (checked 2026-12-04)"
+S1 S2,2,CTS 206-6ST,"6-position SPST slide DIP switch, through-hole, 2.54 mm","Per channel: 1 SE, 2 PU12, 3 PU5, 4 F20k, 5 F2k, 6 HYST+. 50 mA / 24 V DC switching, 50 V DC open. In production (checked 2026-12-04)"
+J1 J2,2,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"CH1, CH2: 1 = PWR  2 = SIG+  3 = SIG-  4 = GND"
+J3,1,JST XH B3B-XH-A (3-pin),2.5 mm vertical,"Pulse outputs: 1 = OUT1  2 = OUT2  3 = GND"
+R101 R102 R201 R202,4,100k,1/4 W axial mounted upright,"Input resistors: SIG+ -> P, SIG- -> N (36 mW each at 60 V)"
+R103 R203,2,22k,1/4 W axial mounted upright,P -> VB (1.65 V)
+R104 R204,2,22k,1/4 W axial mounted upright,N -> VT (the threshold)
+R105 R205,2,100k,1/4 W axial mounted upright,ADC tap upper (P -> GP26 / GP27)
+R106 R206,2,150k,1/4 W axial mounted upright,ADC tap lower
+R107 R207,2,100k,1/4 W axial mounted upright,"N's twin of the ADC tap (keeps P and N dividing alike), upper"
+R108 R208,2,150k,1/4 W axial mounted upright,"N's twin of the ADC tap, lower"
+R109 R209,2,4.7M (4M7),1/4 W axial mounted upright,Hysteresis: comparator output -> P (70 mV at the input)
+R110 R210,2,470k,1/4 W axial mounted upright,HYST+ (via DIP 6): about 0.77 V at the input
+R111 R211,2,2k2,1/4 W axial mounted upright,PU12 (via DIP 2): SIG+ -> V+
+R112 R212,2,4k7,1/4 W axial mounted upright,PU5 (via DIP 3): SIG+ -> +5 V
+R113 R213,2,4k7,1/4 W axial mounted upright,Comparator output pull-up to 3V3
+R114 R214,2,1k,1/4 W axial mounted upright,Pulse LED resistors
+D101 D102 D103 D104 D201 D202 D203 D204,8,BAT46 (ST BAT46),DO-35 mounted upright,"Clamps: P and N to GND and to +5 V. Body (cathode) on the square pad, over the outlined hole. Active (checked 2026-12-04)"
+D105 D205,2,3 mm LED (green),T-1 (3 mm),"CH1, CH2 pulse LEDs; flat side (K) = square pad"
+C101 C201,2,220p C0G (NP0),Ceramic disc 2.5 mm pitch,F20k filter (via DIP 4). Must be C0G
+C102 C202,2,2n2 C0G (NP0),Ceramic disc 2.5 mm pitch,F2k filter (via DIP 5). Must be C0G
+JP3 JP4,2,1x3 pin header + jumper,2.54 mm,"Sensor power per channel: 1-2 = 12 V (V+), 2-3 = 5 V (follow the 12V / 5V silkscreen)"
+F1 F2,2,Bourns MF-R010,"Radial PTC, 7.4 x 3.1 mm, 5.1 mm leads","Sensor power (100 mA hold, 200 mA trip, 60 V). Active"
+R1 R2 R3 R4,4,10k,1/4 W axial mounted upright,Threshold PWM filters (two RC stages per channel)
+C1 C2 C3 C4,4,100n,Ceramic disc 2.5 mm pitch,Threshold PWM filters
+R5 R6,2,10k,1/4 W axial mounted upright,VB divider (half of 3V3)
+C5,1,100n,Ceramic disc 2.5 mm pitch,U3 decoupling
+C6,1,100n,Ceramic disc 2.5 mm pitch,U2 decoupling
+Q1 Q2,2,BC337-40 (onsemi BC33740TA),TO-92 (wide pad spacing),"Pulse output transistors: 1 = C, 2 = B, 3 = E; flat face as the silkscreen. Active (checked 2026-12-04)"
+R7 R8,2,1k,1/4 W axial mounted upright,Base resistors (GP19 / GP20)
+F3 F4,2,Bourns MF-R010,"Radial PTC, 7.4 x 3.1 mm, 5.1 mm leads",In each output's collector (OUT1 / OUT2)
+JP5 JP6,2,1x2 pin header + jumper,2.54 mm,OUT1 PU / OUT2 PU: fit for a 0 / 12 V output (2k2 to V+)
+R9 R10,2,2k2,1/4 W axial mounted upright,OUT PU resistors
+R11,1,47k,1/4 W axial mounted upright,V+ sense divider upper (-> GP28)
+R12,1,10k,1/4 W axial mounted upright,V+ sense divider lower
+C7,1,100n,Ceramic disc 2.5 mm pitch,V+ sense filter
+U4,1,SP3485 (3.3 V RS485),DIP-8 + 8-pin socket,RS485 transceiver (series block)
+R71,1,120R,1/4 W axial mounted upright,TERM resistor (via JP1)
+R72 R73,2,390R,1/4 W axial mounted upright,BIAS resistors (via JP2)
+R74 R75,2,10k,1/4 W axial mounted upright,DE pull-down / RO pull-up
+C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
+JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit at the two ends of the bus
+JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
+J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
+U5,1,R-78E5.0-0.5 (Recom),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (series standard)
+D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
+D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
+C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input
+C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
+J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles"
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ (about 0.45 V drop)"
+(12 V feed),1,1 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 0.25 A)
+H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions

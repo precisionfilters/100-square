@@ -28,12 +28,12 @@ win() { cygpath -w "$1" 2>/dev/null || echo "$1"; }
 declare -A SCH_TITLE=([io16]="100-square IO16" [tc4]="100-square TC4" [ui2]="100-square UI2"
                       [level8]="100-square LEVEL8" [bat1]="100-square BAT1" [relay4]="100-square RELAY4"
                       [tow7]="100-square TOW7" [ac2]="100-square AC2"
-                      [dc3]="100-square DC3" [ohm1]="100-square OHM1")
-declare -A SCH_REV=([io16]=v2 [tc4]=v2 [ui2]=v1 [level8]=v1 [bat1]=v1 [relay4]=v1 [tow7]=v2 [ac2]=v1 [dc3]=v1 [ohm1]=v1)
+                      [dc3]="100-square DC3" [ohm1]="100-square OHM1" [tach2]="100-square TACH2")
+declare -A SCH_REV=([io16]=v2 [tc4]=v2 [ui2]=v1 [level8]=v1 [bat1]=v1 [relay4]=v1 [tow7]=v2 [ac2]=v1 [dc3]=v1 [ohm1]=v1 [tach2]=v1)
 declare -A SCH_OPT=([tow7]="centre=J1")
 
 boards=("$@")
-[ ${#boards[@]} -eq 0 ] && boards=(io16 tc4 ui2 level8 bat1 relay4 tow7 ac2 dc3 ohm1)
+[ ${#boards[@]} -eq 0 ] && boards=(io16 tc4 ui2 level8 bat1 relay4 tow7 ac2 dc3 ohm1 tach2)
 fail=0
 for b in "${boards[@]}"; do
   D="$ROOT/$b"

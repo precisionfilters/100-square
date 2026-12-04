@@ -22,6 +22,7 @@ tow7 is a wiring board: it shares only the outline and holes.
 | [ac2/](ac2/) | AC power monitor: 120/240 V split phase, V / A / W / PF / energy per leg via 2 x AMC3330 isolated amplifiers and clamp-on CTs, open-neutral and in-phase detection, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
 | [dc3/](dc3/) | DC power monitor: 3 channels, 0-60 V, 10 A each through the board (or an external shunt), V / A / W / energy / charge via INA228s on plug-in adapters, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
 | [ohm1/](ohm1/) | Resistance meter: 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated, short buzzer and OPEN / SHORT / LIVE / 4W lights, 4 mm sockets, RS485 Modbus + USB | Layout; no firmware yet; not built |
+| [tach2/](tach2/) | Two tach / pulse inputs: frequency, RPM, duty, pulse totals, 0.1 Hz-100 kHz, +/-60 V, DIP-switched conditioning (pull-ups, filters, hysteresis, single-ended / differential), sensor power, a pulse output per channel, RS485 Modbus + USB | Layout; no firmware yet; not built |
 
 Earlier designs are in [archive/](archive/).
 

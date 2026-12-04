@@ -245,6 +245,7 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB | 0.15 A (about 60 mA) | 1 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
 | `dc3/` | DC power monitor, 3 channels (one per edge), 0-60 V, 10 A each on the board or an external shunt: Pico, 3 x INA228 on plug-in adapters, 5 mR through-hole shunts, IN / OUT on 1287-ST tabs, RS485 Modbus + USB | 0.1 A (about 60 mA) | 1 A | **Compliant** (no banks: a measurement board) |
 | `ohm1/` | Resistance meter, 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated measuring side (30 V DC tolerant): Pico, ADS1220 with ratiometric current source and divider ranges, ISO7741 + NME0509, 4 reed relays, short buzzer, 4 mm sockets on the bottom edge + JST-XH, RS485 Modbus + USB | 0.1 A (about 70 mA) | 1 A | **Compliant** (no banks: a measurement board) |
+| `tach2/` | Two tach / pulse inputs, 0.1 Hz-100 kHz, +/-60 V: Pico, per channel a 100k / 22k differential divider with BAT46 clamps, LM2903 comparator, PWM-set threshold (MCP6024 buffers), 6-way DIP switch (SE, pull-ups, filters, hysteresis), 12 V / 5 V sensor power through a PTC, JST-XH; BC337 pulse output per channel; RS485 Modbus + USB | 0.25 A (about 15 mA itself) | 1 A | **Compliant** (no banks: a measurement board) |
 
 ### Archive (`archive/`, not part of the series)
 
