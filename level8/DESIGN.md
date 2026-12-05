@@ -17,7 +17,7 @@ level probe n ──> J1 pin 2n+3 ──||── PNn ──[10k RN2]── 74HC4
                                100n C1n  │                ▲ S0-S2 from GP13-GP15
                                       [100k RN1]
                                          │
-                       VMID 1.65 V (R1/R2 10k divider + C1 1u)
+                       VMID 1.65 V (R1/R2 10k divider + C1 47u)
 LEDs: GP2-GP9 ──[1k]── LED ── GND
 ```
 

@@ -18,7 +18,7 @@ R1-R8,8,2k2,1/4 W axial mounted upright,Output LED resistors from V+
 D1-D8,8,3 mm LED,LED_D3.0mm,Output indicators; flat side / short lead = cathode (square pad)
 J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V from the battery (through F1), J50 = GND to the LOAD side of the shunt. 16-14 AWG insulated 1/4"" receptacles on the wires"
 D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
-U4,1,SP3485EN / SP3485CP (3.3 V RS485 transceiver),DIP-8 (8-pin socket optional),Standard 8-pin RS485 pinout
+U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
 C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
 R71,1,120,1/4 W axial mounted upright,Bus termination (switched by JP1)
 R72 R73,2,390,1/4 W axial mounted upright,Bus bias A to 3V3 / B to GND (switched by JP2)

@@ -6,12 +6,15 @@
 # ../BOARD_SERIES.md, "RS485".
 #
 # RS485 (right edge, below the IN header):
-#   U4  SP3485 (3.3 V, DIP-8): RO -> RX485, RE#+DE -> DE485, DI <- TX485
+#   U4  MAX3485CPA+ (3.3 V, DIP-8; the SP3485 the series first used is no
+#       longer made in DIP): RO -> RX485, RE#+DE -> DE485, DI <- TX485
 #   R75 10k RO pull-up (RO floats while transmitting), R74 10k DE pull-down
 #   (receive until the firmware says otherwise), C71 100n decoupling
 #   J6, J7  JST-XH 3-pin, wired straight through: 1 = A, 2 = B, 3 = GND
 #   JP1 TERM: R71 120R across A-B (fit at the two ends of the bus only)
-#   JP2 BIAS: R72 390R A -> 3V3, R73 390R B -> GND (fit on one node only)
+#   JP2 BIAS: R72 390R A -> 3V3, R73 390R B -> GND (fit on one node only).
+#       3V3 (pin 2) and GND (pin 3) are on the diagonal, so shunts fitted
+#       turned 90 degrees only bias A low and B high: they can't short 3V3.
 #
 # 5 V supply (top edge, right of the Pico, next to its VSYS pin):
 #   V+ -> D81 1N4001 (reverse protection) -> U5 R-78E5.0-0.5 -> D82 1N5819
@@ -69,7 +72,7 @@ _rs.update(globals().get("RS485_POS", {}))
 RS485_PARTS_POS = _rs
 
 PARTS += [
-    ("U4", DIP8, "SP3485", (RS485_X, RS485_Y), 0,
+    ("U4", DIP8, "MAX3485", (RS485_X, RS485_Y), 0,
      {"1": "RX485", "2": "DE485", "3": "DE485", "4": "TX485",
       "5": "GND", "6": "RS_A", "7": "RS_B", "8": "3V3"}),
     ("R75", RV, "10k", (57.6, 60.4), 0, {"1": "3V3", "2": "RX485"}),
@@ -81,7 +84,7 @@ PARTS += [
     # jumpers across 1-2 and 3-4 switch the bias on; kept 1.5 mm+ clear all
     # round, and out of the bus connectors' 3 mm finger room
     ("JP2", PH22, "BIAS", _rs["JP2"][:2], _rs["JP2"][2],
-     {"1": "BIAS_A", "2": "3V3", "3": "BIAS_B", "4": "GND"}),
+     {"1": "BIAS_A", "2": "3V3", "3": "GND", "4": "BIAS_B"}),
     ("JP1", PH12, "TERM", _rs["JP1"][:2], _rs["JP1"][2], {"1": "TERM_T", "2": "RS_B"}),
     ("J6", JST3, "RS485", (JST_X, J6_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
     ("J7", JST3, "RS485", (JST_X, J7_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),

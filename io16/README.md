@@ -161,7 +161,7 @@ ribbon plugged into the wrong bank can't short the load supply:
 D81 (1N4001) and U5 (R-78E5.0-0.5 switching regulator), the Pico (D82 1N5819 into VSYS). The board
 runs from 12 V alone; USB can be plugged in at the same time.
 
-**12 V current: 2.2 A max, fuse at 3 A** (two output banks at 1 A each, the
+**12 V current: 2.2 A max, fuse at 4 A** (1.5 x 2.2 A, the series rule) (two output banks at 1 A each, the
 16 output LEDs, and up to 0.1 A for the Pico and RS485).
 D80 blocks a reversed supply for the whole board, output banks included
 (see Protection).
@@ -190,7 +190,7 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (MAX3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | 2 x ULN2803A + sockets | $2.60 |
 | 3 x 20-pin box headers | $1.80 |
 | 23 LEDs, 30 resistors, 7 zeners, 9 capacitors | $8 |

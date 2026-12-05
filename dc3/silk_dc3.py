@@ -19,19 +19,24 @@ silk("CH1 OUT", 6.5, 27.6, 0.9)
 silk("CH1 IN", 6.5, 56.4, 0.9)
 silk("5 mR", 19.2, 42.35, 0.8, rot=90)
 silk("68V", 19.0, 65.4, 0.8)
-silk("10R", 25.5, 58.4, 0.8)
+silk("100R 1k", 25.5, 58.4, 0.8)
 # CH2, bottom edge
 silk("CH2 OUT", 27.0, 85.0, 0.9)
 silk("CH2 IN", 42.3, 85.0, 0.9)
 silk("5 mR", 34.65, 83.6, 0.8)
 silk("68V", 52.0, 78.4, 0.8, rot=90)
-silk("10R", 25.4, 75.0, 0.8)
+silk("100R 1k", 25.4, 75.0, 0.8)
 # CH3, right edge
 silk("CH3 IN", 93.0, 20.4, 0.9)
 silk("CH3 OUT", 93.0, 51.0, 0.9)
 silk("5 mR", 86.2, 36.35, 0.8, rot=90)
 silk("68V", 79.0, 19.6, 0.8)
-silk("10R", 77.3, 27.6, 0.8)
+silk("100R 1k", 77.3, 27.6, 0.8)
+# the TVS footprints' own A / K letters crowd the "68V" labels
+for _d in ("D1", "D2", "D3"):
+    for _it in list(fps[_d].GraphicalItems()):
+        if _it.GetClass() in ("PCB_TEXT", "FP_TEXT") and _it.GetText() in ("A", "K"):
+            fps[_d].Remove(_it)
 # I2C pull-ups
 silk("4k7", 62.27, 55.2, 0.8)
 silk("4k7", 67.77, 55.2, 0.8)

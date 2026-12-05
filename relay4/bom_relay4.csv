@@ -6,6 +6,6 @@ R11 R21 R31 R41,4,2k2,1/4 W axial mounted upright,LED resistors (~4.5 mA at 12 V
 D1,1,1N5822 (3 A Schottky),DO-201AD mounted upright,Reverse-polarity protection on the 12 V input
 J1 J2,2,20-pin (2x10) shrouded box header,2.54 mm vertical,J1 IN (from an OUT-SINK bank) / J2 THRU (to a second relay board) - series pinout
 J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles on the wires"
-F1,1,1 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 0.35 A; 0.7 A when also feeding a second board through THRU)
+F1,1,2 A blade fuse,Inline holder,"Off-board in the +12 V feed, only if relay4's J5 is fed (normally the driver board's bank powers the coils). Board max 0.35 A; 0.7 A with a second board on THRU; size for the driver board too if this feed powers it"
 Load wiring,-,6.35 mm (0.250 in) female quick-connect receptacles,TE 63435-1 (14-10 AWG) or 63306-2 (18-14 AWG),On the relay tabs; fuse each load circuit for its wire size
 H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions; use all four standoffs (relays are 33 g each)

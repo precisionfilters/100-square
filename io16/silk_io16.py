@@ -19,7 +19,7 @@ for x, y, lines in (
 # --- 12 V input (series standard): J50 GND and J5 +12V tabs, D80 blocks a reversed supply ---
 silk("GND", 9.3, TAB_Y, 0.8, rot=90)        # beside each tab, reading upwards
 silk("+12V", 21.3, TAB_Y, 0.8, rot=90)
-silk("12V IN  max 2.2 A  fuse 3 A", 15.5, 7.4, 0.8)
+silk("12V IN  max 2.2 A  fuse 4 A", 15.5, 7.4, 0.8)
 for _r in ("J5", "J50", "D80"):
     fps[_r].Reference().SetVisible(False)
 

@@ -4,7 +4,7 @@ a Raspberry Pi Pico. The measuring side is isolated from the board's GND.
 See DESIGN.md for the circuit.
 
 Pico side (GND):
-  - U10 ULN2003A drives the reed relay coils K1-K4 (GP6-9) and the buzzer
+  - U10 ULN2003A drives the 12 V reed relay coils K1-K4 (from V+) (GP6-9) and the buzzer
     BZ1 (GP10, through 33R from +5V); LEDs SHORT / OPEN / LIVE / 4W on
     GP19-22 through 1k
   - SPI1 to the isolator: GP12 MISO, GP13 CS, GP14 SCK, GP15 MOSI
@@ -117,12 +117,12 @@ PARTS = [
     ("H4", HOLE, "M3", (W - 4.0, H - 4.0), 0, {}),
 
     # ---------------- Pico side: relay / buzzer driver, LEDs, buzzer ----------------
-    # pins 9-14 sit on the relay pin columns (9 over the coils' +5V pins 3,
+    # pins 9-14 sit on the relay pin columns (9 over the coils' V+ pins 3,
     # 11 over the pin-5 column), so the coil tracks drop straight into the
     # tongue (see "coil wiring" below); channels 1 and 2 are spare
     ("U10", DIP16, "ULN2003A", (KX + 5.08 + 7 * 2.54, 21.0), 270,
      {"1": "GND", "2": "GND", "3": "BUZD", "4": "K2D", "5": "K3D", "6": "K4D", "7": "K1D", "8": "GND",
-      "9": "+5V", "10": "K1C", "11": "K4C", "12": "K3C", "13": "K2C", "14": "BUZC"}),
+      "9": "V+", "10": "K1C", "11": "K4C", "12": "K3C", "13": "K2C", "14": "BUZC"}),
     ("BZ1", BUZZER, "CEM-1206S", (78.0, 34.0), 0, {"1": "BZP", "2": "BUZC"}),
     ("R16", RV, "33", (78.0, 26.0), 0, {"1": "+5V", "2": "BZP"}),
 
@@ -178,10 +178,10 @@ PARTS = [
     ("R10", RV, "1M00 0.1%", (28.3, 70.2), 0, {"1": "A", "2": "FP"}),
 
     # ---------------- relays: contacts on the isolated side, coils on the tongue ----------------
-    ("K1", RELAY, "SIL05-1A72-71D", (KX, K_ROWS["K1"]), 0, {"1": "FPJ", "7": "K1B", "3": "+5V", "5": "K1C"}),
-    ("K2", RELAY, "SIL05-1A72-71D", (KX, K_ROWS["K2"]), 0, {"1": "FMJ", "7": "K2B", "3": "+5V", "5": "K2C"}),
-    ("K3", RELAY, "SIL05-1A72-71D", (KX, K_ROWS["K3"]), 0, {"1": "A", "7": "T", "3": "+5V", "5": "K3C"}),
-    ("K4", RELAY, "SIL05-1A72-71D", (KX, K_ROWS["K4"]), 0, {"1": "AVDD", "7": "T", "3": "+5V", "5": "K4C"}),
+    ("K1", RELAY, "SIL12-1A72-71Q", (KX, K_ROWS["K1"]), 0, {"1": "FPJ", "7": "K1B", "3": "V+", "5": "K1C"}),
+    ("K2", RELAY, "SIL12-1A72-71Q", (KX, K_ROWS["K2"]), 0, {"1": "FMJ", "7": "K2B", "3": "V+", "5": "K2C"}),
+    ("K3", RELAY, "SIL12-1A72-71Q", (KX, K_ROWS["K3"]), 0, {"1": "A", "7": "T", "3": "V+", "5": "K3C"}),
+    ("K4", RELAY, "SIL12-1A72-71Q", (KX, K_ROWS["K4"]), 0, {"1": "AVDD", "7": "T", "3": "V+", "5": "K4C"}),
     ("R7", RV, "2k2", (25.53, 88.5), 90, {"1": "K1B", "2": "SPJ"}),
     # beside K2 and J8 (SMJ runs to J8 anyway), so K2B stays short
     ("R8", RV, "2k2", (2.5, 57.0), 0, {"1": "SMJ", "2": "K2B"}),
@@ -512,14 +512,15 @@ for _r in ("D4", "D2"):
 # ---------------------------------------------------------------- coil wiring
 # Drawn by hand: the tongue is only 10 mm wide, and the coil tracks must nest
 # (deepest relay leftmost) to reach the pin-5 column without crossing. U10's
-# bottom row (y 28.62) lines up with the relay columns: pin 9 (+5V) over the
+# bottom row (y 28.62) lines up with the relay columns: pin 9 (V+, the 12 V
+# coils' supply and the driver's clamp) over the
 # pins 3, pin 11 over the pins 5. K3C and K2C come round under U10's body and
 # drop through the gaps between pins 10/11 and 9/10.
 _c3, _c5 = KX + 5.08, KX + 10.16
 _yb = 21.0 + 7.62
 _kr = K_ROWS
 COIL_TRACKS = {
-    "+5V": [(_c3, _yb), (_c3, _kr["K2"])],
+    "V+": [(_c3, _yb), (_c3, _kr["K2"])],
     "K4C": [(_c5, _yb), (_c5, _kr["K4"])],
     "K1C": [(_c3 + 2.54, _yb), (_c3 + 2.54, _kr["K1"] - 1.27), (_c5 - 1.27, _kr["K1"]), (_c5, _kr["K1"])],
     "K3C": [(_c5 + 2.54, _yb), (_c5 + 2.54, 26.6), (_c5 - 1.27, 26.6), (_c5 - 1.27, _kr["K3"]), (_c5, _kr["K3"])],
@@ -528,8 +529,8 @@ COIL_TRACKS = {
 for _n, _pts in COIL_TRACKS.items():
     for _a, _b in zip(_pts, _pts[1:]):
         add_track(_n, _a, _b, 0, width_of(_n))
-    if _n == "+5V":     # the relays' pins 3 hang off U10 pin 9 now
-        pad_info["+5V"] = [p for p in pad_info["+5V"] if not (p[0].startswith("K") and p[1] == "3")]
+    if _n == "V+":      # the relays' pins 3 hang off U10 pin 9 now
+        pad_info["V+"] = [p for p in pad_info["V+"] if not (p[0].startswith("K") and p[1] == "3")]
     else:
         del pad_info[_n]
 

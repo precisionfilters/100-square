@@ -16,17 +16,20 @@ D5,1,Littelfuse P6KE20CA,"DO-15, bidirectional TVS, mounted upright",BAT+ to GND
 D6,1,P6KE20A,"DO-15, unidirectional TVS, mounted upright",OUT to GND (a reversed supply on OUT trips F1)
 D2,1,1N5822,"DO-201AD, 3 A 40 V Schottky, mounted upright",Charger output diode
 D11 D12 D20-D22 D25-D31,12,1N4148,"DO-35, mounted upright","Pump, VCTL OR-ing, logic, LED blocking"
-D23 D24,2,BAT46,"DO-35 Schottky, mounted upright",Clamps on the VIN and BAT dividers
+D23 D24 D32,3,BAT46,"DO-35 Schottky, mounted upright",Clamps on the VIN and BAT dividers and on the charger's TL431 REF
 F2,1,Bourns MF-R110,"radial PTC, 1.1 A hold",Charger feed. Active (2026-12-04)
 R1,1,5.6 Ohm 5 W,"Vishay AC05 wirewound, mounted upright, spaced off the board","Sets the charge current. In production (2026-12-04)"
-R50 R55 R67 R71 R74-R76 R78 R81 R83 R85 R87 R89 R91,14,100k,"1/4 W 1 % metal film, mounted upright",
-R51 R57 R61 R62 R64 R66 R70 R77 R82 R86 R90,11,10k,"1/4 W 1 % metal film, mounted upright",R61 / R62 set VREF: 1 % or better
-R59 R92-R97,7,4k7,"1/4 W metal film, mounted upright",LED resistors (about 2.5 mA)
-R53 R56 R60 R79,4,2k2,"1/4 W metal film, mounted upright",
+R50 R67 R71 R74-R76 R78 R81 R83 R85 R87 R89 R91,13,100k,"1/4 W 1 % metal film, mounted upright",
+R51 R61 R62 R64 R66 R70 R77 R82 R86 R90,10,10k,"1/4 W 1 % metal film, mounted upright",R61 / R62 set VREF: 1 % or better
+R56 R59 R92-R97,8,4k7,"1/4 W metal film, mounted upright",LED resistors (about 2.5 mA); R56 charger lock-out
+R53 R60 R79,3,2k2,"1/4 W metal film, mounted upright",
 R80 R84 R88,3,220k,"1/4 W metal film, mounted upright",Gate-driver base-emitter
 R52 R58,2,1k,"1/4 W metal film, mounted upright",
 R72 R73,2,47k,"1/4 W metal film, mounted upright",
-R54,1,453k,"1/4 W 1 % metal film, mounted upright",Charger float divider (13.8 V)
+R54,1,22k6,"1/4 W 1 % metal film, mounted upright",Charger float divider (13.8 V)
+R55,1,4k99,"1/4 W 1 % metal film, mounted upright",Charger float divider (13.8 V)
+R57,1,33k,"1/4 W 1 % metal film, mounted upright",Charger lock-out below 10 V (with R98)
+R98,1,10k7,"1/4 W 1 % metal film, mounted upright",Charger lock-out below 10 V (with R57)
 R63,1,46k4,"1/4 W 1 % metal film, mounted upright",AC detect divider
 R65,1,1M,"1/4 W 1 % metal film, mounted upright",AC detect hysteresis
 R68,1,26k1,"1/4 W 1 % metal film, mounted upright",Battery divider
@@ -34,7 +37,7 @@ R69,1,560k,"1/4 W 1 % metal film, mounted upright",Battery hysteresis
 C1,1,470 uF 25 V,"radial electrolytic, 8 mm, 3.5 mm pitch, low ESR, 105 C",OUT bulk
 C4 C11,2,10 uF 50 V,"radial electrolytic, 5 mm, 2 mm pitch",VPUMP reservoir; VCTL
 C3,1,1 uF 50 V,"MLCC, X7R, 2.5 mm pitch",Pump flying capacitor
-C10 C12 C13 C16,4,100 nF 50 V,"MLCC, 2.5 mm pitch",
+C10 C12 C13 C16 C17,5,100 nF 50 V,"MLCC, 2.5 mm pitch",C17: Q4 turn-on delay (3 ms)
 C14,1,220 nF 50 V,"MLCC, X7R, 2.5 mm pitch",AC switch delay (15 ms)
 C15,1,1 nF 50 V,"C0G, 2.5 mm pitch",Pump oscillator
 LED1 LED2,2,3 mm LED green,LED_D3.0mm,AC; OUT

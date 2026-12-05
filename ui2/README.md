@@ -38,8 +38,8 @@ has not been built with the Pico SDK.
 | GPIO | Use | GPIO | Use |
 |---|---|---|---|
 | GP0, GP1 | spare | GP16 | RS485 DE (+RE#) |
-| GP2-GP5 | display D4, D5, D6, D7 | GP17 | RS485 RX (SP3485 RO) |
-| GP6, GP7 | display E2, E1 | GP18 | RS485 TX (SP3485 DI) |
+| GP2-GP5 | display D4, D5, D6, D7 | GP17 | RS485 RX (MAX3485 RO) |
+| GP6, GP7 | display E2, E1 | GP18 | RS485 TX (MAX3485 DI) |
 | GP8 | display RS | GP19, GP20, GP21 | encoder 2 switch, B, A |
 | GP9 | spare | GP22 | encoder 1 switch |
 | GP10, GP11 | backlight 1, 2 (PWM 5A, 5B) | GP26, GP27 | encoder 1 B, A |

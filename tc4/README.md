@@ -128,7 +128,7 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (MAX3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | ULN2803A + socket | $1.30 |
 | 4 x MAX31855KASA+ | $26 |
 | 4 x Omega PCC-SMP-K sockets | $40 |

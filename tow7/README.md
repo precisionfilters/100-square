@@ -50,8 +50,9 @@ negative to **J31 or J32**, and, if the breakaway kit has a charger, its feed
 to **J21** (+12V AUX through F1). When the switch fires, the blue BRAKE LED
 lights; the 12 V also reaches J2, which does no harm as the 7-way plug has
 pulled out by then. D7 doesn't conduct with BRAKE positive. The magnets draw
-about 3 A each (12-15 A for two axles, about 20 A for three): inside the
-lane's 20 A.
+about 3 A each (12-15 A for two axles, about 20 A for three). Two axles are
+inside the tab's 15 A rating; three axles exceed it while the breakaway
+fires, which is an emergency of minutes, not continuous use.
 
 Need more than one wire on an output (several lamp grounds, say)? Fan it out
 off the board with a WAGO 221-413/415 lever connector on one lead.
@@ -84,12 +85,14 @@ Colours still vary by brand, so check the pigtail with a tester first.
 
 ## Ratings
 
-- **Per line: 20 A continuous.** The tab and a 12 AWG receptacle are good for
-  this, and each line is a 9 mm copper lane on both layers (about a 10 °C
+- **Per line: 15 A continuous**, set by the tab: Keystone rates the 1287-ST
+  at 15 A. Each line is a 9 mm copper lane on both layers, good for 20 A
+  (about a 10 °C
   rise at 20 A with 1 oz copper).
 - **The J1-J7 -> J11-J17 pass-throughs are not fused.** They rely on the tow
   vehicle's fuses, as before. Only the extra outputs are fused on the board:
-  J21 by F1 (20 A), J22 by F2 (10 A), J23 by F3 (10 A).
+  J21 by F1 (20 A), J22 by F2 (10 A), J23 by F3 (10 A). F1 protects the
+  wiring from shorts; J21's tab is still rated 15 A continuous.
 - **This board draws only its LEDs**, about 5 mA per lit line, so it needs no
   12 V current figure or fuse of its own.
 
@@ -134,6 +137,6 @@ cases are `../BOARD_SERIES.md` section 3b.
 | Connection | Protection | Results |
 |---|---|---|
 | J1-J7 / J11-J17 lines | 9 mm lanes on both layers (about 23 A); the vehicle's fuses; LED chain 2k2 -> 1N4148 -> LED | N1: no supply of its own; the LEDs light from the lines. N2-like (vehicle and trailer sides swapped): the board is symmetric. A line taken below GND: the 1N4148 blocks it. N3, lines swapped (left / right, brake / tail): the wrong lamps; brake magnets on TAIL blow the vehicle's tail fuse. N4: the vehicle's fuse or breaker opens |
-| J2 / J12 / J24 BRAKE | D7 1N5408 from GND | The 7-way plug pulled while braking: D7 carries the magnets' current (about 12 A, dying away in tens of ms). With BRAKE and GND swapped, the brake controller sees a short and shuts down |
+| J2 / J12 / J24 BRAKE | D7 1N5408 from GND | The 7-way plug pulled while braking: D7 carries the magnets' current (about 12 A, dying away in tens of ms). With BRAKE and GND swapped, the brake controller sees a short and shuts down. **Known limit:** with a PWM brake controller D7 also carries the magnets' freewheel current while braking, about 3-5 A on average, around its 3 A rating: fine for stops, warm on long held braking (a 6A10 fits the same holes if needed, DESIGN.md) |
 | J21-J23 fused outputs | F1 20 A, F2 / F3 10 A Type I auto-reset breakers | N4, J22 / J23 shorted: the vehicle's fuse usually opens first. **Known limit, J21 shorted:** a Type I breaker cycles on and off for as long as the short stays, heating the lane each time; use a Type II breaker (stays open) or a plain ATO 20 A fuse where a short is likely |
 | J4 / J14 +12V AUX | the vehicle's charge-line fuse | **Known limit:** the lane survives a short only behind an ATO fuse of 30 A or less; a 40 A MAXI fuse or a breaker is too slow. GND and AUX swapped puts the two batteries in series through this lane: the same requirement |

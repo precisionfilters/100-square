@@ -12,7 +12,7 @@ RS485 and power circuits are the series' shared ones
                                                             GP1, GP3, GP5, GP6 chip selects
  J2 IN1-8  ──> 8 x input conditioning ──> GP26, 22, 21, 20, 19, 18, 17, 16
  J1 OUT1-8 <── U2 ULN2803A <── GP15..GP8
- J6/J7 RS485 <── U4 SP3485 <── GP27 TX, GP28 RX, GP7 DE
+ J6/J7 RS485 <── U4 MAX3485 <── GP27 TX, GP28 RX, GP7 DE
  J5 12 V ──> D80 ──> V+ and D81 -> U5 R-78E -> D82 -> VSYS                   USB ──> Pico
 ```
 

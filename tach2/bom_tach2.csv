@@ -37,7 +37,7 @@ R9 R10,2,2k2,1/4 W axial mounted upright,OUT PU resistors
 R11,1,47k,1/4 W axial mounted upright,V+ sense divider upper (-> GP28)
 R12,1,10k,1/4 W axial mounted upright,V+ sense divider lower
 C7,1,100n,Ceramic disc 2.5 mm pitch,V+ sense filter
-U4,1,SP3485 (3.3 V RS485),DIP-8 + 8-pin socket,RS485 transceiver (series block)
+U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
 R71,1,120R,1/4 W axial mounted upright,TERM resistor (via JP1)
 R72 R73,2,390R,1/4 W axial mounted upright,BIAS resistors (via JP2)
 R74 R75,2,10k,1/4 W axial mounted upright,DE pull-down / RO pull-up

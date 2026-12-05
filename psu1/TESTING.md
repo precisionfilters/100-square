@@ -52,7 +52,9 @@ on. Circuit and thresholds: [DESIGN.md](DESIGN.md).
 - [ ] Supply A at 14.9 V, supply B at 12.8 V (or a small battery through its
       fuse), a 2 A load. OUT is 14.9 V, ON BAT off.
 - [ ] Switch supply A off. OUT drops to about 12.8 V with no dropout (on a
-      scope: no dip toward 0 V). ON BAT on.
+      scope: no dip toward 0 V). ON BAT on. On a two-channel scope, Q4's
+      gate (G_4) starts to rise about 3 ms after Q1 / Q2's gate (G_A) has
+      fallen: never both on together.
 - [ ] Supply A back on. OUT returns to 14.9 V and ON BAT goes off. On a
       scope, OUT sits about 0.5 V below the battery for about 15 ms before it
       steps up (Q4's body diode, then the break-before-make).
@@ -62,7 +64,11 @@ on. Circuit and thresholds: [DESIGN.md](DESIGN.md).
 - [ ] Supply A at 14.9 V, no battery, **fit JP1**: BAT+ floats at
       **13.8 V** (13.65-13.95). BAT OFF goes out (13.8 V reads as a good
       battery).
-- [ ] Pull JP1: BAT+ falls toward 0 (the charger is off). Refit it.
+- [ ] Pull JP1: BAT+ falls to about 10 V and stays there (the charger is
+      off; the lock-out's 1 mA trickle holds it). Refit it.
+- [ ] **Lock-out:** a 10 Ohm 5 W resistor on J3 / J4 in place of the
+      battery (a flat or shorted one). The charger stays off: under 2 mA
+      flows, CHG off, R1 cold.
 - [ ] A discharged 12 V battery on J3 / J4 through its 20 A fuse and an
       ammeter: the current is about (14.45 V - Vbat) / 5.6 ohm, e.g. 0.26 A at
       13.0 V. CHG LED on above about 0.12 A. R1 warm, not hot.
@@ -72,7 +78,7 @@ on. Circuit and thresholds: [DESIGN.md](DESIGN.md).
 - [ ] **Battery reversed:** supply A off, supply B reversed on J3 / J4 at
       12.8 V, limit 100 mA. BAT REV LED on, about 4 mA drawn, OUT off.
       Supply A on at 14.9 V: OUT 14.9 V, BAT OFF on, the charger off. About
-      10 mA now flows from VIN through the lock-out (R52, R56, Q12, D20) into
+      8 mA now flows from VIN through the lock-out (R52, R56, Q12, D20) into
       B: harmless.
 - [ ] **VIN reversed:** supply A reversed on J1 / J2 at 14.9 V, limit 100 mA;
       supply B at 12.8 V. Under 10 mA from A (U4 and the charger's control

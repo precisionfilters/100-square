@@ -9,40 +9,48 @@ series block (`../lib/pico_rs485_block.py`).
 ```
 IN tab ══ 6 mm pour ══╦═ 5 mR shunt ═╦══ 6 mm pour ══ OUT tab
          |            ║              ║
-   P6KE68A K          ╟─ 10R ─┬ IN+  ╟─ 10R ─┬ IN-    INA228 on adapter
-     A to GND         ╟─ 10R ─┼ VBUS         │        VS 3V3, 100n
+  1.5KE68A K          ╟─ 100R ┬ IN+  ╟─ 100R ┬ IN-   INA228 on adapter
+     A to GND         ╟─ 1k ──┼ VBUS         │        VS 3V3, 100n
                               │              │        SDA/SCL/ALERT to Pico
                     BAT46 K at each pin, A to GND
 ```
 
 - **Current path.** The tab, shunt and tab are joined by 6 mm pours on both
   layers (equal to about 12 mm of 1 oz copper; about 10 °C rise at 10 A over
-  these short runs). The 1287-ST tab is good for 20 A, the shunt makes 0.5 W
+  these short runs). The 1287-ST tab is rated 15 A, the shunt makes 0.5 W
   at 10 A (3 W part).
 - **Kelvin sense.** The sense and VBUS tracks start on the shunt's pads, on
   the side away from the pour, so the pour's own drop isn't measured. The
   shunt's leads and solder joints still add a little (about 1 % of 5 mR):
   calibrate each channel once.
-- **10R in IN+, IN- and VBUS**, TI's input-filter value: the INA228's input
-  bias current through 10R is a few µV against a 50 mV signal. They also
-  fuse open if a sense line shorts.
-- **TVS P6KE68A**, IN to GND: 58.1 V working, just under a 16-cell
+- **100R in IN+ and IN-, 1k in VBUS.** The INA228's IN+ / IN- bias
+  current is at most 2.5 nA (0.25 µV across 100R, against a 50 mV signal).
+  VBUS has about 1 MOhm input resistance, so 1k reads 0.1 % low: the bus
+  calibration takes it out. They also fuse open if a sense line shorts, and
+  they are what lets the BAT46s work (below).
+- **TVS 1.5KE68A**, IN to GND: 58.1 V working, just under a 16-cell
   LiFePO4's 58.4 V full charge (it still only leaks microamps there: its
-  breakdown is 64.6 V minimum), and about 92 V clamping at its full 6.5 A
-  pulse. That is above the
-  INA228's 85 V rating, so the 10R resistors limit the current the chip's
-  own protection sees during the short overshoot. A sustained overvoltage
-  burns the TVS short and blows the channel's fuse, which is what you want.
+  breakdown is 64.6 V minimum). The INA228's inputs draw almost no current,
+  so a series resistor can't drop a surge: the TVS itself must clamp below
+  the chip's 85 V. The 1.5KE68A (1500 W, about 1.3 Ohm dynamic) clamps at
+  about 80 V at 6.5 A and stays under 85 V up to about 10 A; its rating is
+  92 V at 16 A. (The first draft's P6KE68A reached 92 V at 6.5 A.) A
+  sustained overvoltage burns the TVS short and blows the channel's fuse,
+  which is what you want.
 - **BAT46 from GND to each INA228 input** (IN+, IN-, VBUS, on the chip side
-  of its 10R). The INA228's inputs take 85 V but only -0.3 V. If the 12 V
+  of its series resistor). The INA228's inputs take 85 V but only -0.3 V. If the 12 V
   feed is reversed (J50 at +12 V) while a channel's IN is held near the
   system's 0 V (a switched-off source with a load on it), the TVS conducts
-  forward and holds IN about 0.9 V below board GND until the 12 V fuse
-  blows. The BAT46 takes that current through the 10R and holds the pin at
-  about -0.4 V, so the chip's own diode passes well under its 5 mA limit.
-  Their leakage (a few µA at 60 V, more when hot) flows through the 10R:
-  IN+ and IN- leak almost alike, so the difference is a few µV (about 1 mA
-  of reading at 5 mR) and the zero offset takes it out.
+  forward and holds IN 0.9-1.2 V below board GND until the 12 V fuse
+  blows. The BAT46 takes that current through the 100R (5-8 mA; 1 mA on
+  VBUS through 1k) and holds the pin at about -0.4 V, so the chip's own
+  diode passes well under its 5 mA limit. With the first draft's 10R the
+  BAT46 would have carried 40-200 mA and let the pin reach -0.55 to -1 V.
+  Their leakage flows through the 100R: up to 15-20 µA each at 60 V and
+  60 °C, so IN+ and IN- can differ by up to about 1-2 mV in the worst case
+  (0.2-0.4 A at 5 mR); typically they leak alike and the difference is a
+  few µV. It drifts with temperature, so the zero offset removes only part
+  of it.
 
 ## INA228 settings
 
@@ -69,12 +77,12 @@ GND). The adapters carry only the chip.
 ## Own consumption
 
 About 60 mA from 12 V: the Pico (about 25 mA at 5 V through the R-78E), the
-SP3485, and the three INA228s (0.7 mA each). The silkscreen says max 0.1 A,
+MAX3485, and the three INA228s (0.7 mA each). The silkscreen says max 0.1 A,
 fuse 1 A.
 
 ## Layout
 
 One channel per edge (CH1 left, CH2 bottom, CH3 right), each with its tabs,
-shunt, TVS, 10R and adapter together. Four channels didn't fit: each one
+shunt, TVS, series resistors and adapter together. Four channels didn't fit: each one
 needs about 670 mm² once the tabs have their 6 mm finger room, and four
 would have filled every free part of the board.

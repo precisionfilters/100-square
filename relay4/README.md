@@ -28,8 +28,12 @@ bank, e.g. the IO16 board's J1 or J3. Two identical boards cover one
 
 - **Chaining:** ribbon from the IO16 OUT1-8 header to board A's IN, and from
   board A's THRU to board B's IN. Board A switches OUT1-4, board B OUT5-8.
-- **Coil power** comes from bank V+ (pins 1, 3). Feed it either from this
-  board's J5 or from the IO16 board's J5 - one supply, not two different ones.
+- **Coil power** comes from bank V+ (pins 1, 3), which the ribbon joins to
+  the driver board's V+. Normally leave relay4's J5 / J50 unconnected and let
+  the driver board's 12 V feed power the coils (they are that bank's load,
+  already in its 12 V maximum). Feed relay4's J5 only when the driver board
+  has no 12 V feed of its own; it then powers the driver board too, through
+  the ribbon, so fuse it for both. Never feed both from different supplies.
 - **Loads** connect to the 6.35 mm quick-connect tabs on top of each relay,
   never through the PCB. The relay's contact pins are soldered for strength
   only and are isolated, with 3.2 mm clear of all other copper.
@@ -41,7 +45,8 @@ bank, e.g. the IO16 board's J1 or J3. Two identical boards cover one
   plan on less than the resistive figure.
 - **Coil:** 12 VDC, 144 ohm, 83 mA, 1 W; operates at 9 V, releases below 1.2 V.
 - **12 V current: 0.35 A max for this board (4 coils + LEDs), 0.7 A when it
-  also powers a second board through THRU. Fuse the 12 V feed at 1 A.** Fuse
+  also powers a second board through THRU. Fuse the 12 V feed at 2 A**
+  (1.5 x 0.7 A), or for the whole group if it also powers the driver board. Fuse
   every load circuit separately, sized for its wire.
 
 ## Parts per relay
@@ -79,6 +84,6 @@ the cases are `../BOARD_SERIES.md` section 3b.
 
 | Connection | Protection | Results |
 |---|---|---|
-| J1 IN / J2 THRU, channel pins | 144R coil to V+, 1N4001 across it, 2k2 + LED | N1, relay4 off and the driver board on: the coils have no supply, nothing happens. N2: D1 blocks; installed, the ribbon's GND carries the reversed supply until its fuse blows. N3, channels swapped: the wrong relay. N4, a channel pin on GND: that relay stays on with the full supply on its coil (up to 139 % of rated power at 14.6 V): it runs warm but is not harmed in normal use |
+| J1 IN / J2 THRU, channel pins | 144R coil to V+, 1N4001 across it, 2k2 + LED | N1, relay4's own 12 V off and the driver board on: the driver's bank V+ powers the coils through the ribbon, so the relays still switch (the normal way to run it); D1 keeps that V+ off J5. N2: D1 blocks; installed, the ribbon's GND carries the reversed supply until its fuse blows. N3, channels swapped: the wrong relay. N4, a channel pin on GND: that relay stays on with the full supply on its coil (up to 139 % of rated power at 14.6 V): it runs warm but is not harmed in normal use |
 | J1 / J2 pins 1, 3 | V+ behind D1 | N4: the feeding board's fuse blows |
 | K1-K4 contact tabs | not on any net; 3.2 mm keep-out; the load's own fuse | N3, NO and NC swapped: the load works backwards. **Known limit:** contacts rated 20 A at up to 28 VDC (30 A at 240 VAC); no DC rating above 28 V. Fuse every load (ATO, 20 A or less) near its source |

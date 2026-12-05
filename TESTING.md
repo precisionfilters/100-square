@@ -35,7 +35,7 @@ being checked are explained in [DESIGN.md](DESIGN.md).
   - DIP sockets and chips: notch matches the silkscreen
   - resistor networks: dot (pin 1) = square pad
   - Pico: USB end towards the board edge
-- [ ] Chips (ULN2803A, SP3485, MCP23017, 74HC4051) **out of their sockets**
+- [ ] Chips (ULN2803A, MAX3485, MCP23017, 74HC4051) **out of their sockets**
       for the first power-up. If the Pico is on headers, leave it out too.
 - [ ] No solder bridges, especially on 2.54 mm headers and any SOIC chips.
 - [ ] Resistance, 12 V + to GND: above 1 kohm. Anything under 100 ohm is a
@@ -165,7 +165,7 @@ program polling the board under test once a second.
 - [ ] **N3, A and B swapped** at this board's J6: no answers from it, the
       rest of the bus keeps working; swap back: it answers again.
 - [ ] **N4, A shorted to GND** (J6 pin 1 to pin 3) for 10 s: the bus stops;
-      the SP3485 stays cool. Remove the short: everything answers, and only
+      the MAX3485 stays cool. Remove the short: everything answers, and only
       the bad-CRC counters have moved. Repeat with B (pin 2 to pin 3).
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)

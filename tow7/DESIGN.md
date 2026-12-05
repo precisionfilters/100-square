@@ -55,7 +55,9 @@ pads still inside their lanes, leaving 7 mm between their bodies to pull a
 breaker. `../lib/check_connector_room.py tow7` checks the tabs: 0 problems.
 
 **Current:** by the IPC-2221 chart, two 9 mm layers of 1 oz copper carry 20 A
-with about a 10 °C rise, so 1 oz (the series standard) is enough. v1 needed
+with about a 10 °C rise, so 1 oz (the series standard) is enough. The
+limit is the tab: Keystone rates the 1287-ST at **15 A**, so each line is
+rated 15 A continuous. v1 needed
 2 oz because its 5 mm pole pitch left only 4 mm lanes.
 
 ## 3. Fused outputs
@@ -99,14 +101,23 @@ line -> 2k2 -> 1N4148 -> LED -> GND.
   gone and the magnets' current has to go somewhere: without D7 it would
   drive BRAKE hundreds of volts negative, past the 1N4148's 100 V, into the
   LED. D7 (3 A, 200 A surge) carries it for the few tens of milliseconds it
-  takes to die away, and holds BRAKE at about -1 V. In normal use it is
-  reverse-biased and does nothing. It lies across the BRAKE lane's left
+  takes to die away, and holds BRAKE at about -1 V. **Known limit:** most
+  brake controllers drive the magnets with PWM, and in each off-time the
+  magnets' current freewheels through whichever diode is closest. D7 sits
+  at the magnets, so it carries much of that current while the brakes are
+  on: on average I x D x (1 - D), about 3 A for two axles at half braking
+  and up to 5 A for three, around the 1N5408's 3 A rating. It is fine for
+  normal stops; on long downgrades with the brakes held, a 6 A diode
+  (6A10) in the same holes runs cooler (DO-201AD-size body, check the
+  leads fit the 1.4 mm holes). It lies across the BRAKE lane's left
   edge (cathode in the lane, anode on the GND pour), so the lane can run
   on down to J24.
 - **J24, the breakaway switch's output.** The BRAKE lane runs on past D7
   to a third BRAKE tab at the bottom of its column, where the extra GND J32
   used to be (J32 moved under the LEFT column). The breakaway battery drives
-  the magnets through it (12-20 A while the switch is pulled); D7 is
+  the magnets through it (12-20 A while the switch is pulled, past the
+  tab's 15 A rating for a three-axle trailer, but only until the
+  breakaway battery runs down or the pin is reset); D7 is
   reverse-biased then and the BRAKE LED lights.
 - **Colours:** brake blue, tail green, +12V AUX red, turns amber, reverse
   white.

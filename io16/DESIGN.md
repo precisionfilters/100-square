@@ -13,7 +13,7 @@ Shared theory: [../DESIGN.md](../DESIGN.md).
  J1 OUT1-8  <── U2 ULN2803A <── GP15..GP8 ───────────┤
  J3 OUT9-16 <── U3 ULN2803A <── GP0..GP7  ───────────┤
                                                      │
- J6/J7 RS485 <── U4 SP3485 <── GP27 TX, GP28 RX, GP16 DE
+ J6/J7 RS485 <── U4 MAX3485 <── GP27 TX, GP28 RX, GP16 DE
  J5 12 V ──> D80 ──> V+ (bank pins 1,3) and D81 -> U5 R-78E -> D82 -> VSYS        USB ──> Pico
 ```
 
@@ -24,12 +24,12 @@ Shared theory: [../DESIGN.md](../DESIGN.md).
 | Inputs 1-7 | R11-R17 47k, D11-D17 3V3 Zener, C11-C17 100n, R21-R27 2k2 + D21-D27 LED | Shared IN bank, [DESIGN.md section 5](../DESIGN.md). On at about 3.9 V, 24 V tolerant, LED lit by the input itself |
 | Outputs 1-8 | U2 ULN2803A, R1-R8 2k2 + D1-D8 LED | Shared OUT-SINK bank, [section 6](../DESIGN.md). Up to about 300 mA per channel from 3.3 V drive; about 1 A per bank |
 | Outputs 9-16 | U3 ULN2803A, R31-R38 2k2 + D31-D38 LED | Same as outputs 1-8 |
-| RS485 | U4 SP3485, R71-R75, C71, JP1, JP2, J6, J7 | Shared, [section 4](../DESIGN.md) |
+| RS485 | U4 MAX3485, R71-R75, C71, JP1, JP2, J6, J7 | Shared, [section 4](../DESIGN.md) |
 | 5 V supply | D81, U5 R-78E5.0-0.5, C81, C82, D82 | Shared, [section 3](../DESIGN.md) |
 
 ### Why IN8 is gone
 
-The SP3485 needs a direction pin and GP16 was the last free one, so v2 traded
+The MAX3485 needs a direction pin and GP16 was the last free one, so v2 traded
 input 8 for RS485. J2 pin 19 is left unconnected rather than grounded: a
 sensor wired to "IN8" by mistake sees an open circuit instead of a short.
 
@@ -52,7 +52,7 @@ rotated so each channel's input and output pins share a row. Firmware maps:
 | Two output banks at their 1 A limit | 2.0 A |
 | 16 output LEDs at 4.5 mA (only while their output is on) | 0.07 A |
 | Pico + RS485 (through U5) | 0.06-0.1 A |
-| **Total** | **about 2.2 A, so a 3 A fuse** |
+| **Total** | **about 2.2 A, so a 4 A fuse** (1.5 x, the series rule) |
 
 The board copper carries V+ on 1 mm tracks plus a solid ground pour on both
 layers; the bank current really flows in the ribbon wires.

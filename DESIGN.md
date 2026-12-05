@@ -84,7 +84,7 @@ V+ --|>|-- VIN --[R-78E]-- +5V --|>|-- VSYS (Pico pin 39)
 
 ```
 Pico GPIO TX --> DI  ┐
-Pico GPIO RX <-- RO  ├ SP3485 (3.3 V) ── A ──┬── J6 pin 1 ── J7 pin 1 ── (to the next board)
+Pico GPIO RX <-- RO  ├ MAX3485 (3.3 V) ─ A ──┬── J6 pin 1 ── J7 pin 1 ── (to the next board)
 Pico GPIO DE --> DE  │                  B ──┼── J6 pin 2 ── J7 pin 2
              └-> RE# ┘                     GND ─ J6 pin 3 ── J7 pin 3
 ```
@@ -333,18 +333,21 @@ between USB and 12 V; either can be present alone or both together.
 
 ### RS485 (J6 / J7: 1 A, 2 B, 3 GND)
 
-SP3485: A and B take ±15 V absolute (-7 to +12 V working); the driver is
-current-limited and shuts down when hot. R71 (TERM) and R72 / R73 (BIAS) are
+MAX3485 (MAX3485CPA+, DIP-8): A and B take -7.5 to +12.5 V absolute (-7 to
++12 V working); the driver is current-limited and shuts down when hot. The
+series first used the SP3485 (±15 V absolute), but it is no longer made in
+DIP; the user chose the through-hole MAX3485 over a surface-mount SP3485
+(2026-12-04). R71 (TERM) and R72 / R73 (BIAS) are
 1/4 W.
 
 | Case | Result |
 |---|---|
-| N1, this board off, the bus live | The unpowered SP3485 stays high-impedance; nothing is harmed. If this board carries the BIAS jumpers, R72 (390R from A to 3V3) passes a few mA from the bus into its dead 3V3 rail: harmless, but the bus has no idle bias while the board is off. Put BIAS on a board that is powered whenever the bus is used |
+| N1, this board off, the bus live | The unpowered MAX3485 stays high-impedance; nothing is harmed. If this board carries the BIAS jumpers, R72 (390R from A to 3V3) passes a few mA from the bus into its dead 3V3 rail: harmless, but the bus has no idle bias while the board is off. Put BIAS on a board that is powered whenever the bus is used |
 | N2 | see 12 V input |
 | N3, A and B swapped | No communication; nothing is harmed |
 | N3, a cable with pin 1 and pin 3 swapped | One board's A or B lands on the other's GND: the driver current-limits, the bus is down, nothing is harmed |
 | N4, A or B shorted to GND | The same: bus down, driver current-limited |
-| Known, out of scope | 12-14.6 V on A or B: the SP3485 survives (0.4 V inside its limit), but with BIAS fitted R72 / R73 overheat (0.33 / 0.55 W) and R72 pushes about 29 mA into 3V3. Use only the SP3485: the MAX3485 (+12.5 V) and SN65HVD3082E (+14 V) have less margin |
+| Known, out of scope | 12-14.6 V on A or B (a 12 V wire shorted onto the bus): **the MAX3485 can fail** (+12.5 V absolute; a surface-mount SP3485EN, ±15 V, would survive), and with BIAS fitted R72 / R73 overheat (0.33 / 0.55 W) and R72 pushes about 29 mA into 3V3. Keep 12 V wiring away from the bus cable; the chip is in a socket, so a failed one is a plug-in swap |
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)
 

@@ -46,7 +46,13 @@ N  ────────────────────────┴�
 - Ratio (2 x 1.1M + 10k) / 10k = 221. 120 V rms = 170 V peak -> 0.77 V at
   INP; linear range ±1 V = 156 V rms; clips at ±1.25 V = 195 V rms.
 - R1, R2: high-voltage axial resistors (e.g. Vishay VR25, 1.6 kV each),
-  7.62 mm pitch, so a surge spreads over two parts and 5 mm of air.
+  7.62 mm pitch, laid **end to end in one row** with the L1 (L2) end
+  outermost, so a surge spreads over two parts. No low-voltage pad sits
+  beside an L or L-A pad: measured on the board, L1 / L2 copper is at least
+  5.5 mm from every other net (more than 8 mm from VS1 / VS2), and the
+  mid-point L1A / L2A at least 4.4 mm. (An earlier, folded layout put the
+  L1 end 2 mm from VS1, so a flashover there would have skipped both
+  resistors.) R3 / R13 stand upright between the two capacitor rows.
 - R3: 10k 0.1 % (sets the gain). C1 1 nF C0G: input filter (16 kHz with R3),
   as TI recommends.
 - Decoupling exactly as TI SBASA34B section 7.4: 1 u + 1 n on DCDC_OUT /

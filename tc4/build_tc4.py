@@ -10,7 +10,7 @@ Thermocouples: socket -> 10n across T+/T- -> MAX31855K (SOIC-8, 3V3), SPI0:
 GP2 = SCK, GP0 = SO (MISO), chip selects GP1, GP3, GP5, GP6 for TC1-TC4.
 GP4 is spare.
 
-RS485 (Modbus RTU): SP3485 on GP27 (TX), GP28 (RX), GP7 (DE); U5 (R-78E5.0-0.5)
+RS485 (Modbus RTU): MAX3485 on GP27 (TX), GP28 (RX), GP7 (DE); U5 (R-78E5.0-0.5)
 feeds VSYS from the 12 V input.  The RS485/5 V block is shared with io16:
 ../lib/pico_rs485_block.py.
 
@@ -69,9 +69,9 @@ for n, p in PICO_IN.items():
     pico_nets[str(p)] = f"SIG{n}"
 for p, nn in PICO_TC.items():
     pico_nets[str(p)] = nn
-pico_nets["32"] = "TX485"      # GP27 -> SP3485 DI (PIO UART)
-pico_nets["34"] = "RX485"      # GP28 <- SP3485 RO
-pico_nets["10"] = "DE485"      # GP7  -> SP3485 DE + RE#
+pico_nets["32"] = "TX485"      # GP27 -> MAX3485 DI (PIO UART)
+pico_nets["34"] = "RX485"      # GP28 <- MAX3485 RO
+pico_nets["10"] = "DE485"      # GP7  -> MAX3485 DE + RE#
 pico_nets["39"] = "VSYS"       # from the on-board 5 V regulator
 pico_nets["36"] = "3V3"
 

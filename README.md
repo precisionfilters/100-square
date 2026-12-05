@@ -138,16 +138,17 @@ What one of each board actually costs you:
 - **Total: about $1,100-1,150 plus shipping.**
 
 Buying for all the boards at once brings the parts down by roughly 10-15 %.
-Nine boards share the Pico, SP3485, 5 V module and JST-XH parts, and the
+Nine boards share the Pico, MAX3485, 5 V module and JST-XH parts, and the
 resistors, LEDs and capacitors reach the 10- and 100-piece price breaks.
 
 ## Ordering
 
 Upload `<board>_gerbers.zip` to JLCPCB, PCBWay or similar: 2 layers, 1.6 mm,
 1 oz copper; the outline fits their 100 x 100 mm price tier. Parts are in
-`bom_<board>.csv`; everything is through-hole except the MAX31855 chips on
-tc4 (on the underside, below each thermocouple socket) and the MCP3421 on
-bat1.
+`bom_<board>.csv`; everything is through-hole except the parts in
+BOARD_SERIES.md section 3a: the MAX31855 chips on tc4 (on the underside, below each
+thermocouple socket), the MCP3421 on bat1, the AMC3330s on ac2, and the
+ADS1220, ISO7741 and BAV199s on ohm1. All of them are on hand-solder pads.
 
 Choose the ENIG finish if you can (bat1 at least): it resists corrosion
 better than HASL. After the bench tests, every board is cleaned, masked and

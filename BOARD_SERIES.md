@@ -79,6 +79,13 @@ Compatibility rules:
   reversed feed reaches nothing, output banks included. It drops about 0.45 V.
 - Boards that power themselves (e.g. from USB) still fit the tabs so a GND
   connection is always available; their +12 V tab feeds the board's bank V+.
+- **A ribbon joins the two boards' V+** (bank pins 1 and 3 are each board's
+  V+, behind its own 1N5822). Two boards on one ribbon are one supply
+  group: either board's 12 V feed powers both (a Pico board's 5 V module
+  and Pico included), and with both fed, the two diodes share the load.
+  Feed a group from **one** 12 V tab, on the board whose fuse covers the
+  group's total, and leave the other board's 12 V tabs unconnected (relay4
+  normally takes its coil power from the driver board's bank this way).
 - GND is common to every board through the even bank pins and the power
   terminal; nothing in the series is isolated unless a board says so.
 - **Every board states its maximum 12 V current and the fuse to use**, on the
@@ -155,11 +162,13 @@ per board and kept in flash). USB stays as a second port where a board has it.
   jumpers and their resistors kept out of the connectors' finger room.
 - **Termination:** 120 R across A-B on a jumper (**TERM**), fitted only on the
   two boards at the physical ends of the cable.
-- **Bias:** 390 R A to 3.3 V and B to GND on two jumpers (**BIAS**), fitted on
+- **Bias:** 390 R A to 3.3 V and B to GND on two jumpers (**BIAS**, a 2x2
+  header fitted with two shunts along its rows; 3V3 and GND sit on the
+  diagonal, so shunts turned 90 degrees can't short 3V3), fitted on
   exactly one board per bus (or none if the master biases the line). With both
   ends terminated that gives 0.24 V across A-B (receivers need 0.2 V).
-- **Transceiver:** 3.3 V half-duplex in the standard 8-pin pinout (SP3485,
-  DIP-8), direction driven by the microcontroller (DE + RE# tied, pulled down
+- **Transceiver:** 3.3 V half-duplex in the standard 8-pin pinout (MAX3485CPA+,
+  DIP-8; the SP3485 is no longer made in DIP), direction driven by the microcontroller (DE + RE# tied, pulled down
   so a booting board only listens).
 - **Power:** a board with an RS485 port must run from the 12 V input alone (the
   Pico boards: 1N5822 -> V+ -> 1N4001 -> R-78E5.0-0.5 switcher -> 1N5819 -> VSYS,
@@ -235,13 +244,13 @@ generate them; the source datasheets are in `lib/datasheets/`.
 
 | Folder | Board | 12 V max | Fuse | Series status |
 |---|---|---|---|---|
-| `io16/` | IO16 v2: Raspberry Pi Pico, 2 x OUT-SINK (16), 1 x IN (7, pin 19 n/c), RS485 Modbus + USB | 2.2 A | 3 A | **Compliant** |
+| `io16/` | IO16 v2: Raspberry Pi Pico, 2 x OUT-SINK (16), 1 x IN (7, pin 19 n/c), RS485 Modbus + USB | 2.2 A | 4 A | **Compliant** |
 | `tc4/` | TC4 v2 (I/O + thermocouples): Pico, 1 x OUT-SINK (8), 1 x IN (8), 4 x type-K (MAX31855K under each socket on the board's underside; Omega PCC-SMP sockets, TC1 on the left edge, TC2-TC4 on the bottom edge), RS485 Modbus + USB | 1.15 A | 2 A | **Compliant** |
 | `ui2/` | UI board: Pico, 2 x 20x4 HD44780 displays, 1 x OUT-SINK (8 LEDs, via MCP23017 + ULN2803A), 1 x IN-SW (8 buttons), 2 rotary encoders, RS485 Modbus + USB | 1.25 A | 2 A | **Compliant** |
 | `level8/` | RV level sensor, 8 probes + common: Raspberry Pi Pico, 1 x PROBE (8), per-channel LEDs, RS485 Modbus + USB | 0.1 A | 1 A | **Compliant** |
 | `bat1/` | Battery monitor, one 200 A / 75 mV shunt: Pico, MCP3421 shunt ADC, battery voltage, 2 NTC inputs, 1 x OUT-SINK (8 alarm outputs), RS485 Modbus + USB | 1.05 A (about 10 mA itself) | 2 A | **Compliant** |
-| `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 1 A | **Compliant** |
-| `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, a BRAKE tab for the breakaway switch, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines up to 20 A each) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
+| `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 2 A | **Compliant** |
+| `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, a BRAKE tab for the breakaway switch, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines 15 A each, the tab's rating) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
 | `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB | 0.15 A (about 60 mA) | 1 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
 | `dc3/` | DC power monitor, 3 channels (one per edge), 0-60 V, 10 A each on the board or an external shunt: Pico, 3 x INA228 on plug-in adapters, 5 mR through-hole shunts, IN / OUT on 1287-ST tabs, RS485 Modbus + USB | 0.1 A (about 60 mA) | 1 A | **Compliant** (no banks: a measurement board) |
 | `ohm1/` | Resistance meter, 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated measuring side (30 V DC tolerant): Pico, ADS1220 with ratiometric current source and divider ranges, ISO7741 + NME0509, 4 reed relays, short buzzer, 4 mm sockets on the bottom edge + JST-XH, RS485 Modbus + USB | 0.1 A (about 70 mA) | 1 A | **Compliant** (no banks: a measurement board) |

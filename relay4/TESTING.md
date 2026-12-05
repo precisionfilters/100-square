@@ -44,7 +44,8 @@ relay4 has no Pico, so only the 12 V parts of common step C7 apply.
       limit 500 mA: the supply runs into its limit through the ribbon's GND
       (in use, relay4's 12 V fuse blows); the ribbon stays cool.
 - [ ] **N1:** relay4's 12 V off, the I/O board on and switching its outputs:
-      no relay clicks, nothing gets warm.
+      the relays click, powered from the I/O board's bank V+ through the
+      ribbon; J5 reads 0 V (D1 blocks); nothing gets warm.
 - [ ] **N4, a channel pin held on GND for 10 minutes** at 14.6 V (the
       highest charging voltage): that relay stays on; its coil gets warm but
       not too hot to touch.

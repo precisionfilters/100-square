@@ -7,10 +7,10 @@ Each channel (identical):
     13FR005E, 15.24 mm lead pitch); IN -> tab -> shunt -> tab -> OUT on 6 mm
     pours on both layers
   - INA228 (85 V, 20-bit, I2C) on an MSOP-10 -> DIP-10 adapter in a socket;
-    IN+ / IN- / VBUS through 10R each, tracked from the shunt pads (Kelvin);
+    IN+ / IN- / VBUS through 100R, 100R, 1k, tracked from the shunt pads (Kelvin);
     VBUS = the IN side; 100n on VS
-  - P6KE68A TVS from IN to GND
-  - BAT46 (100 V Schottky) from GND to the chip side of each 10R: holds the
+  - 1.5KE68A TVS (upright DO-201AD) from IN to GND
+  - BAT46 (100 V Schottky) from GND to the chip side of each series resistor: holds the
     INA228 pins above -0.3 V if the TVS conducts forward (12 V feed reversed
     with a channel near 0 V)
   - address straps on the board: CH1 0x40, CH2 0x41, CH3 0x44
@@ -52,7 +52,7 @@ RV = ("Resistor_THT", "R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical")
 CD3 = ("Capacitor_THT", "C_Disc_D3.0mm_W1.6mm_P2.50mm")
 HOLE = ("MountingHole", "MountingHole_3.2mm_M3")
 SHUNT = ("Resistor_THT", "R_Bare_Metal_Element_L16.3mm_W4.8mm_P15.30mm")   # 3 W, fits 15.24 mm leads
-DO15 = ("Diode_THT", "D_DO-15_P10.16mm_Horizontal")
+DO201V = ("Diode_THT", "D_DO-201AD_P5.08mm_Vertical_AnodeUp")   # 1.5KE TVS, pad 1 K (body)
 DO35V = ("Diode_THT", "D_DO-35_SOD27_P2.54mm_Vertical_AnodeUp")    # pad 1 K (body), pad 2 A
 INA = (RVLIB, "INA228_MSOP10-DIP10_Adapter_W7.62mm_Socket")
 QC = (RVLIB, "Keystone_1287-ST_QuickFit_6.35mm_Vertical")
@@ -75,16 +75,17 @@ def ina(n, a1, a0):
 
 
 def sense_r(n, ref_p, ref_n, ref_v, pos_p, pos_n, pos_v, rot):
-    """10R in series with IN+, IN- and VBUS (pad 1 on the shunt side)."""
+    """100R in IN+ / IN-, 1k in VBUS (pad 1 on the shunt side): enough that the
+    BAT46s, not the chip's own diodes, take a reversed-feed current."""
     parts = [
-        (ref_p, RV, "10", pos_p, rot, {"1": f"CH{n}_IN", "2": f"CH{n}_INP"}),
-        (ref_n, RV, "10", pos_n, rot, {"1": f"CH{n}_OUT", "2": f"CH{n}_INN"}),
-        (ref_v, RV, "10", pos_v, rot, {"1": f"CH{n}_IN", "2": f"CH{n}_VBUS"}),
+        (ref_p, RV, "100", pos_p, rot, {"1": f"CH{n}_IN", "2": f"CH{n}_INP"}),
+        (ref_n, RV, "100", pos_n, rot, {"1": f"CH{n}_OUT", "2": f"CH{n}_INN"}),
+        (ref_v, RV, "1k", pos_v, rot, {"1": f"CH{n}_IN", "2": f"CH{n}_VBUS"}),
     ]
-    # a BAT46 beside each 10R's chip-side pad: K to the pin's net, A to GND
+    # a BAT46 beside each series resistor's chip-side pad: K to the pin's net, A to GND
     for ref, (x, y), sig in ((ref_p, pos_p, "INP"), (ref_n, pos_n, "INN"), (ref_v, pos_v, "VBUS")):
         dref = "D" + ref[1:]
-        if rot == 0:      # row: diode above, K over the 10R's pad 2, A over its pad 1
+        if rot == 0:      # row: diode above, K over the resistor's pad 2, A over its pad 1
             parts.append((dref, DO35V, "BAT46", (x + 2.54, y - 2.9), 180, {"1": f"CH{n}_{sig}", "2": "GND"}))
         else:             # column (rot 90, pad 2 above pad 1): diode to the left
             parts.append((dref, DO35V, "BAT46", (x - 2.8, y - 2.54), 270, {"1": f"CH{n}_{sig}", "2": "GND"}))
@@ -105,7 +106,7 @@ PARTS = [
     ("R1", SHUNT, "5m 3W", (15.5, 34.7), 270, {"1": "CH1_OUT", "2": "CH1_IN"}),
     ("U2", INA, "INA228", (32.5, 47.0), 180, ina(1, "GND", "GND")),
     ("C1", CD3, "100n", (23.0, 30.3), 0, {"1": "3V3", "2": "GND"}),
-    ("D1", DO15, "P6KE68A", (14.0, 62.0), 0, {"1": "CH1_IN", "2": "GND"}),
+    ("D1", DO201V, "1.5KE68A", (16.0, 62.5), 0, {"1": "CH1_IN", "2": "GND"}),
 ] + sense_r(1, "R11", "R12", "R13", (20.0, 55.5), (25.5, 55.5), (31.0, 55.5), 0) + [
 
     # ---------------- CH2: bottom edge (OUT left, IN right) ----------------
@@ -114,7 +115,7 @@ PARTS = [
     ("R2", SHUNT, "5m 3W", (27.0, 80.0), 0, {"1": "CH2_OUT", "2": "CH2_IN"}),
     ("U3", INA, "INA228", (42.0, 60.0), 270, ina(2, "GND", "3V3")),
     ("C2", CD3, "100n", (24.0, 70.0), 90, {"1": "3V3", "2": "GND"}),
-    ("D2", DO15, "P6KE68A", (49.0, 83.5), 90, {"1": "CH2_IN", "2": "GND"}),
+    ("D2", DO201V, "1.5KE68A", (49.0, 81.0), 90, {"1": "CH2_IN", "2": "GND"}),
 ] + sense_r(2, "R21", "R22", "R23", (40.5, 75.0), (35.0, 75.0), (29.5, 75.0), 0) + [
 
     # ---------------- CH3: right edge (IN above, OUT below) ----------------
@@ -123,7 +124,7 @@ PARTS = [
     ("R3", SHUNT, "5m 3W", (82.5, 28.7), 270, {"1": "CH3_IN", "2": "CH3_OUT"}),
     ("U6", INA, "INA228", (62.3, 32.0), 0, ina(3, "3V3", "GND")),
     ("C3", CD3, "100n", (74.0, 48.8), 0, {"1": "3V3", "2": "GND"}),
-    ("D3", DO15, "P6KE68A", (84.0, 22.5), 180, {"1": "CH3_IN", "2": "GND"}),
+    ("D3", DO201V, "1.5KE68A", (84.0, 22.5), 180, {"1": "CH3_IN", "2": "GND"}),
 ] + sense_r(3, "R31", "R32", "R33", (77.2, 33.5), (77.2, 39.5), (77.2, 45.5), 90) + [
 
     # ---------------- I2C and ALERT pull-ups, under CH3 ----------------

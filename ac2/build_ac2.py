@@ -125,14 +125,17 @@ PARTS = [
     ("J2", QC, "N", (33.5, TAB_MAINS_Y), 0, {"1": "N"}),
     ("J3", QC, "L2", (49.0, TAB_MAINS_Y), 0, {"1": "L2"}),
     # leg 1: L1 -> R1 -> R2 -> VS1 -> R3 (10 k) -> N
-    ("R1", RH, "1.1M HV", (21.92, ROW2), 180, {"1": "L1", "2": "L1A"}),
-    ("R2", RH, "1.1M HV", (14.3, ROW1), 0, {"1": "L1A", "2": "VS1"}),
-    ("R3", RH, "10k 0.1%", (24.2, ROW1), 0, {"1": "VS1", "2": "N"}),
+    # R1 and R2 end to end in one row, the L1 end outermost: no low-voltage
+    # pad sits beside an L1 or L1A pad, so a flashover can't skip a resistor.
+    # R3 stands in the gap between the two capacitor rows.
+    ("R1", RH, "1.1M HV", (14.3, ROW2), 0, {"1": "L1", "2": "L1A"}),
+    ("R2", RH, "1.1M HV", (24.2, ROW2), 0, {"1": "L1A", "2": "VS1"}),
+    ("R3", RH, "10k 0.1%", (30.0, 79.0), 90, {"1": "VS1", "2": "N"}),
     ("U2", DWE16, "AMC3330", (AMC_X[0], YB), 90, amc(1)),
     # leg 2, mirrored where the tab is
-    ("R11", RH, "1.1M HV", (43.62, ROW2), 180, {"1": "L2", "2": "L2A"}),
-    ("R12", RH, "1.1M HV", (36.0, ROW1), 0, {"1": "L2A", "2": "VS2"}),
-    ("R13", RH, "10k 0.1%", (45.9, ROW1), 0, {"1": "VS2", "2": "N"}),
+    ("R11", RH, "1.1M HV", (53.52, ROW2), 180, {"1": "L2", "2": "L2A"}),
+    ("R12", RH, "1.1M HV", (43.62, ROW2), 180, {"1": "L2A", "2": "VS2"}),
+    ("R13", RH, "10k 0.1%", (35.0, 79.0), 90, {"1": "VS2", "2": "N"}),
     ("U3", DWE16, "AMC3330", (AMC_X[1], YB), 90, amc(2)),
     # ---------------- RS485 pull-ups moved clear of the isolation gap ----------------
     # (see the RS485 block below)

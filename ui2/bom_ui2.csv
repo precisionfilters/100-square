@@ -21,7 +21,7 @@ Encoders,2,24-detent rotary encoder with push switch (Bourns PEC11R-4220F-S0024 
 R31-R36,6,10k,1/4 W axial mounted upright,Encoder pull-ups (A / B / switch)
 R41-R46,6,10k,1/4 W axial mounted upright,Encoder series resistors
 C31-C36,6,10n,Ceramic disc 2.5 mm pitch,Encoder filter caps
-U4,1,SP3485EN / SP3485CP (3.3 V RS485 transceiver),DIP-8 (8-pin socket optional),Standard 8-pin RS485 pinout
+U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
 C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
 R71,1,120,1/4 W axial mounted upright,Bus termination (switched by JP1)
 R72 R73,2,390,1/4 W axial mounted upright,Bus bias A to 3V3 / B to GND (switched by JP2)

@@ -102,7 +102,7 @@ reported as faults, not temperatures.
 |---|---|
 | Pico at 125 MHz, through the switcher (about 85 % efficient) | about 9 mA |
 | Divider and NTCs | 0.25 mA + 0.3 mA |
-| SP3485 idle | about 0.3 mA |
+| MAX3485 idle | about 0.3 mA |
 | **Total** | **about 10 mA, roughly 7 Ah a month** |
 
 The board is powered from the load side of the shunt, so this draw is counted

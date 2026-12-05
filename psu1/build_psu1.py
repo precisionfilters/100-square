@@ -187,7 +187,11 @@ _row = [("R63", "46k4", "VMT", "VM"), ("R64", "10k", "VMT", "GND"), ("R65", "1M"
         ("R68", "26k1", "BATT", "GND"), ("R69", "560k", "BATT", "BATOK"), ("R70", "10k", "BATOK", "VREF"),
         ("D24", "BAT46", "BATT", "GND"), ("R71", "100k", "ACD", "ACOK"), ("C14", "220n", "ACD", "GND"),
         ("D25", "1N4148", "ACOK", "ACD"), ("R72", "47k", "NACOK", "VREF"), ("R73", "47k", "EN", "VREF"),
-        ("D26", "1N4148", "NACOK", "EN"), ("D27", "1N4148", "BATOK", "EN"), ("R74", "100k", "OSCP", "VCTL"),
+        ("D26", "1N4148", "NACOK", "EN"), ("D27", "1N4148", "BATOK", "EN"),
+        # C17 slows EN rising (47k x 100n: about 3.3 ms to REF) so Q4 turns on
+        # only after the AC switch's gates (100k discharge, about 1.5 ms) are
+        # off. EN still falls at once through D26 / D27, so Q4 turns off fast
+        ("C17", "100n", "EN", "GND"), ("R74", "100k", "OSCP", "VCTL"),
         ("R75", "100k", "OSCP", "GND"), ("R76", "100k", "OSCP", "OSC"), ("R77", "10k", "OSC", "VCTL"),
         ("R78", "100k", "OSCN", "OSC"), ("C15", "1n", "OSCN", "GND")]
 for _k, (_r, _v, _a, _b) in enumerate(_row):
@@ -220,12 +224,15 @@ R("R86", "10k", 71.6, E1, "G_3", "PC3")
 R("R90", "10k", 74.9, E1, "G_4", "PC4")
 D("D13", "1N4751A", 81.0, E1, "VPUMP", "GND", fp=D41)
 # E2: TL431 and the charger dividers; gate networks just above S_A and S_B
-R("R54", "453k", 2.1, E2, "TREF", "BAT")
-R("R55", "100k", 5.25, E2, "TREF", "GND")
+# 22k6 / 4k99: low enough that the TL431's 2-4 uA REF current adds only
+# 0.05-0.09 V (453k / 100k added 0.9-1.8 V); D32 keeps REF from being
+# pulled below its -0.05 mA limit when the battery is reversed
+R("R54", "22k6", 2.1, E2, "TREF", "BAT")
+R("R55", "4k99", 5.25, E2, "TREF", "GND")
 C("C10", "100n", 8.4, E2 + 0.3, "TREF", "GND", rot=90)
 TL431("U4", 11.0, E2 - 0.4, "TREF", "TLK")
 R("R53", "2k2", 18.7, E2, "TLK", "CHB")
-R("R56", "2k2", 22.0, E2, "LKC", "CHB")
+R("R56", "4k7", 22.0, E2, "LKC", "CHB")
 R("R82", "10k", 28.0, E2, "G_A", "PCA")
 R("R83", "100k", 31.3, E2, "S_A", "G_A")
 D("D14", "1N4744A", 34.6, E2, "G_A", "S_A", fp=D41)
@@ -244,11 +251,16 @@ PARTS += [
 R("R58", "1k", 9.3, 64.0, "CSB", "CH2")
 T("Q13", "BC327", 10.0, 72.0, "CSC", "CSB", "CH1", rot=90)
 T("Q12", "BC337", 10.1, 80.0, "LKC", "LKB", "LKE", rot=90)
-R("R57", "10k", 14.2, 89.5, "LKB", "GND")
+# R98 / R57 hold Q12's base at about 11.25 V while AC is on, so Q12 also
+# locks the charger off below about 10 V of battery (a flat or shorted
+# battery would overload R1); its trickle (about 1 mA) wakes a sleeping BMS
+R("R57", "33k", 14.2, 93.0, "LKB", "GND")
+R("R98", "10k7", 14.2, 87.0, "LKB", "CH1")
 
 # ---------------------------------------------------------------- corridor between S_A and BAT; right of S_B
 D("D5", "P6KE20CA", 40.6, 67.0, "BAT", "GND", fp=D15)
 D("D20", "1N4148", 40.6, 73.5, "BAT", "LKE")
+D("D32", "BAT46", 15.6, 64.0, "TREF", "GND")
 D("D6", "P6KE20A", 72.8, 61.0, "OUT", "GND", rot=0, fp=D15)
 C("C1", "470u 25V", 75.4, 71.0, "OUT", "GND", rot=90, fp=("Capacitor_THT", "CP_Radial_D8.0mm_P3.50mm"))
 

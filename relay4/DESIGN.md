@@ -41,13 +41,19 @@ into THRU switches them. One 8-channel bank, two boards, no settings.
 
 - **D1** (1N5822, 3 A Schottky) in series with the 12 V input (J5) protects the
   board from reversed polarity and feeds V+. V+ also goes out on J1/J2 pins 1
-  and 3, so the bank, the coils and a second board share one supply. Feed
-  coil power from this board's J5 or from the I/O board's J5, not both.
+  and 3, so the bank, the coils and a second board share one supply: the
+  ribbon joins this board's V+ to the I/O board's V+ (each behind its own
+  1N5822). Normally leave this board's J5 / J50 unconnected: the I/O
+  board's bank powers the coils, which are that bank's load and already in
+  its 12 V maximum. If J5 is fed as well, the two feeds share the coil
+  current and relay4's feed also powers the I/O board (its Pico included),
+  so feed one board per ribbon group, fused for the group's total
+  (`../BOARD_SERIES.md` section 3).
 - **Current:**
   - per relay: 83 mA coil + 4.5 mA LED
   - this board: about 0.35 A
   - with a second board on THRU: about 0.7 A
-  - **fuse 1 A**
+  - **fuse 2 A** (1.5 x 0.7 A, rounded up to a blade value)
 - **The ULN2803A at the far end** carries each coil's 83 mA (well inside its
   300 mA per channel), so four coils add 0.33 A to that bank's 1 A budget.
 

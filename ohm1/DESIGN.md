@@ -244,7 +244,8 @@ type, single-shot; SPI mode 1, 1 MHz):
   (8.1 mm between the rows). Outputs default high when side 1 is off, so
   CS rests high (deselected).
 - **Relays:** the reed relays carry the switching across: coil on the
-  Pico side, contacts on the isolated side (1.5 kV DC coil to contact).
+  Pico side, contacts on the isolated side (1 kV DC coil to contact for
+  the 12 V-coil version used).
 - **Board:** a 3 mm copper-free gap between the two grounds, crossed only
   by the NME0509, the ISO7741 and the four relays. The relays' coil pins
   sit in a Pico-side "tongue" reaching down into the isolated side, with
@@ -253,11 +254,19 @@ type, single-shot; SPI mode 1, 1 MHz):
 
 ## Reed relays K1-K4
 
-Standex **SIL05-1A72-71D** (SIL, 1 Form A, 5 V coil 500 Ω = 10 mA, built-in
-diode and magnetic shield; 200 V / 0.5 A / 10 W switching, 250 V across
-the open contact, 10^10 Ω across it (typical), 10^11 Ω and 1.5 kV DC coil
-to contact). Driven by a **ULN2003A** (DIP-16, COM to 5 V) from GP2-GP5 (table under
-"Pico pins"; channels 1 and 2 spare, inputs grounded).
+Standex **SIL12-1A72-71Q** (SIL, 1 Form A, 12 V coil 1000 Ω = 12 mA;
+option Q = built-in diode **and** magnetic shield, which matters with four
+reeds 5.7 mm apart; 200 V / 0.5 A / 10 W switching, 250 V across the open
+contact, 10^10 Ω across it (typical), 1 kV DC coil to contact). Coils on
+**V+**, driven by a **ULN2003A** (DIP-16, COM to V+) from GP2-GP5 (table
+under "Pico pins"; channels 1 and 2 spare, inputs grounded).
+
+Why 12 V coils: pull-in is 8.4 V maximum at 20 °C and rises 0.4 %/°C, so
+9.7 V at 60 °C and 10.1 V at the relay's 70 °C limit. The coil gets V+
+(11.6-14.2 V after D80) less the ULN2003A's 0.7-0.9 V: 10.7-13.5 V, above
+pull-in at any temperature. The first draft's SIL05-1A72-71D (option D:
+diode, no shield) got 4.1-4.3 V against a pull-in of 4.06 V at 60 °C: no
+margin.
 Pins: contacts 1 and 7 (the two ends), coil 3 (+) and 5 (−) in the middle,
 so the 3 mm gap runs between pins 1 / 3 and 5 / 7 (pad edges about 3.5 mm
 apart) with the coil tracks leaving on the Pico side.
@@ -269,7 +278,7 @@ apart) with the coil tracks leaving on the Pico side.
 | K3 | 1 MΩ range | Shorts the 9M1 |
 | K4 | Both divider ranges (opens every 10 s for the off reading) | AVDD to the divider |
 
-At most four are on at once (40 mA).
+At most four are on at once (48 mA from V+).
 
 ## Buffer and guard
 
@@ -332,7 +341,7 @@ burning (a repair, not a fire).
 |---|---|---|---|---|---|
 | F+, F- (jacks and XH-4 pins 1, 4) | 330R 2 W flameproof, BAV199 to the clamped rail | Up to 30 V DC: 34 mA into the 5V6 Zener (back-powering the ADS1220 to about 5.7 V, inside its rating; the 1N5819 keeps it out of the LDO); nothing hot. Up to 50 V: 330R at 1.4 W | Isolated side not involved | F+ / F- swapped: same reading (current direction only matters for diodes in the DUT) | Isolated: a terminal on the RV chassis does nothing. Terminals shorted together: reads 0, SHORT |
 | S+, S- (jacks and XH-4 pins 2, 3) | 10k 0.6 W, BAV199; 2k2 0.6 W in series with K1 / K2 | 30 V: 2.4 mA each | - | Sense clips on the wrong DUT ends with 2-wire selected, on a live circuit: K1 / K2 pass at most 14 mA through the 2k2. S+ / S- swapped in 4-wire: status "sense reversed", magnitude still right. Force and sense swapped (F+ ↔ S+): still a correct 4-wire reading | As above |
-| 12 V tabs, RS485 | Series standard (D80, SP3485 block) | Series standard | D80 blocks | A / B swapped: no comms, no damage | Series standard |
+| 12 V tabs, RS485 | Series standard (D80, MAX3485 block) | Series standard | D80 blocks | A / B swapped: no comms, no damage | Series standard |
 | Buzzer, LEDs | On the board only | - | - | - | - |
 
 Out of scope, recorded: mains or anything above about 58 V on the
@@ -398,10 +407,10 @@ ISO7741's Pico-side pins. GP7 and GP12-15 are spare.
 
 ## Own consumption
 
-At 5 V: Pico 25 mA, SP3485 1 mA, relays 40 mA (all four on), buzzer
-31 mA, LEDs 5 mA, isolated supply about 40 mA (15 mA at 9.3 V at 77 %,
-plus the NME0509's own loss) = about 140 mA, so about 70 mA from 12 V
-through the R-78E. The silkscreen says **max 0.1 A, fuse 1 A** (like dc3).
+At 5 V: Pico 25 mA, MAX3485 1 mA, buzzer 31 mA, LEDs 5 mA, isolated
+supply about 40 mA (15 mA at 9.3 V at 77 %, plus the NME0509's own loss) =
+about 100 mA, so about 50 mA from 12 V through the R-78E. The relays take
+48 mA straight from V+ with all four on: about 100 mA from 12 V in all. The silkscreen says **max 0.1 A, fuse 1 A** (like dc3).
 
 ## Draft Modbus map (board type 8)
 
@@ -441,7 +450,8 @@ ADS1220 answer).
 
 ## Choices made in review
 
-Settled by the datasheet check: the reed relay (SIL05-1A72-71D), the
+Settled by the datasheet check: the reed relay (SIL12-1A72-71Q; was
+SIL05-1A72-71D, changed 2026-12-04 for pull-in margin and the shield), the
 buzzer (CEM-1206S), the ISO7741 footprint (ac2's), the LDOs (LP2950-50 /
 -33 LPR).
 

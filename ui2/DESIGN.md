@@ -19,7 +19,7 @@ described here; its Modbus map is in
  U3 MCP23017 ── I2C1 (GP14 SDA, GP15 SCL, R1/R2 pull-ups), INTB ──> GP13
 
  J8, J9 encoders ──> 10k pull-up, 10k + 10n filter ──> GP0-GP2, GP3-GP5
- J6/J7 RS485 <── U4 SP3485 <── GP18 TX, GP17 RX, GP16 DE
+ J6/J7 RS485 <── U4 MAX3485 <── GP18 TX, GP17 RX, GP16 DE
  J5 12 V ──> D80 ──> V+ (LED bank) and D81 -> U5 R-78E5.0-1.0 -> +5 V (LCDs) and D82 -> VSYS
 ```
 
@@ -107,7 +107,7 @@ described here; its Modbus map is in
 | Pico running at 125 MHz | 20-25 mA at 5 V |
 | Two HD44780 controllers | 2-4 mA at 5 V |
 | Two contrast trimmers (10k across 5 V) | 1 mA at 5 V |
-| MCP23017, SP3485 receiving | about 1.5 mA at 3.3 V |
+| MCP23017, MAX3485 receiving | about 1.5 mA at 3.3 V |
 | Encoder pull-ups (only with a switch resting closed) | 0-2 mA at 3.3 V |
 | **Total** | about 30-35 mA at 5 V, so **about 15-20 mA from 12 V** |
 
@@ -127,7 +127,7 @@ The panel can be switched off on its 12 V feed and back on at any time:
 - **Start-up:** the Pico's firmware runs within about 0.1 s and the LCDs are
   ready about 40 ms after power, so the panel shows something within half a
   second.
-- **The bus keeps working:** an unpowered SP3485 holds A and B at high
+- **The bus keeps working:** an unpowered MAX3485 holds A and B at high
   impedance. Termination (JP1) is passive and fine either way. The **BIAS**
   resistors (JP2) hang off the 3.3 V rail, which disappears when the board is
   off, so fit BIAS on an always-on board instead.

@@ -3,7 +3,7 @@ U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W -
 U2 U3,2,AMC3330DWE (TI),SOIC-16 wide (surface mount - no through-hole version; 1.27 mm pitch; extended hand-solder pads),Reinforced isolated amplifier with integrated DC/DC; one per leg. Pin 1 (high side) toward the mains tabs. Tack one corner then drag-solder with flux
 U6,1,MCP3208-CI/P,DIP-16 + 16-pin socket,12-bit 8-channel SPI ADC
 U7,1,LM4040AIZ-2.5 (TI),TO-92,2.500 V shunt reference (A grade 0.1 %). Flat face toward U6 as on the silkscreen; pin 1 (NC) at the bottom
-U4,1,SP3485EN or SP3485CP,DIP-8 (+ socket optional),RS485 transceiver (series standard)
+U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
 U5,1,RECOM R-78E5.0-0.5,SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),12 V to 5 V switcher (series standard; two AMC3330s draw up to 82 mA)
 R1 R2 R11 R12,4,1.1M 1 % high voltage (Vishay VR25 or similar; 1.6 kV),Axial 0207 horizontal 7.62 mm,Mains voltage dividers. Use HV-rated parts here
 R3 R13,2,10k 0.1 % 25 ppm,Axial 0207 horizontal 7.62 mm,Divider sense resistors (set the voltage gain)
@@ -22,7 +22,7 @@ C4 C6 C14 C16,4,100n 50 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
 C2 C8 C12 C18,4,1u 25 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
 C21 C22,2,10n 50 V,Ceramic 2.5 mm pitch,CT input filter
 C23,1,10u 16 V,Radial electrolytic 5 mm,VMID
-C24 C25 C26 C71 C82,5,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; SP3485; 5 V
+C24 C25 C26 C71 C82,5,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; MAX3485; 5 V
 C81,1,1u 50 V,Ceramic 2.5 mm pitch,5 V regulator input
 D80,1,1N5822,DO-201AD upright,12 V reverse-polarity diode (series standard)
 D81,1,1N4001,DO-41 upright,Regulator input protection

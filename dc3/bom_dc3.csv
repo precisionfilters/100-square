@@ -4,14 +4,15 @@ U2 U3 U6,3,INA228AIDGSR (TI),VSSOP-10 (surface mount) on an MSOP-10 to DIP-10 ad
 (adapters),3,MSOP-10 to DIP-10 adapter board (0.5 mm pitch; 300 mil rows; 0.1 in pins),max 18.5 x 13.5 mm,"Generic: Proto-Advantage MSOP-10 to DIP-10, Protosupplies 10-pin SMD-DIP, Artekit DA-MSOP10-3X3P50 (check its row spacing). NOT 600 mil (Waveshare). Chip pin n must come out on DIP pin n. Solder the chip with flux and a hotplate / hot air, or order a carrier with it fitted"
 (sockets),6,1x5 female header 2.54 mm,THT vertical,Two per adapter (square 0.64 mm pins; machined-pin strips don't take them)
 R1 R2 R3,3,5 mR 1% 3 W shunt (TT OAR3-R005FI),15.24 mm (0.6 in) lead pitch,"CH1-CH3 shunts (10 A = 50 mV, 0.5 W). The OAR3 is an open-air metal strip that stands up as a loop: check its height against the enclosure. Any 5 mR 3 W through-hole shunt with 15.24 mm leads fits (footprint pads 3 mm, 1.5 mm holes). Leave it out for an external shunt"
-R11-R13 R21-R23 R31-R33,9,10R 1%,1/4 W axial mounted upright,"INA228 IN+, IN- and VBUS series resistors (pad 1 = shunt side); TI's input filter value, and they fuse open if a sense line shorts"
-D11-D13 D21-D23 D31-D33,9,BAT46 (100 V 150 mA Schottky),DO-35 mounted upright,"GND -> INA228 IN+ / IN- / VBUS clamps (cathode, band = square pad, to the chip side of each 10R; anode to GND). Hold the pins above -0.3 V if the 12 V feed is reversed while a channel sits near 0 V. 100 V parts: not BAT85 / BAT43 (30 V)"
-D1 D2 D3,3,P6KE68A (unidirectional TVS),DO-15 horizontal,"IN -> GND clamp per channel (58.1 V working, 64.6 V breakdown); band = square pad (K) to IN"
+R11 R12 R21 R22 R31 R32,6,100R 1%,1/4 W axial mounted upright,"INA228 IN+ / IN- series resistors (pad 1 = shunt side); they let the BAT46s take a reversed-feed current, and fuse open if a sense line shorts"
+R13 R23 R33,3,1k 1%,1/4 W axial mounted upright,"INA228 VBUS series resistor (pad 1 = shunt side); reads 0.1 % low, removed by calibration"
+D11-D13 D21-D23 D31-D33,9,BAT46 (100 V 150 mA Schottky),DO-35 mounted upright,"GND -> INA228 IN+ / IN- / VBUS clamps (cathode, band = square pad, to the chip side of each series resistor; anode to GND). Hold the pins above -0.3 V if the 12 V feed is reversed while a channel sits near 0 V. 100 V parts: not BAT85 / BAT43 (30 V)"
+D1 D2 D3,3,1.5KE68A (unidirectional 1500 W TVS),"DO-201AD, mounted upright","IN -> GND clamp per channel (58.1 V working, 64.6 V breakdown, about 80 V at 6.5 A: under the INA228's 85 V); band = square pad (K) to IN, body over the K pad"
 C1 C2 C3,3,100n,Ceramic disc 2.5 mm pitch,INA228 VS decoupling (at pins 6 / 7)
 R4 R5,2,4k7,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL)
 R6,1,10k,1/4 W axial mounted upright,ALERT pull-up (the three INA228 ALERT outputs are open drain and wired together)
 J1 J2 J3 J4 J8 J9,6,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Channel IN / OUT (CH1 J1 / J2 left edge, CH2 J3 / J4 bottom edge, CH3 J8 / J9 right edge). 14 AWG insulated 1/4"" receptacles for 10 A"
-U4,1,SP3485 (3.3 V RS485),DIP-8 + 8-pin socket,RS485 transceiver (series block)
+U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
 R71,1,120R,1/4 W axial mounted upright,TERM resistor (via JP1)
 R72 R73,2,390R,1/4 W axial mounted upright,BIAS resistors (via JP2)
 R74 R75,2,10k,1/4 W axial mounted upright,DE pull-down / RO pull-up

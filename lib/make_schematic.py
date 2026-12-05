@@ -190,7 +190,11 @@ def pick_symbol(ref, value, fpname):
         return "Interface_Expansion", "MCP23017x-x-SP"
     if "74HC4051" in v:
         return "74xx", "74HC4051"
-    if "SP3485" in v:
+    if "3485" in v:
+        # MAX3485 and SP3485 share the pinout and KiCad's parent symbol; the
+        # library's MAX3485 entry has an empty footprint field, which trips
+        # ERC's lib_symbol_mismatch once flattened, so draw it with SP3485CP's
+        # (the Value field still says MAX3485)
         return "Interface_UART", "SP3485CP"
     if "MAX31855" in v:
         return "Sensor_Temperature", "MAX31855KASA"

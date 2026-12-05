@@ -6,7 +6,7 @@ RN1,1,100k x8 bussed (e.g. Bourns 4609X-101-104),SIP-9,Biases each probe node to
 RN2,1,10k x8 isolated (e.g. Bourns 4116R-1-103),DIP-16,Probe node -> analog switch (protection)
 C11-C18,8,100n 50 V,Ceramic disc 2.5 mm pitch,Probe DC blocks: no DC ever reaches the liquid
 R1 R2,2,10k,1/4 W axial mounted upright,1.65 V mid-supply divider
-C1,1,1u,Ceramic (MLCC) 2.5 mm pitch,Mid-supply filter
+C1,1,47 uF 16 V,"Radial electrolytic, 5 mm, 2 mm pitch (+ to the square pad)","Mid-supply (VMID) filter: keeps the eight probes' drive from rippling VMID (1 uF let dry probes read wet at 100-200 Hz)"
 R3,1,1k,1/4 W axial mounted upright,Common-probe drive series resistor (from GP27)
 C3,1,1u 50 V,Ceramic (MLCC) or film 2.5 mm pitch,Common-probe DC block
 J1,1,20-pin (2x10) shrouded box header,2.54 mm vertical,PROBES (series PROBE bank): 1+3 = common probe; 5-19 odd = probes 1-8; evens GND
@@ -14,7 +14,7 @@ D1-D8,8,3 mm LED,LED_D3.0mm,Troubleshooting: on = wet; slow blink = slosh delay 
 R11-R18,8,1k,1/4 W axial mounted upright,LED resistors from 3.3 V (~1.3 mA; 470 for brighter LEDs)
 J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles on the wires"
 D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
-U4,1,SP3485EN / SP3485CP (3.3 V RS485 transceiver),DIP-8 (8-pin socket optional),Standard 8-pin RS485 pinout
+U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
 C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
 R71,1,120,1/4 W axial mounted upright,Bus termination (switched by JP1)
 R72 R73,2,390,1/4 W axial mounted upright,Bus bias A to 3V3 / B to GND (switched by JP2)

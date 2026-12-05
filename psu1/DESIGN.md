@@ -18,7 +18,7 @@ the board carries only 15 V and needs no mains isolation rules.
 | Supply | Mean Well **LRS-200-15**, off board: 15 V, 14 A, fanless, 215 x 115 x 30 mm |
 | Output on AC | **14.9 V** (supply's V ADJ set to 14.9 V), **14 A** continuous (the supply's rating; 13.2 A while the charger runs flat out) |
 | Output on battery | battery voltage less under 0.1 V at 15 A: 12.8-13.4 V from a 4S LiFePO4 pack, 11.6-12.7 V from a lead-acid RV battery |
-| Board rating | **15 A** through every path; lanes and tabs good for 20 A |
+| Board rating | **15 A** through every path. Lanes good for 20 A; the 1287-ST tabs are rated 15 A, so J1 / J2 (supply) and J3 / J4 (battery) each run at their rating at full load (the output has two tabs each side) |
 | Change-over | no gap either way: a MOSFET body diode carries the load in the moments before its MOSFET turns on |
 | Battery input | one input, for a small backup pack or the RV's own 12 V system; float-charged at **13.8 V**, 0.2-0.8 A; CHARGE jumper turns the charger off |
 | Battery cut-off | disconnects below **11.6 V**, reconnects above **12.5 V** |
@@ -75,7 +75,11 @@ at 15 A.
 - **AC fails:** VM sags (the supply holds up for 12 ms at full load). Below
   **13.96 V**, the comparators turn Q1 / Q2 off and Q4 on. If VM drops
   faster than Q4 turns on, Q4's body diode carries the load from the battery
-  first. No gap.
+  first. No gap. Q4's turn-on is held back about 3 ms (C17 100n on EN,
+  charged through R73 47k) so that Q1 / Q2, whose gates drain through 100k
+  in about 1.5 ms, are off before Q4 closes: the supply and the battery are
+  never switched together. EN falls at once through D26 / D27, so Q4 still
+  turns off immediately when AC returns.
 - **AC returns:** VM is isolated (Q1 / Q2 off), so it rises freely. Above
   **14.19 V**, Q4 turns off at once (its body diode keeps the battery feeding
   the output), and Q1 / Q2 turn on **15 ms later**. That gap is the
@@ -144,13 +148,22 @@ The same as the first draft, fed from VM:
   BAT+.
 - R1 sets the current: (14.45 V - Vbat) / 5.6 Ohm = 0.12 A at 13.8 V,
   0.26 A at 13.0 V, 0.53 A at 11.5 V, 0.80 A at 10 V (3.6 W in R1, rare).
-- U4 (TL431) watches BAT+ through 453k / 100k. Above **13.8 V** it turns
+- U4 (TL431) watches BAT+ through 22.6k / 4.99k (low enough that its 2-4 uA
+  REF current adds only 0.05-0.09 V; D32, a BAT46, stops REF being pulled
+  below its -0.05 mA limit by a reversed battery). Above **13.8 V** it turns
   Q11 on, which closes Q5. That's a constant 13.8 V float: right for
   lead-acid (13.5-13.8 V) and for LiFePO4 (3.45 V/cell, about 95 % full,
   kind to the cells).
 - JP1 CHARGE is in Q5's gate pull-down. Remove it to stop charging, for a
   battery that has its own charger (the RV's house bank, say).
-- Q12 locks the charger off if the battery is reversed.
+- Q12 locks the charger off if the battery is reversed, **and below about
+  10 V**: R98 10.7k / R57 33k from CH1 hold its base at about 11.25 V on AC,
+  so it conducts (through D20) whenever BAT+ is below about 10 V. Without
+  it a flat battery (1.15 A, 7.4 W in R1 at 8 V) or a shorted BAT lead
+  (2.6 A, 37 W) would overload R1 long before F2 tripped. Above 10 V, R1
+  sees at most 3.6 W. Q12's own current (about 1 mA) trickles into BAT+,
+  which is enough to wake a LiFePO4 pack whose BMS has switched off; a
+  lead-acid battery below 10 V needs a proper charger first.
 - The CHARGING LED (Q13 senses the drop across R1) is on above about 0.12 A.
 - A 3 Ah pack charges from the cut-off in about 8-10 hours. That's slow, but
   this is a standby battery.
@@ -221,9 +234,9 @@ and changes nothing if unused.
 
 | Connection | Case | Result |
 |---|---|---|
-| BAT+ / BAT- | N2 battery reversed | BATOK low, so Q3 and Q4 stay off. S_B sits at -12 V through Q3's body diode, Q4 sees 27 V (rated 40 V), and no load current flows. VCTL diode blocks; charger locked off by Q12 (with AC on, that lock-out passes about 10 mA from VIN through R52, R56, Q12 and D20 into the battery: harmless); D5 is bidirectional so it doesn't conduct at 13 V; BAT REV LED on (2.5 mA) |
+| BAT+ / BAT- | N2 battery reversed | BATOK low, so Q3 and Q4 stay off. S_B sits at -12 V through Q3's body diode, Q4 sees 27 V (rated 40 V), and no load current flows. VCTL diode blocks; charger locked off by Q12 (with AC on, that lock-out passes about 8 mA from VIN through R52, R56 4.7k, R98, Q12 and D20 into the battery: harmless); D5 is bidirectional so it doesn't conduct at 13 V; BAT REV LED on (2.5 mA) |
 | BAT+ | surges on the RV system | D5 P6KE20CA clamps at 27.7 V; VCTL parts are rated 36-37 V; VPUMP clamped at 30 V; gate zeners hold Vgs under 15 V |
-| BAT+ | N4 short in the battery wiring | 20 A ATO fuse at the battery (required) |
+| BAT+ | N4 short in the battery wiring | 20 A ATO fuse at the battery (required). A short on the board side of that fuse, or a flat battery below about 10 V: the charger stays locked off (Q12), so R1 is never overloaded |
 | OUT+ / OUT- | N4 output shorted | on AC: the supply hiccups and/or F1 trips; on battery: F1 trips (or the battery fuse blows). FUSE LED on. A Type I breaker cycles while the short stays (known limit; see 9) |
 | OUT+ | N1 another supply back-feeding the output, board off | no VCTL, so all gates are off; Q2's and Q4's body diodes both face the output and block. Only the OUT LED's 2.5 mA flows |
 | OUT+ | reversed supply on the output | D6 P6KE20A conducts and F1 trips; D6 may fail short (it then stays shorted and F1 keeps tripping). Known limit |

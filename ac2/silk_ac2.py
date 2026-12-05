@@ -40,7 +40,7 @@ for _ref, _txt in (("J1", "L1"), ("J2", "N"), ("J3", "L2")):
     silk(_txt, pcbnew.ToMM(_p.x) + 4.6, pcbnew.ToMM(_p.y), 1.0, rot=90)
     fps[_ref].Reference().SetVisible(False)
 silk("L1 sense", 18.6, ROW2 + 2.25, 0.8)       # between the divider and the tabs
-silk("L2 sense", 40.4, ROW2 + 2.25, 0.8)
+silk("L2 sense", 44.7, ROW2 + 2.25, 0.8)
 
 # --- ADC and CT inputs (right) ---
 for _y in (J10_Y, J11_Y):                 # pin letters beside the pins, as RS485

@@ -93,11 +93,11 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (SP3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (MAX3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | 3 x INA228 | $15 |
 | 3 MSOP adapters + 6 socket strips | $6 |
 | 3 x 5 mOhm 3 W shunts | $4.50 |
-| 9 BAT46, 3 P6KE68A | $4.20 |
+| 9 BAT46, 3 1.5KE68A | $5 |
 | Resistors and capacitors | $1.70 |
 | 6 channel tabs | $3.60 |
 | PCB (5 for $30) | $6 |
@@ -111,8 +111,8 @@ The 12 V input, RS485, USB are the series' shared circuits; their results are in
 
 | Connection | Protection | Results |
 |---|---|---|
-| CH IN (J1 / J3 / J8) | 6 mm pours, 5 mR shunt; P6KE68A to GND; 10R into IN+ and VBUS, BAT46 from GND at each pin; the channel's own fuse | N1, board off with channels at up to 60 V: the INA228 inputs take 85 V with the chip unpowered, nothing flows. N2 alone: D80 blocks. **N2 installed:** the board's GND rises to +12-14.6 V; a channel held near the system's 0 V pulls the TVS forward, and the BAT46s keep the INA228 pins above -0.4 V until the 12 V fuse blows. N3, IN and OUT swapped: the current reads negative and VBUS reads the load side. N4, a short downstream: the channel fuse clears; the INA228 sees about 1.5 V across the shunt (rated ±40 V) |
-| CH OUT (J2 / J4 / J9) | through the shunt to IN; 10R into IN- with a BAT46 | As IN. A source on the OUT side (a battery behind a charger) needs its own fuse |
+| CH IN (J1 / J3 / J8) | 6 mm pours, 5 mR shunt; 1.5KE68A to GND; 100R into IN+, 1k into VBUS, BAT46 from GND at each pin; the channel's own fuse | N1, board off with channels at up to 60 V: the INA228 inputs take 85 V with the chip unpowered, nothing flows. N2 alone: D80 blocks. **N2 installed:** the board's GND rises to +12-14.6 V; a channel held near the system's 0 V pulls the TVS forward, and the BAT46s keep the INA228 pins above -0.4 V until the 12 V fuse blows. N3, IN and OUT swapped: the current reads negative and VBUS reads the load side. N4, a short downstream: the channel fuse clears; the INA228 sees about 1.5 V across the shunt (rated ±40 V) |
+| CH OUT (J2 / J4 / J9) | through the shunt to IN; 100R into IN- with a BAT46 | As IN. A source on the OUT side (a battery behind a charger) needs its own fuse |
 | Known limits | | The measured system's negative must be common with J50: a separate negative more than 0.3 V below the board's GND, or a total over 85 V, can destroy the INA228. 48 V on J5 / J50 destroys U5 (out of scope) |
 
 ## Firmware

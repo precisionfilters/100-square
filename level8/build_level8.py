@@ -97,7 +97,10 @@ PARTS = [
     # 1.65 V mid-supply bias for the probe nodes
     ("R1", RV, "10k", (64.0, 20.0), 0, {"1": "3V3", "2": "VMID"}),
     ("R2", RV, "10k", (64.0, 24.5), 0, {"1": "VMID", "2": "GND"}),
-    ("C1", CD3, "1u", (70.0, 22.0), 0, {"1": "VMID", "2": "GND"}),
+    # 47u (was 1u): the probes' 100k / 100n loads pump VMID at the drive
+    # frequency; 10k||10k with 1u let it ripple 300-600 counts with eight wet
+    # probes at 100-200 Hz, enough to read dry probes as wet. 47u: under 15.
+    ("C1", ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm"), "47u", (70.0, 22.0), 0, {"1": "VMID", "2": "GND"}),
     # common-probe drive: GP27 -> 1k -> 1u -> J1 pins 1/3
     # above the probe block: clear of J1's pull room (the top end of the
     # shroud) and of the 5 V supply group on their left

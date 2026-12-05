@@ -7,8 +7,8 @@ U9,1,NME0509SC (Murata),SIP-4,"Isolated 5 V -> 9 V, 1 W, 1 kV DC. Needs 10 % loa
 U7,1,LP2950-50LPR (TI),TO-92,"AVDD 5.0 V (pin 1 OUT, 2 GND, 3 IN, flat face toward the silkscreen's flat side). Not the obsolete LP2950CZ-5.0"
 U8,1,LP2950-33LPR (TI),TO-92,"DVDD 3.3 V (turned round on the board: follow the silkscreen's flat side)"
 U6,1,MCP6022-I/P (Microchip),DIP-8 + 8-pin socket,"Buffer of FP to AIN2 and guard driver. Alternative in the same holes: TI LMC6482AIN/NOPB (not the obsolete LMC6482AIN without /NOPB)"
-U10,1,ULN2003A,DIP-16 + 16-pin socket,"Relay coil and buzzer driver, COM to 5 V; channels 1 and 2 spare"
-K1 K2 K3 K4,4,Standex SIL05-1A72-71D,SIL reed relay (Form 1A),"5 V coil 500 R with built-in diode and shield; 1.5 kV DC coil to contact. Pin 1 to the square pad"
+U10,1,ULN2003A,DIP-16 + 16-pin socket,"Relay coil and buzzer driver, COM to V+ (12 V); channels 1 and 2 spare"
+K1 K2 K3 K4,4,Standex SIL12-1A72-71Q,SIL reed relay (Form 1A),"12 V coil 1000 R; option Q = built-in diode AND magnetic shield (option D has no shield); 1 kV DC coil to contact. Pin 1 to the square pad"
 R1 R2,2,330R 2 W flameproof (fusible) metal film,DIN0414 (11.9 x 4.5 mm) mounted upright,"Force lead protection. Must be flameproof / fusible: it opens rather than burns above about 58 V"
 R5 R6,2,10k 0.6 W metal film,1/4-0.6 W axial mounted upright,Sense lead protection (S+ -> AIN0 / S- -> AIN1)
 R7 R8,2,2k2 0.6 W metal film,1/4-0.6 W axial mounted upright,"In series with K1 / K2 (2-wire): limits a wrong hook-up on a live circuit to 14 mA at 30 V"
@@ -36,7 +36,7 @@ R21 R22 R23 R24,4,1k,1/4 W axial mounted upright,LED resistors (1.3 mA from 3.3 
 J1 J2,2,Cliff S16N-2PC red (FCR7370R),"4 mm shrouded socket, PCB mount, right-angle",S+ and F+ (bottom edge; or Schuetzinger SWEB 8094)
 J3 J4,2,Cliff S16N-2PC black (FCR7370B),"4 mm shrouded socket, PCB mount, right-angle",F- and S-
 J8,1,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Terminals in parallel with the sockets: 1 = F+  2 = S+  3 = S-  4 = F-"
-U4,1,SP3485 (3.3 V RS485),DIP-8 + 8-pin socket,RS485 transceiver (series block)
+U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
 R71,1,120R,1/4 W axial mounted upright,TERM resistor (via JP1)
 R72 R73,2,390R,1/4 W axial mounted upright,BIAS resistors (via JP2)
 R74 R75,2,10k,1/4 W axial mounted upright,DE pull-down / RO pull-up

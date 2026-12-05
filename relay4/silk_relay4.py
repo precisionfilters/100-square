@@ -39,5 +39,5 @@ for k, txt in enumerate(("RELAY BOARD MATH",
 
 # --- 12 V input tabs (lower-left edge): J50 GND, J5 +12V; D1 blocks a reversed supply ---
 silk("J50 GND", 11.6, 71.0, 0.8)
-silk("fuse 1 A", 11.6, 77.0, 0.8)
+silk("fuse 2 A", 11.6, 77.0, 0.8)
 silk("J5 +12V", 11.6, 83.0, 0.8)

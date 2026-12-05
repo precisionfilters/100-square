@@ -100,13 +100,18 @@ Battery or not, keep the supply's V ADJ above about 14.4 V. Below the
 
 ## Ratings
 
-- **Output: 15 A** through the board (every lane and tab is good for 20 A).
+- **Output: 15 A** through the board. The lanes are good for 20 A; the
+  1287-ST tabs are rated 15 A, so the single supply and battery tabs run at
+  their rating at full load: use good crimps and keep them tight.
   On AC the supply limits it to 14 A (about 13 A while the charger runs flat
   out). On battery, F1 limits it to 15 A.
 - **Output voltage:** 14.9 V on AC. On battery it is the battery voltage less
   under 0.1 V.
 - **Battery cut-off:** off below 11.6 V, back on above 12.5 V.
-- **Charger:** 13.8 V float, 0.12-0.8 A (R1 5.6 Ohm sets it).
+- **Charger:** 13.8 V float, 0.12-0.8 A (R1 5.6 Ohm sets it). It stays off
+  while the battery is below about 10 V (a flat or shorted battery would
+  overheat R1), trickling about 1 mA into it: enough to wake a LiFePO4
+  pack's BMS. Bring a lead-acid battery that low up with a proper charger.
 - **Backup time at 15 A:** about 10 minutes from a 3 Ah pack.
 - **Draw from the battery with AC off:** about 8 mA, still about 6 mA after
   the cut-off. Disconnect a small pack if the RV is stored without shore
@@ -157,9 +162,9 @@ Full table: DESIGN.md section 6 (cases from `../BOARD_SERIES.md` 3b).
 
 | Connection | Protection | Result |
 |---|---|---|
-| BAT+ / BAT- reversed | battery cut-off stays off; VCTL diodes; Q12 locks the charger off | No load current; BAT REV LED on (about 4 mA in all; about 10 mA with AC on, through the lock-out) |
+| BAT+ / BAT- reversed | battery cut-off stays off; VCTL diodes; Q12 locks the charger off | No load current; BAT REV LED on (about 4 mA in all; about 8 mA with AC on, through the lock-out) |
 | BAT+ surges | D5 P6KE20CA, 30 V clamp on VPUMP, 15 V gate zeners | Clamped at 27.7 V |
-| Battery wiring short | 20 A ATO fuse at the battery | The fuse opens |
+| Battery wiring short | 20 A ATO fuse at the battery; the charger's under-10 V lock-out | The fuse opens; a short on the board side keeps the charger off |
 | OUT shorted | F1 15 A Type I breaker; the supply's own limit | F1 trips, FUSE LED on. **Known limit:** a Type I breaker cycles while the short stays. A Type II breaker or a plain 15 A ATO fuse fits the same socket |
 | Another supply on OUT, board off | Q2 / Q4 body diodes face the output | Only the OUT LED's 2.5 mA flows |
 | Reversed supply on OUT | D6 P6KE20A | D6 conducts and F1 trips. **Known limit:** D6 may fail short |

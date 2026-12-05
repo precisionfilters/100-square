@@ -61,7 +61,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 |---|---|---|---|
 | Raspberry Pi Pico | 6 | Controller | Original Pico or Pico W (RP2040). **Not** Pico 2 (RP2350 input erratum E9) |
 | ULN2803A | 5 | 8-channel sinking output driver | ULN2803A from any maker (TI, ST, Toshiba ULN2803APG). TBD62083APG is a lower-drop drop-in |
-| SP3485 | 6 | 3.3 V RS485 transceiver | SP3485CP/EN, MAX3485, SN65HVD3082E (standard 8-pin pinout, 3.3 V) |
+| MAX3485 | 9 | 3.3 V RS485 transceiver | MAX3485CPA+ (DIP-8, in production 2026-12); the SP3485 is no longer made in DIP; SN65HVD3082E (standard 8-pin pinout, 3.3 V) |
 | MCP23017-E/SP | 1 | I2C expander (ui2) | DIP version only for this footprint |
 | 74HC4051 | 1 | 8-channel analog switch (level8) | 74HC4051 or CD74HC4051 (not the 4000-series CD4051: higher on-resistance at 3.3 V) |
 | MAX31855KASA+ | 4 | Type-K thermocouple converter (tc4) | K version only (the letter is the thermocouple type) |
