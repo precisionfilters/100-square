@@ -36,6 +36,7 @@ Earlier designs are in [archive/](archive/).
 | [CHECKLIST.md](CHECKLIST.md) | What "done" means for a board, and where each board stands |
 | [lib/firmware/REGISTERS.md](lib/firmware/REGISTERS.md) | Every Pico board's Modbus register map |
 | [tools/square_test/](tools/square_test/) | Desktop test program (Rust, egui) for the boards over a USB-RS485 adapter |
+| [mount/](mount/) | 3D-printed frame that slides any board in the series into a slotted enclosure, or screws it to plywood |
 
 Each board folder has its own README (connectors, wiring, 12 V current and
 fuse), a one-page schematic (`<board>_schematic.pdf`), a parts list

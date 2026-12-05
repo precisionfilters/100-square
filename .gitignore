@@ -5,13 +5,15 @@
 # lib/make_schematic.py: rebuild with `bash tools/rebuild.sh <board>`.
 # (fp-lib-table / sym-lib-table stay tracked: DRC needs them to find the
 # series footprints before the schematic step rewrites them.)
-# Enclosure STLs come from <board>/enclosure/make_<board>_box.py.
+# Enclosure STLs come from <board>/enclosure/make_<board>_box.py, the mount
+# frame's from mount/make_mount_frame.py.
 /*/*.kicad_pcb
 /*/*.kicad_sch
 /*/*_schematic.pdf
 /*/*_gerbers.zip
 /*/render_*.png
 /*/enclosure/*.stl
+/mount/*.stl
 
 # KiCad per-user state, backups and caches
 *.kicad_prl
