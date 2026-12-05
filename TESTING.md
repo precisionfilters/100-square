@@ -73,7 +73,10 @@ Power off, fit the chips and the RS485 module, and power up again (limit 300 mA)
 
 The TERM and BIAS jumpers are on the RS485 module, plugged into U4. Before
 its first use, check a new module on its own: no bridges on U1 (SOIC-8) or
-D1, pin 1 of the plug to pin 1 of the socket.
+D1, and pins 5 (GND) and 8 (3V3) of the plug read open. Plug it in pin 1 to
+pin 1: the module's notch (top right) must match the notch in the outline on
+the main board. Turned round, it puts 3V3 on TX485 and GND on RX485. BIAS
+shunts go along the rows (the two bars beside the header), not across.
 
 Unpowered, module fitted:
 - [ ] TERM jumper fitted: A to B (J6 pins 1-2) reads about 120 ohm.
@@ -85,8 +88,9 @@ Powered, nothing connected to J6/J7:
 |---|---|
 | None | About 0 V, floating |
 | BIAS only | About 3.2 V |
-| BIAS + TERM | About 0.44 V |
-| BIAS + TERM, plus the far end terminated | About 0.24 V |
+| BIAS + TERM | About 0.51 V |
+| BIAS + TERM, plus the far end terminated | About 0.27 V |
+| BIAS, shunts turned across the rows (wrong) | Negative: about -0.5 V with TERM |
 
 Talk to it:
 - [ ] Wire the USB-RS485 adapter: A to pin 1, B to pin 2, GND to pin 3. Fit

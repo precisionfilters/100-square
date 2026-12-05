@@ -6,7 +6,7 @@ Run with KiCad's bundled Python:
 Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND), LED per output fed
 from the load supply V+.  Inputs: IN1-7 -> 47k -> 3.3 V Zener + 100n -> Pico
 GP26, GP22, GP21, GP20, GP19, GP18, GP17 (pull-downs enabled in firmware),
-LED + 2k2 per input powered by the input itself.  RS485 (Modbus RTU): MAX3485
+LED + 2k2 per input powered by the input itself.  RS485 (Modbus RTU): plug-in module (U4)
 on GP27 (TX), GP28 (RX), GP16 (DE); U5 (R-78E5.0-0.5) feeds VSYS from 12 V.
 The RS485/5 V block is shared with tc4: ../lib/pico_rs485_block.py.
 
@@ -56,9 +56,9 @@ for n, p in PICO_IN.items():
     pico_nets[str(p)] = f"SIG{n}"
 for n, p in PICO_OUT2.items():
     pico_nets[str(p)] = f"DRV{n}"
-pico_nets["32"] = "TX485"      # GP27 -> MAX3485 DI (PIO UART)
-pico_nets["34"] = "RX485"      # GP28 <- MAX3485 RO
-pico_nets["21"] = "DE485"      # GP16 -> MAX3485 DE + RE#
+pico_nets["32"] = "TX485"      # GP27 -> RS485 module (U4) DI (PIO UART)
+pico_nets["34"] = "RX485"      # GP28 <- U4 RO
+pico_nets["21"] = "DE485"      # GP16 -> U4 DE + RE#
 pico_nets["39"] = "VSYS"       # from the on-board 5 V regulator
 pico_nets["36"] = "3V3"
 

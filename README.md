@@ -128,17 +128,19 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [ohm1](ohm1/README.md) | about $86 | test leads, about $12 | reed relays ($16), 4 mm sockets ($16) |
 | [tach2](tach2/README.md) | about $40 | - | series core |
 | [psu1](psu1/README.md) | about $52 | supply, inlet, fuses: $45-60 (+ battery) | MOSFETs + heatsinks ($15) |
-| **One of each** | **about $585** | **about $220** | |
+| [rs485mod](rs485mod/README.md) | about $6 (its PCB: the parts are in each Pico board's series core) | - | one per Pico board: order 10 PCBs if the price is the same as 5 |
+| **One of each** | **about $590** | **about $220** | |
 
 What one of each board actually costs you:
 
-- **PCBs:** every design is its own order, so 12 x $30 = **$360**. That buys
-  5 of each, not one. Later copies cost only their parts.
+- **PCBs:** every design is its own order, so 13 x $30 = **$390** (the RS485
+  module included). That buys 5 of each, not one. Later copies cost only
+  their parts.
 - **Parts:** about $510 without the PCBs.
 - **Off board:** about $220 (no battery).
 - **Shared:** a USB-RS485 adapter (about $10) and the bank ribbon cables
   (about $3 each).
-- **Total: about $1,100-1,150 plus shipping.**
+- **Total: about $1,130-1,180 plus shipping.**
 
 Buying for all the boards at once brings the parts down by roughly 10-15 %.
 Nine boards share the Pico, the RS485 module, the 5 V module and JST-XH parts, and the

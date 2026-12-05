@@ -194,12 +194,16 @@ FILT_X = (75.0, 80.0, 85.0)
 for e, y0 in ENC_Y.items():
     PARTS.append((f"J{7 + e}", JST5, f"ENC{e}", (95.5, y0), 270,
                   {"1": f"E{e}A_C", "2": "GND", "3": f"E{e}B_C", "4": f"E{e}S_C", "5": "GND"}))
+    # encoder 2's column ends just above the RS485 module (U4): its pull-ups
+    # sit 1 mm higher (and the series resistors 0.5 mm) so the module can be
+    # gripped along its top edge
+    lift = 1.0 if e == 2 else 0.0
     for i, s in enumerate("ABS"):
         x = FILT_X[i]
         n = 3 * (e - 1) + i + 1
         PARTS += [
-            (f"R{30 + n}", RV, "10k", (x, y0 + 14.6), 90, {"1": f"E{e}{s}_C", "2": "3V3"}),
-            (f"R{40 + n}", RV, "10k", (x, y0 + 8.1), 90, {"1": f"E{e}{s}_C", "2": f"ENC{e}{s}"}),
+            (f"R{30 + n}", RV, "10k", (x, y0 + 14.6 - lift), 90, {"1": f"E{e}{s}_C", "2": "3V3"}),
+            (f"R{40 + n}", RV, "10k", (x, y0 + 8.1 - lift / 2), 90, {"1": f"E{e}{s}_C", "2": f"ENC{e}{s}"}),
             (f"C{30 + n}", CD3, "10n", (x, y0 + 2.6), 90, {"1": f"ENC{e}{s}", "2": "GND"}),
         ]
 

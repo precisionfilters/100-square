@@ -42,5 +42,5 @@ for k, txt in enumerate((
         "RS485 / MODBUS RTU: plug-in module in U4",
         "J6 J7: 1 = A  2 = B  3 = GND (daisy chain)",
         "TERM and BIAS jumpers: on the module",
-        "BIAS: Vab = 3.3V x 60R / (2 x 390R + 60R) = 0.24V")):
+        "BIAS: Vab = 3.3V x 60R / (2 x 330R + 60R) = 0.27V")):
     silk(txt, RS485_BACK[0], RS485_BACK[1] + 1.55 * k, 0.85 if k == 0 else 0.8, layer=pcbnew.B_SilkS)

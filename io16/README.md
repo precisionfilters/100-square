@@ -92,10 +92,10 @@ daisy-chain: 1 = A, 2 = B, 3 = GND. Use twisted pair for A/B, and run the GND
 wire too. The transceiver and the TERM and BIAS jumpers are on the RS485
 module plugged into U4 (`../rs485mod/`). Fit the **TERM** jumper (120 R
 across A-B) only on the modules of the two boards at the physical ends of
-the cable. Fit both **BIAS** jumpers (390 R pull-up on A, pull-down on B) on
-exactly one module per bus, or leave them off if the master already biases
-the line. With both ends terminated the bias gives
-3.3 V x 60 / (2 x 390 + 60) = 0.24 V across A-B, above the receivers' 0.2 V.
+the cable. Fit both **BIAS** jumpers (330 R pull-up on A, pull-down on B,
+along the header's rows) on exactly one module per bus, or leave them off if
+the master already biases the line. With both ends terminated the bias gives
+3.3 V x 60 / (2 x 330 + 60) = 0.27 V across A-B, above the receivers' 0.2 V.
 
 ## USB serial protocol (any language or a terminal)
 

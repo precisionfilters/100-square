@@ -29,12 +29,12 @@ RS485 design (`../DESIGN.md` section 4) explains the values.
 | Ref | Part | Job |
 |---|---|---|
 | U1 | SP3485EN, SOIC-8 | 3.3 V half-duplex transceiver |
-| D1 | SM712, SOT-23 | Clamps A and B to -7 / +12 V (the RS485 common-mode range) |
-| C1 | 100n | Decoupling |
+| D1 | SM712, SOT-23 | TVS on A and B: stand-off -7 / +12 V (the RS485 common-mode range), conducts from about 13.3 V / -7.5 V |
+| C1 | 100n | Decoupling, right under U1 between its pins 5 (GND) and 8 (3V3) |
 | R5 | 10k | RO pull-up (RX idle-high while U1 transmits) |
 | R4 | 10k | DE pull-down (a booting board only listens) |
 | JP1, R1 | TERM, 120R | Termination: fit on the two boards at the ends of the bus |
-| JP2, R2, R3 | BIAS, 390R | A to 3V3, B to GND: fit both shunts on one board per bus. 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them |
+| JP2, R2, R3 | BIAS, 330R 1 % | A to 3V3, B to GND: fit both shunts on one board per bus, **along the rows** (pins 1-2 and 3-4: the two bars beside the header). 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them, but they reverse the bias and the idle bus reads as a 0 |
 | J1 | 8 round machined pins | The plug, underneath |
 
 ## Building one
@@ -49,7 +49,10 @@ RS485 design (`../DESIGN.md` section 4) explains the values.
 - Before plugging it in: no bridges on U1, and between pins 5 (GND) and 8
   (3V3) the meter reads open.
 - Plug it in pin 1 to pin 1 ("1" beside the square pad, and on the main
-  board's outline).
+  board's outline): the module's notch goes over the notch in the outline.
+  Turned round, it puts 3V3 on TX485 and GND on RX485.
+- Pull it out by its long edges (the main boards keep 0.8 mm clear along
+  them and 1.5 mm at the ends: `../lib/check_connector_room.py`).
 
 ## Fit on the main boards
 
@@ -58,4 +61,5 @@ The module covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm, less a
 U4's courtyard is that outline (`../lib/pico_rs485_silk.py`), so DRC keeps
 every other part out from under the module, and its silkscreen shows where
 it goes. With the jumpers and shunts it stands about 15 mm above the main
-board.
+board with loose machined pins, about 17 mm with a pin strip (its insulator
+adds about 2.5 mm).

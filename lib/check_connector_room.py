@@ -20,6 +20,10 @@ Envelopes (plan view, centred on the footprint):
   thermocouple sockets,    the plug pushes in from outside the board edge, so
   3.5 mm jacks, 4 mm       only the socket itself + 1.5 mm must be clear
   banana sockets
+  RS485 module socket (U4) the module's outline (U4 pin 1 + x -1.4..22.0,
+                           y -1.4..14.8, less the notch top right) + 0.8 mm
+                           along the long sides and 1.5 mm at the short ends,
+                           to grip and pull the module
 
 A grip zone may overlap another connector's grip zone (you unplug one at a
 time) and may run off the board edge (fingers can come from outside).
@@ -71,6 +75,17 @@ def zones(fp):
             grip = [(x - hw - 6, y - hl - 1.5, x - hw, y + hl + 1.5), (x + hw, y - hl - 1.5, x + hw + 6, y + hl + 1.5)]
         ends = [(env[0] - 1.5, env[1] - 1.5, env[2] + 1.5, env[3] + 1.5)]
         return "1/4in tab", [env] + ends + grip
+    if fp.GetValue() == "RS485MOD":
+        p1 = [p for p in fp.Pads() if p.GetNumber() == "1"][0].GetPosition()
+        px, py = mm(p1.x), mm(p1.y)
+        x0, x1, y0, y1 = px - 1.4, px + 22.0, py - 1.4, py + 14.8
+        nx, ny = px + 17.0, py - 0.4         # notch: x > nx, y < ny
+        return "RS485 module", [
+            (x0, y0, nx, y1), (nx, ny, x1, y1),                  # the module
+            (x0, y0 - 0.8, nx, y0), (nx, ny - 0.8, x1, ny),      # top edge (both levels)
+            (x0, y1, x1, y1 + 0.8),                              # bottom edge
+            (x0 - 1.5, y0, x0, y1), (x1, ny, x1 + 1.5, y1),      # short ends
+        ]
     c = courtyard(fp)
     if "IDC-Header" in name:
         w, h = c[2] - c[0], c[3] - c[1]

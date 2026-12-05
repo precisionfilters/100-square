@@ -33,8 +33,8 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | 10k | 24 (ui2 15, level8 2, bat1 7), + 2 per RS485 module (0805) | Pull-ups and pull-downs (on the RS485 module: RO pull-up, DE pull-down), encoder filters, I2C pull-ups, NTC pull-ups, dividers, bat1's shunt sense pair | Pull-ups: not critical. bat1 R11/R12: **keep 10k or more** (they hold the MCP3421 inside 2 mA if a sense wire is swapped; the firmware corrects the gain for 10k) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
 | 2k2 | 57 (io16 23, tc4 16, relay4 4, bat1 8, tow7 6) | Indicator LEDs fed from 12 V (about 4.5 mA) | Brightness only | 1k8-3k3 at 12 V; 4k7 for 24 V systems |
 | 1k | 10 (ui2 1, level8 9) | Backlight transistor base (ui2); common-probe drive and troubleshooting LEDs from 3.3 V, about 1.3 mA (level8) | Not critical | Base: 470-1k5. Probe drive: 470-2k2. LEDs: 470-1k |
-| 390 | 2 per RS485 module (0805) | RS485 bias, A to 3.3 V and B to GND | **Semi-critical**: must give at least 0.2 V across A-B with both bus ends terminated | 330-430. Not 470 or higher (falls below 0.2 V) |
-| 120 | 1 per RS485 module (0805) | RS485 termination | **Critical**: matches the cable | 100-130 (twisted pair is 100-120 ohm) |
+| 330 | 2 per RS485 module (0805, 1 %) | RS485 bias, A to 3.3 V and B to GND | **Semi-critical**: must give at least 0.2 V across A-B with both bus ends terminated and ten receivers, on a 3.2 V rail (330 R 1 %: 0.256 V worst case) | 300-330, 1 %. Not 390 or higher: 0.23 V nominal, and with 5 % parts and a low rail it reaches the 0.2 V threshold |
+| 120 | 1 per RS485 module (0805, 1 %) | RS485 termination | **Critical**: matches the cable | 100-130 (twisted pair is 100-120 ohm) |
 | 47k | 16 (io16 7, tc4 8, bat1 1) | io16/tc4 input series resistors; bat1's battery-voltage divider top (with 10k: x 5.7, 0-18.8 V) | Inputs: **sets the input threshold** (about 3.9 V; see the silkscreen math) and limits the current into an unpowered Pico. Divider: not critical (calibrated in firmware) | Inputs: 33k-100k (not below 10k). Divider: 39k-56k 1 % |
 | Wire link | 1 (ui2 R21) | Backlight series link | A lead offcut, unless the LCD lacks its own backlight resistor | (5 V - Vf) / I if needed |
 | 10k trimmer | 1 (ui2) | LCD contrast | Not critical | 5k-20k, any 3-pin trimmer in the 3266Y footprint |
@@ -73,7 +73,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | 1N4001 | 10 | Reverse protection for the regulators; relay coil flyback (relay4) | 1N4002-1N4007 |
 | 1N5819 | 6 | 5 V into Pico VSYS (OR'd with USB) | Any 1 A Schottky, 20 V or more (SB120, SR1100) |
 | 1N5822 | 7 (one per board with a 12 V input) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
-| 3V3 Zener | 15 (io16 7, tc4 8) | Input clamp | BZX55C3V3, BZX79-C3V3, 1N5226B, 1N4728A |
+| 3V3 Zener | 15 (io16 7, tc4 8) | Input clamp | BZX55C3V3, BZX79-C3V3, 1N5226B: DO-35 only. **Not** 1N4728A (DO-41: its leads, up to about 0.86 mm, don't fit the 0.8 mm holes) |
 | 3 mm LED | 59 | Indicators | Any 3 mm LED. Red is brightest at low current |
 | 1N4148 | 6 (tow7) | Blocks reverse voltage from each line LED | 1N914, any small-signal diode of 75 V or more. Not 1N4001: its leads don't fit the 0.8 mm holes |
 | 1N5408 | 1 (tow7 D7) | Brake-magnet freewheel, GND to BRAKE | 1N5406-1N5408, any 3 A rectifier of 600 V or more in DO-201AD |
@@ -93,13 +93,13 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | Pin header strip, 2.54 mm | - | 1x2 TERM and 2x2 BIAS, on each RS485 module: cut from one 2x40 strip |
 | RS485 module plug | 8 pins per module | Round machined male pins, two rows of 4 at 7.62 mm, into the main board's machined U4 socket (square header pins would spoil it). Part to choose |
 | Jumper shunts, 2.54 mm | - | 3 per RS485 module (TERM + 2 x BIAS) |
-| DIP sockets | 8-pin x6, 16-pin x1, 18-pin x5, 28-pin x1 | |
+| DIP sockets | 8-pin **machined** x7 (U4, the RS485 module socket: e.g. Mill-Max 110-44-308-41-001000; one per Pico board, 9 with ohm1 and tach2), 16-pin x1, 18-pin x5, 28-pin x1 | U4 must be a machined (round-contact) socket to take the module's round pins |
 | T9A relay (T9AS1D22-12) | 4 | relay4 only |
 | Omega PCC-SMP-K socket | 4 | tc4 only |
 | 200 A / 75 mV shunt | 1 | bat1, off-board in the battery negative |
 | 10k B3950 NTC with ring lug | 2 | bat1, off-board |
-| 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST | 19 | tow7 terminals. Plain 1287 fits the same holes. Same 6.35 mm size as relay4's relay tabs, so one receptacle and one crimper cover both boards |
-| 6.35 mm female receptacle, fully insulated, 12-10 AWG | 19 (+ 8 for relay4 loads) | Off-board, crimped on 12 AWG GXL/TXL wire |
+| 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST | 20 | tow7 terminals. Plain 1287 fits the same holes. Same 6.35 mm size as relay4's relay tabs, so one receptacle and one crimper cover both boards |
+| 6.35 mm female receptacle, fully insulated, 12-10 AWG | 20 (+ 8 for relay4 loads) | Off-board, crimped on 12 AWG GXL/TXL wire |
 | ATO/ATC PCB fuse holder (Littelfuse 178.6165) | 3 | tow7; rated 20 A or more. Fit Type I auto-reset breakers: 1 x 20 A, 2 x 10 A |
 | M3 standoffs + screws | 4 per board | Series-standard holes |
 
@@ -118,7 +118,7 @@ footprint or the PCB layout.
 
 The whole series now uses:
 
-- **Resistors:** 10k, 47k, 2k2, 1k, 390, 120.
+- **Resistors:** 10k, 47k, 2k2, 1k (plus 330 and 120 in 0805, on the RS485 module only).
 - **Resistor networks:** 10k bussed SIP-9, 100k bussed SIP-9, 10k isolated DIP-16.
 - **Capacitors:** 100n, 10n, 1u (all 50 V X7R).
 - **Diodes:** 1N4001, 1N5819, 1N5822, 3V3 Zener, 3 mm LED.
@@ -151,7 +151,7 @@ the channels. See `dc3/bom_dc3.csv`.
 | 3V3 Zener | 15 | 25 |
 | 1N4001 / 1N5819 | 9 / 5 | 25 / 10 |
 | 2x10 shrouded header | 11 | 20 |
-| RS485 module, per module | SP3485EN, SM712; 0805: 2 x 10k, 2 x 390, 120, 100n; 1x2 + 2x2 header, 3 shunts, 8 machined pins | one set per Pico board, plus spares |
+| RS485 module, per module | SP3485EN, SM712; 0805: 2 x 10k, 2 x 330 1 %, 120 1 %, 100n; 1x2 + 2x2 header, 3 shunts, 8 machined pins | one set per Pico board, plus spares |
 
 Order one or two spares of each IC, and of the sockets.
 

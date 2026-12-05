@@ -2,6 +2,17 @@
 # 0.8 mm text, the smallest the DRC allows.
 
 silk("BIAS", 20.27, 7.65, 0.8)
+# JP2's shunts go along the rows (1-2 A to 3V3, 3-4 GND to B): a bar beside
+# each row, left of the header (where the header body doesn't hide it).
+# Shunts across the rows reverse the bias.
+for _y in (3.0, 3.0 + 2.54):
+    _l = pcbnew.PCB_SHAPE(board)
+    _l.SetShape(pcbnew.SHAPE_T_SEGMENT)
+    _l.SetStart(P(16.1, _y))
+    _l.SetEnd(P(17.25, _y))
+    _l.SetLayer(pcbnew.F_SilkS)
+    _l.SetWidth(mm(0.2))
+    board.Add(_l)
 silk("TERM", 3.47, 11.6, 0.8)          # above JP1
 
 # references: hidden (the legends say what everything is)
@@ -9,8 +20,8 @@ for ref, fp in fps.items():
     fp.Reference().SetVisible(False)
 
 # J1 is the plug underneath, not a chip on top: no 3D body, no chip
-# outline or courtyard (C1, R4, R5 sit between its rows), just a pin-1
-# mark (the module goes in pin 1 to pin 1, as the MAX3485 would) and a
+# outline or courtyard (R4, R5 sit between its rows), just a pin-1
+# mark (the module goes in pin 1 to pin 1, as a DIP transceiver would) and a
 # label saying the pins are underneath
 fps["J1"].Models().clear()
 for _it in list(fps["J1"].GraphicalItems()):

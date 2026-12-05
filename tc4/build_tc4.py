@@ -10,7 +10,7 @@ Thermocouples: socket -> 10n across T+/T- -> MAX31855K (SOIC-8, 3V3), SPI0:
 GP2 = SCK, GP0 = SO (MISO), chip selects GP1, GP3, GP5, GP6 for TC1-TC4.
 GP4 is spare.
 
-RS485 (Modbus RTU): MAX3485 on GP27 (TX), GP28 (RX), GP7 (DE); U5 (R-78E5.0-0.5)
+RS485 (Modbus RTU): plug-in module in U4 on GP27 (TX), GP28 (RX), GP7 (DE); U5 (R-78E5.0-0.5)
 feeds VSYS from the 12 V input.  The RS485/5 V block is shared with io16:
 ../lib/pico_rs485_block.py.
 
@@ -69,9 +69,9 @@ for n, p in PICO_IN.items():
     pico_nets[str(p)] = f"SIG{n}"
 for p, nn in PICO_TC.items():
     pico_nets[str(p)] = nn
-pico_nets["32"] = "TX485"      # GP27 -> MAX3485 DI (PIO UART)
-pico_nets["34"] = "RX485"      # GP28 <- MAX3485 RO
-pico_nets["10"] = "DE485"      # GP7  -> MAX3485 DE + RE#
+pico_nets["32"] = "TX485"      # GP27 -> RS485 module (U4) DI (PIO UART)
+pico_nets["34"] = "RX485"      # GP28 <- U4 RO
+pico_nets["10"] = "DE485"      # GP7  -> U4 DE + RE#
 pico_nets["39"] = "VSYS"       # from the on-board 5 V regulator
 pico_nets["36"] = "3V3"
 
@@ -98,7 +98,8 @@ def bank(first_two, chans):
 
 
 J1_Y0 = 15.2              # reference for the OUT1-8 LED rows (5.08 mm pitch)
-J2_Y1 = 56.8              # reference for the IN1-8 rows (5.08 mm pitch)
+J2_Y1 = 55.8              # reference for the IN1-8 rows (5.08 mm pitch); row 8 ends
+                          # 1.2 mm above the RS485 module (room to grip it)
 j1 = bank("V+", [f"OUT{n}" for n in range(1, 9)])
 j2 = bank(None, [f"IN{n}" for n in range(1, 9)])   # pins 1, 3 not connected
 
@@ -157,6 +158,10 @@ TC_PARTS = {   # n -> (x, y, rot): socket, converter (bottom side), 10n across T
 for n, cx in TC_X.items():
     TC_PARTS[n] = [(cx, TC_PIN_Y, 0), (cx, TC_PIN_Y + TC_CHIP, 270),
                    (cx - 6.5, TC_CAP_Y, 0), (cx + 1.0, TC_CAP_Y, 0)]
+# TC4's caps sit under the RS485 module's bottom edge: as low as TC4's plug
+# room allows (0.86 mm below the module)
+TC_PARTS[4][2] = (TC_PARTS[4][2][0], TC_CAP_Y + 0.35, 0)
+TC_PARTS[4][3] = (TC_PARTS[4][3][0], TC_CAP_Y + 0.35, 0)
 for n in range(1, 5):
     js, us, c5, c6 = TC_PARTS[n]
     PARTS += [

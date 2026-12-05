@@ -173,11 +173,13 @@ per board and kept in flash). USB stays as a second port where a board has it.
   so DRC keeps every other part out from under it.
 - **Termination:** 120 R across A-B on the module's **TERM** jumper, fitted
   only on the two boards at the physical ends of the cable.
-- **Bias:** 390 R A to 3.3 V and B to GND on the module's **BIAS** jumpers (a
-  2x2 header fitted with two shunts along its rows; 3V3 and GND sit on the
-  diagonal, so shunts turned 90 degrees can't short 3V3), fitted on
-  exactly one board per bus (or none if the master biases the line). With both
-  ends terminated that gives 0.24 V across A-B (receivers need 0.2 V).
+- **Bias:** 330 R 1 % A to 3.3 V and B to GND on the module's **BIAS**
+  jumpers (a 2x2 header fitted with two shunts along its rows, marked by two
+  bars on the silkscreen; 3V3 and GND sit on the diagonal, so shunts turned
+  90 degrees can't short 3V3, but they reverse the bias), fitted on exactly
+  one board per bus (or none if the master biases the line). With both ends
+  terminated that gives 0.27 V across A-B (0.26 V with ten receivers;
+  receivers need 0.2 V).
 - **Power:** a board with an RS485 port must run from the 12 V input alone (the
   Pico boards: 1N5822 -> V+ -> 1N4001 -> R-78E5.0-0.5 switcher -> 1N5819 -> VSYS,
   top edge right of the Pico, the module body toward the edge).

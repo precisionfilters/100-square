@@ -1,11 +1,11 @@
 Refs,Qty,Value,Package,Notes
-U1,1,SP3485EN-L/TR (MaxLinear; 3.3 V RS485 transceiver),SOIC-8 (hand-solder pads),"Standard 8-pin pinout (RO RE DE DI GND A B VCC). A and B -7 to +12 V working, ±15 V absolute. MAX3485ESA+ fits too"
-D1,1,SM712 (TVS for RS485),SOT-23 (hand-solder pads),"SM712.TCT (Semtech) or SM712-02HTG (Littelfuse). Asymmetric: -7 / +12 V. Pin 1 A, pin 2 B, pin 3 GND"
-C1,1,100n,0805 X7R 50 V,U1 decoupling
+U1,1,SP3485EN-L/TR (MaxLinear; 3.3 V RS485 transceiver),SOIC-8 (hand-solder pads),"Standard 8-pin pinout (RO RE DE DI GND A B VCC). A and B -7 to +12 V working, ±15 V absolute. MAX3485ESA+ fits the pads, but its A/B absolute maximum is only +12.5 V (below the SM712's 13.3 V)"
+D1,1,SM712 (TVS for RS485),SOT-23 (hand-solder pads),"SM712.TCT (Semtech) or SM712-02HTG (Littelfuse). Asymmetric stand-off -7 / +12 V; conducts from about 13.3 V. Pin 1 A, pin 2 B, pin 3 GND"
+C1,1,100n,0805 X7R 50 V,"U1 decoupling, under U1"
 R5,1,10k,0805,RO pull-up: idle-high RX while U1 transmits
 R4,1,10k,0805,DE pull-down: receive while the Pico boots
-R1,1,120,0805,Bus termination (switched by JP1)
-R2 R3,2,390,0805,Bus bias A to 3V3 / B to GND (switched by JP2)
+R1,1,120,0805 1 %,Bus termination (switched by JP1)
+R2 R3,2,330,0805 1 %,"Bus bias A to 3V3 / B to GND (switched by JP2): 0.27 V idle with both ends terminated. 1 % matters: 5 % with a low 3V3 leaves no margin over the receivers' 0.2 V"
 JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus. Trim the tails flush underneath
-JP2,1,2x2 pin header + 2 jumpers,2.54 mm,"BIAS: fit both on one board per bus, along the rows. Trim the tails flush underneath"
+JP2,1,2x2 pin header + 2 jumpers,2.54 mm,"BIAS: fit both on one board per bus, along the rows (pins 1-2 and 3-4, the bars on the silkscreen): across them reverses the bias. Trim the tails flush underneath"
 J1,8,Round machined male pin,"2 rows of 4, 7.62 mm apart (DIP-8)","The plug, soldered in from underneath, pins pointing down into the main board's U4 socket. Round machined pins: square header pins spoil a machined socket. Part to choose"

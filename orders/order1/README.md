@@ -43,7 +43,7 @@ IN-SW (ui2), and tow7's 15 A tabs and breakers.
 
 | Board | Before ordering | Off-board parts | Bring-up needs | Notes |
 |---|---|---|---|---|
-| ui2 | ready (firmware builds) | Newhaven NHD-0420DZ-FSW-FBW 20x4 LCD, 16-way ribbon + IDC socket, 2 PEC11R encoders; LEDs and buttons for the banks | check encoder direction, the 74AHCT541's 5 V levels at J11 | |
+| ui2 | ready (firmware builds) | Newhaven NHD-0420DZ-FSW-FBW 20x4 LCD, 16-way ribbon + IDC socket, 2 PEC11R encoders; panel LEDs and buttons for the banks (see "Bought elsewhere") | check encoder direction, the 74AHCT541's 5 V levels at J11 | |
 | bat1 | ready (firmware builds) | 200 A / 75 mV shunt, 2 A fuse + holder, 3 sense fuses; 2 x 10k B3950 NTCs | calibration on the real battery (`../../bat1/README.md`) | U3 (MCP3421, SOT-23-6) is hand-soldered |
 | io16 | ready (firmware builds) | ribbon cables for the banks | | drives relay4 |
 | relay4 | ready (no firmware) | ribbon from io16 | | **two boards per 8-channel bank**: board A takes OUT1-4, board B (on A's THRU) OUT5-8. One is enough to test |
@@ -95,8 +95,9 @@ for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
   breaks: one spare of each chip and socket, generous on the resistors,
   capacitors, LEDs and crimps. `Customer Reference` says which board uses
   how many.
-- **Lines marked CHECK** (7): the amber, blue and white 5 mm LEDs for tow7
-  (any 5 mm LED of that colour works), the 16-way IDC socket, the ribbon
+- **Lines marked CHECK** (7): the amber (yellow diffused), blue and white
+  5 mm LEDs for tow7 (any 5 mm LED of that colour works; the first picks
+  were orange and clear-lens parts), the 16-way IDC socket, the ribbon
   cable (buy by the foot), and the RS485 module's plug pins (round machined
   male pins that mate with the Mill-Max 110-44 socket: part still to pick,
   so its part number is TBD and DigiKey won't match it). The 1u capacitor shows a long lead time
@@ -107,6 +108,9 @@ for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
 - **RS485:** no MAX3485s and no main-board RS485 resistors, capacitor or
   jumpers any more; the module's parts instead (SP3485EN, SM712, 0805
   resistors and capacitor, the jumper headers and shunts, the plug pins).
+  The bias resistors are 330R 1 % (was 390R: too little margin, see
+  `../../DESIGN.md` section 4). The 2x40 header covers TERM too: a 2-pin
+  piece cut across the two rows is a 1x2.
 
 ## Bought elsewhere (auto parts / hardware)
 
@@ -115,8 +119,11 @@ for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
 | ATO blade fuse 2 A + inline holder | 3 | ui2, bat1, relay4 (relay4 only if its J5 is fed) |
 | ATO blade fuse 4 A + inline holder | 1 | io16 |
 | ATO Type I auto-reset breaker 20 A / 10 A | 1 / 2 | tow7 F1 / F2, F3 |
-| Fully insulated 1/4" (6.35 mm) female receptacles | 20 + 8 (16-14 AWG for the 12 V inputs) | tow7 tabs; relay4 loads; every board's J5 / J50 |
+| Fully insulated 1/4" (6.35 mm) female receptacles | 20 x 12-10 AWG (TE 63435-1 class) + 8 x 16-14 AWG + 2-8 x 16-14 AWG | tow7 tabs; the 12 V inputs (J5 / J50 on four boards); relay4 loads (2 for its load test, 8 for all four channels) |
 | 12 AWG GXL/TXL wire | as needed | tow7 |
+| 22-26 AWG stranded hook-up wire | as needed | JST XH cables (SXH-001T-P0.6 contacts take 22-28 AWG) |
+| Twisted pair (e.g. 22-24 AWG, or a pair from Cat5) | a few metres | RS485 bus between boards |
+| Panel LEDs (12 V, or LED + 2k2) and momentary buttons | 8 + 8 | ui2's LED bank (J1: V+ to an output pin, ui2 has no LED resistors on J1) and button inputs; or one LED + 2k2 and a jumper wire for bring-up |
 | 200 A / 75 mV shunt | 1 | bat1 |
 | 0.5-1 A inline fuses | 3 | bat1 shunt sense wires |
 | 10k B3950 NTC with ring lug | 2 | bat1 |

@@ -1,13 +1,13 @@
-"""RS485 plug-in module (TRIAL): the whole RS485 circuit of a Pico board on a
-small board that plugs into the DIP-8 socket where the MAX3485 goes.
+"""RS485 plug-in module: the whole RS485 circuit of a Pico board on a small
+board that plugs into the main board's 8-pin machined DIP socket, U4.
 
 Run with KiCad's bundled Python:
     "%LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe" build_rs485mod.py
 
-Why: the MAX3485CPA+ (DIP-8) costs about $6.50-9; a surface-mount SP3485EN
-is under $1. On a module the cheap chip stays socketed (a transceiver killed
-by a wiring fault is swapped in seconds), and the module can carry what the
-main boards don't have: an SM712 TVS on the bus lines.
+Why: a DIP transceiver (MAX3485CPA+) costs about $6.50-9; a surface-mount
+SP3485EN is under $1. On a module the cheap chip stays socketed (a
+transceiver killed by a wiring fault is swapped in seconds), and the module
+carries an SM712 TVS on the bus lines.
 
 Plugs into the series RS485 socket (U4, standard 8-pin transceiver pinout):
     1 RO -> RX485   2 RE# -> DE485   3 DE -> DE485   4 DI <- TX485
@@ -15,29 +15,29 @@ Plugs into the series RS485 socket (U4, standard 8-pin transceiver pinout):
 Underneath: two 1x4 round machined male pin strips on the DIP-8 pattern.
 
 On the module (everything the main board's RS485 block has, plus the TVS):
-    U1  SP3485EN (3.3 V, SOIC-8), same pinout as the MAX3485
-    D1  SM712 (SOT-23): A and B clamped to -7 / +12 V, the RS485 common-mode
-        range, so the bus works normally and a surge stops at the module
-    C1  100n decoupling
+    U1  SP3485EN (3.3 V, SOIC-8), the standard transceiver pinout
+    D1  SM712 (SOT-23): stand-off -7 / +12 V, the RS485 common-mode range, so
+        it stays off in normal use; it conducts from about 13.3 V / -7.5 V
+    C1  100n decoupling, right under U1 between its pins 5 (GND) and 8 (3V3)
     R5  10k RO pull-up, R4 10k DE pull-down (receive while the Pico boots)
     JP1 TERM: R1 120R across A-B (the two ends of the bus)
-    JP2 BIAS: R2 390R A -> 3V3, R3 390R B -> GND (one node per bus); 3V3 and
-        GND on the diagonal, as on the main boards, so a shunt fitted turned
-        90 degrees can't short them
-With a module fitted, the main board's R71-R75, C71, JP1 and JP2 are left
-off: the module has them all.
+    JP2 BIAS: R2 330R A -> 3V3, R3 330R B -> GND, 1 % (one node per bus).
+        Shunts go along the rows (pins 1-2 and 3-4; the silkscreen line
+        between the rows marks them). 3V3 and GND are on the diagonal, so a
+        shunt turned 90 degrees can't short them, but it reverses the bias.
+        Vab = 3.3 V x 60R / (2 x 330R + 60R) = 0.27 V (0.26 V with ten
+        receivers on the bus), above the SP3485's 0.2 V threshold
 
 Size: 23.4 x 16.2 mm, with a 5.0 x 1.0 mm notch out of the top-right corner.
 The plug's pin 1 sits 1.4 mm in from the top-left corner, so on the main
 board the module covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm, less
-the notch (x 17.0 .. 22.0, y -1.4 .. -0.4). Checked against all nine built
-Pico boards: only the RS485 parts the module replaces sit under it. The
-nearest others: ohm1's C5 and D4 to the left, tc4's D28 above the notch,
-tc4's C54 / C64 below.
+the notch (x 17.0 .. 22.0, y -1.4 .. -0.4). U4's courtyard on the main
+boards is that outline, so DRC keeps every other part out from under it;
+tc4's D28 sits in the notch.
 
 Every part is on top (one side to solder, and one side for an assembler
 if the module is ever built that way); surface-mount parts on hand-solder
-pads (series rule). C1, R4 and R5 sit between the plug's two pin rows. The
+pads (series rule). R4 and R5 sit between the plug's two pin rows. The
 jumper headers are through-hole: trim their tails flush underneath, where
 the module sits over the main board.
 """
@@ -84,17 +84,18 @@ PARTS = [
     # BIAS jumper and its resistors in a column on the right; U1 and R2 / R3
     # stay 1.5 mm clear of JP2 (room for tweezers on the shunts)
     ("JP2", PH22, "BIAS", (19.0, 3.0), 0, {"1": "BIAS_A", "2": "3V3", "3": "GND", "4": "BIAS_B"}),
-    ("R2", R0805, "390", (18.6, 10.8), 90, {"1": "BIAS_A", "2": "RS_A"}),
-    ("R3", R0805, "390", (20.8, 10.8), 90, {"1": "BIAS_B", "2": "RS_B"}),
+    ("R2", R0805, "330", (18.6, 10.8), 90, {"1": "BIAS_A", "2": "RS_A"}),
+    ("R3", R0805, "330", (20.8, 10.8), 90, {"1": "BIAS_B", "2": "RS_B"}),
     # TERM jumper and its resistor, and the TVS, along the bottom edge
     ("JP1", PH12, "TERM", (2.2, 13.6), 90, {"1": "TERM_T", "2": "RS_B"}),
     ("R1", R0805, "120", (9.3, 13.4), 90, {"1": "TERM_T", "2": "RS_A"}),
-    ("D1", SOT23, "SM712", (14.2, 13.0), 0, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
+    ("D1", SOT23, "SM712", (14.2, 13.9), 0, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
+    # decoupling right under U1, 3V3 pad by pin 8, GND pad by pin 5
+    ("C1", C0805, "100n", (12.9, 10.9), 180, {"1": "3V3", "2": "GND"}),
     # on top between the plug's two pin rows (nothing else there: the pins
     # point down), next to the pins they join: R5 RO (1) - 3V3 (8),
-    # C1 3V3 (8) - GND (5), R4 DE (2, 3) - GND (5)
+    # R4 DE (2, 3) - GND (5)
     ("R5", R0805, "10k", (5.2, 2.0), 180, {"1": "3V3", "2": "RX485"}),
-    ("C1", C0805, "100n", (5.2, 4.3), 180, {"1": "3V3", "2": "GND"}),
     ("R4", R0805, "10k", (5.2, 6.6), 0, {"1": "DE485", "2": "GND"}),
 ]
 BOTTOM_SIDE = set()
@@ -118,7 +119,8 @@ shapes.append(("r", (0, 1), "__keepout__",
 
 WID = {n: 0.25 for n in ("RX485", "TX485", "DE485", "TERM_T", "BIAS_A", "BIAS_B")}
 WID.update({"GND": 0.3, "3V3": 0.3, "RS_A": 0.3, "RS_B": 0.3})
-PAD_FIRST = {"GND": [("J1", "5"), ("R4", "2"), ("C1", "2")], "3V3": [("J1", "8"), ("C1", "1"), ("R5", "1")]}
+PAD_FIRST = {"GND": [("U1", "5"), ("C1", "2"), ("J1", "5"), ("R4", "2")],
+             "3V3": [("U1", "8"), ("C1", "1"), ("J1", "8"), ("R5", "1")]}
 ROUTE_ORDER = ["TX485", "DE485", "RX485", "3V3", "GND", "RS_A", "RS_B", "TERM_T",
                "BIAS_A", "BIAS_B"]
 assert set(ROUTE_ORDER) >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)

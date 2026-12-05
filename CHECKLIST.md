@@ -128,6 +128,13 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
   or switch input has a pull-up on the board or turned on in the firmware.
   U4 carries the module's pinout (1 RX485, 2/3 DE485, 4 TX485, 5 GND, 6 A,
   7 B, 8 3V3) on every board.
+- **Independent review of the RS485 module (2026-12-05):** bias 390R -> 330R
+  1 % (0.23 V idle with ten receivers was too close to the 0.2 V threshold),
+  bars on the silkscreen mark JP2's rows (shunts across them reverse the
+  bias), C1 moved under U1, tc4's IN row 8 / TC4 caps and ui2's encoder-2
+  resistors moved clear of the module, and `lib/check_connector_room.py` now
+  keeps 0.8 mm along the module's long sides and 1.5 mm at its ends. 12 V on
+  the bus stays out of scope, now described in full in DESIGN.md section 4.
 - **io16, tc4:** order, build and test.
 - **ui2:** hardware (check the encoder direction, and the 74AHCT541's 5 V
   levels at J11).
