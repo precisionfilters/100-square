@@ -44,7 +44,7 @@ fn layouts_match_contract() {
     let l = BoardType::Tc4.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 8, 13, 3));
     let l = BoardType::Ui2.layout();
-    assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 10, 14, 90));
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 10, 14, 50));
     let l = BoardType::Level8.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 8, 12, 12));
     let l = BoardType::Bat1.layout();
@@ -137,23 +137,25 @@ fn ui2_text_packing() {
     let lines = ui2::unpack_display(&regs);
     assert_eq!(lines.len(), 4);
     assert_eq!(lines[2].trim_end(), "three");
-    for d in 0..2 {
-        let pat = ui2::test_pattern(d);
-        let refs: Vec<&str> = pat.iter().map(|s| s.as_str()).collect();
-        let back = ui2::unpack_display(&ui2::pack_display(&refs));
-        for (a, b) in pat.iter().zip(back.iter()) {
-            assert_eq!(a.trim_end(), b.trim_end());
-        }
+    let pat = ui2::test_pattern();
+    assert!(pat[0].len() <= 16, "title fits a 16-column display");
+    let refs: Vec<&str> = pat.iter().map(|s| s.as_str()).collect();
+    let back = ui2::unpack_display(&ui2::pack_display(&refs));
+    for (a, b) in pat.iter().zip(back.iter()) {
+        assert_eq!(a.trim_end(), b.trim_end());
     }
 }
 
 #[test]
 fn ui2_registers() {
-    assert_eq!(ui2::line_reg(0, 0), 10);
-    assert_eq!(ui2::line_reg(0, 1), 20);
-    assert_eq!(ui2::line_reg(0, 3), 40);
-    assert_eq!(ui2::line_reg(1, 0), 50);
-    assert_eq!(ui2::line_reg(1, 3), 80);
+    assert_eq!(ui2::line_reg(0), 10);
+    assert_eq!(ui2::line_reg(1), 20);
+    assert_eq!(ui2::line_reg(3), 40);
+    assert_eq!(ui2::HOLD_TEXT + ui2::TEXT_REGS, 50);
+    assert_eq!(ui2::size_name(0), "20x4");
+    assert_eq!(ui2::size_name(1), "16x2");
+    assert_eq!(ui2::size_name(3), "16x4");
+    assert_eq!(ui2::size_name(9), "size 9");
     let lines = ui2::editor_lines("first\nsecond line that is far too long\n");
     assert_eq!(lines[0], "first");
     assert_eq!(lines[1], "second line that is ");
@@ -178,11 +180,13 @@ fn ui2_decode() {
     assert_eq!(i.button_presses[0], 11);
     assert_eq!(i.button_presses[7], 18);
     assert_eq!(i.encoder_switch_presses, [4, 5]);
-    assert!(i.mcp_ok() && i.backlights_idle());
-    let s = ui2::Settings::decode(&[0x81, 80, 50, 60, 10, 4, 20]).unwrap();
-    assert_eq!(s.backlight, [80, 50]);
+    assert!(i.mcp_ok() && i.backlight_idle());
+    assert!(ui2::Settings::decode(&[0x81, 80, 0, 60, 10, 4, 20]).is_none(), "needs 8 registers");
+    let s = ui2::Settings::decode(&[0x81, 80, 0, 60, 10, 4, 20, 1]).unwrap();
+    assert_eq!(s.backlight, 80);
     assert_eq!(s.edges_per_detent, 4);
-    assert_eq!(s.encode(), [0x81, 80, 50, 60, 10, 4, 20]);
+    assert_eq!(s.size, 1);
+    assert_eq!(s.encode(), [0x81, 80, 0, 60, 10, 4, 20, 1]);
 }
 
 #[test]

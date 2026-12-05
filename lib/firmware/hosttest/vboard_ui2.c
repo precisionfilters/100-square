@@ -1,5 +1,5 @@
 // Virtual ui2: the real firmware, its RS485 port on TCP (default 5023).
-// The MCP23017 is emulated; the LCDs and backlights are write-only, so their
+// The MCP23017 is emulated; the LCD and backlight are write-only, so their
 // pin wiggles go nowhere. Simulated inputs so the app has something to show:
 // button 1 is pressed for 0.3 s every 8 s, button 8 (on GP12) every 11 s,
 // encoder 1 steps up one detent a second, encoder 2 down every 2 s.

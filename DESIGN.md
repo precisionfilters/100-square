@@ -58,7 +58,7 @@ V+ --|>|-- VIN --[R-78E]-- +5V --|>|-- VSYS (Pico pin 39)
 ```
 
 - **U5** is a RECOM R-78E5.0-0.5, a switching module with the 7805 pinout
-  (ui2 uses the 1 A R-78E5.0-1.0, same size, for its LCD backlights). It
+  (the 1 A R-78E5.0-1.0 fits the same holes if a board ever needs it). It
   turns 10.5-15 V (7-28 V) into 5.0 V at up to 95 % efficiency, so it needs
   no heatsink and draws about half the 12 V current a 7805 would.
 - **Why not a 7805:** a TO-220 standing up is about 19 mm tall and levers on
@@ -285,7 +285,7 @@ before it goes into the RV.
 |---|---|
 | io16 | - |
 | tc4 | Thermocouple sockets J11-J14 |
-| ui2 | Display headers J11, J12; encoder connectors J8, J9; contrast trimmers RV1, RV2 |
+| ui2 | Display header J11; encoder connectors J8, J9; contrast trimmer RV1 |
 | level8 | - |
 | relay4 | The relays' quick-connect tabs, and the gap between each relay body and the board (coating wicked into a relay can foul its contacts) |
 | bat1 | Shunt connector J2; NTC connectors J3, J4 |

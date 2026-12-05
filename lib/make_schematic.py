@@ -188,6 +188,8 @@ def pick_symbol(ref, value, fpname):
         return "Transistor_Array", "ULN2803A"
     if "MCP23017" in v:
         return "Interface_Expansion", "MCP23017x-x-SP"
+    if "74AHCT541" in v:
+        return "74xx", "74AHCT541"
     if "74HC4051" in v:
         return "74xx", "74HC4051"
     if "3485" in v:

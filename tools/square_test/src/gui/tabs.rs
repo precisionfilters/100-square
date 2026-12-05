@@ -328,9 +328,7 @@ fn ui2_tab(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>)
     let a = b.address;
     if cx.connected && !b.ui.text_requested {
         b.ui.text_requested = true;
-        for d in 0..ui2::DISPLAYS {
-            acts.push(Action::read(a, Table::HoldingRegisters, ui2::display_reg(d), 40, Pending::UiText { display: d }));
-        }
+        acts.push(Action::read(a, Table::HoldingRegisters, ui2::HOLD_TEXT, ui2::TEXT_REGS, Pending::UiText));
     }
 
     ui.strong("LEDs (coils 0-7)");
@@ -370,28 +368,43 @@ fn ui2_tab(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>)
         ui.add_space(6.0);
         ui.strong("Status (input 13)");
         led_label(ui, inputs.as_ref().map(|x| x.mcp_ok()), GREEN, "MCP23017 answering");
-        led_label(ui, inputs.as_ref().map(|x| x.backlights_idle()), AMBER, "backlights idle (timed out)");
+        led_label(ui, inputs.as_ref().map(|x| x.backlight_idle()), AMBER, "backlight idle (timed out)");
     });
 
     ui.add_space(6.0);
-    ui.strong("Backlights and input settings");
+    ui.strong("Display, backlight and input settings");
     egui::Grid::new(("ui2_settings", a)).num_columns(3).show(ui, |ui| {
-        for i in 0..2 {
-            let reg = ui2::HOLD_BACKLIGHT1 + i as u16;
-            ui.label(format!("Backlight {}", i + 1));
-            let cur = b.cache.h(reg).map(|v| v as f64);
-            let mut v = b.ui.backlight[i].or(cur).unwrap_or(0.0);
-            let r = ui.add(egui::Slider::new(&mut v, 0.0..=100.0).suffix(" %").fixed_decimals(0));
-            if r.changed() {
-                b.ui.backlight[i] = Some(v);
+        ui.label("Display size");
+        let cur = b.cache.h(ui2::HOLD_SIZE);
+        let shown = cur.map_or("--".to_string(), ui2::size_name);
+        let mut pick = cur;
+        ComboBox::from_id_salt(("ui2_size", a)).selected_text(shown).show_ui(ui, |ui| {
+            for (i, (name, _, _)) in ui2::SIZES.iter().enumerate() {
+                ui.selectable_value(&mut pick, Some(i as u16), *name);
             }
-            if r.drag_stopped() || (r.changed() && !r.dragged()) {
-                acts.push(Action::write_reg(a, reg, v.round() as u16, format!("backlight {}", i + 1)));
-                b.ui.backlight[i] = None;
-            }
-            ui.weak("written when you let go");
-            ui.end_row();
+        });
+        if pick != cur
+            && let Some(v) = pick
+        {
+            acts.push(Action::write_reg(a, ui2::HOLD_SIZE, v, format!("display size {}", ui2::size_name(v))));
         }
+        ui.weak("holding 7");
+        ui.end_row();
+
+        let reg = ui2::HOLD_BACKLIGHT;
+        ui.label("Backlight");
+        let cur = b.cache.h(reg).map(|v| v as f64);
+        let mut v = b.ui.backlight.or(cur).unwrap_or(0.0);
+        let r = ui.add(egui::Slider::new(&mut v, 0.0..=100.0).suffix(" %").fixed_decimals(0));
+        if r.changed() {
+            b.ui.backlight = Some(v);
+        }
+        if r.drag_stopped() || (r.changed() && !r.dragged()) {
+            acts.push(Action::write_reg(a, reg, v.round() as u16, "backlight".to_string()));
+            b.ui.backlight = None;
+        }
+        ui.weak("written when you let go");
+        ui.end_row();
         let rows: [(u16, &str, &str, f64, f64, &str); 4] = [
             (ui2::HOLD_IDLE_TIMEOUT, "Idle timeout", "0 = never", 0.0, 65535.0, " s"),
             (ui2::HOLD_IDLE_LEVEL, "Idle level", "backlight level when idle", 0.0, 100.0, " %"),
@@ -413,64 +426,57 @@ fn ui2_tab(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>)
     });
 
     ui.add_space(6.0);
-    ui.horizontal(|ui| {
-        ui.strong("Display text (4 lines x 20 characters, holding 10-89)");
-        if ui.button("Test pattern on both").clicked() {
-            for d in 0..ui2::DISPLAYS {
-                b.ui.text[d] = ui2::test_pattern(d).join("\n");
-                acts.push(send_text(a, d, &b.ui.text[d]));
-            }
+    let (size, cols, rows) = b.cache.h(ui2::HOLD_SIZE).and_then(|v| ui2::SIZES.get(v as usize)).copied().unwrap_or(ui2::SIZES[0]);
+    ui.strong("Display text (holding 10-49: always 4 lines x 20 characters)");
+    if (cols, rows) != (20, 4) {
+        ui.weak(format!("the {} display shows lines 1-{}, columns 1-{}", size, rows, cols));
+    }
+    let font_id = TextStyle::Monospace.resolve(ui.style());
+    let char_w = ui.ctx().fonts_mut(|f| f.glyph_width(&font_id, 'M'));
+    ui.add(
+        TextEdit::multiline(&mut b.ui.text)
+            .font(TextStyle::Monospace)
+            .desired_rows(4)
+            .desired_width(char_w * 21.0 + 12.0)
+            .id_salt(("ui2text", a)),
+    );
+    let lines: Vec<&str> = b.ui.text.lines().collect();
+    if lines.len() > 4 {
+        ui.colored_label(AMBER, "only the first 4 lines are sent");
+    }
+    for (i, l) in lines.iter().take(4).enumerate() {
+        let n = l.chars().count();
+        if n > 20 {
+            ui.colored_label(AMBER, format!("line {} has {} characters; cut at 20", i + 1, n));
+        } else if n > cols || i >= rows {
+            ui.colored_label(AMBER, format!("line {} is partly off the {} display", i + 1, size));
         }
-    });
-    ui.columns(2, |cols| {
-        for (d, ui) in cols.iter_mut().enumerate() {
-            ui.label(format!("Display {}", d + 1));
-            let font_id = TextStyle::Monospace.resolve(ui.style());
-            let char_w = ui.ctx().fonts_mut(|f| f.glyph_width(&font_id, 'M'));
-            ui.add(
-                TextEdit::multiline(&mut b.ui.text[d])
-                    .font(TextStyle::Monospace)
-                    .desired_rows(4)
-                    .desired_width(char_w * 21.0 + 12.0)
-                    .id_salt(("ui2text", a, d)),
-            );
-            let lines: Vec<&str> = b.ui.text[d].lines().collect();
-            if lines.len() > 4 {
-                ui.colored_label(AMBER, "only the first 4 lines are sent");
-            }
-            for (i, l) in lines.iter().take(4).enumerate() {
-                let n = l.chars().count();
-                if n > 20 {
-                    ui.colored_label(AMBER, format!("line {} has {} characters; cut at 20", i + 1, n));
-                }
-                if l.chars().any(|c| !(' '..='~').contains(&c)) {
-                    ui.colored_label(AMBER, format!("line {}: non-ASCII characters are sent as '?'", i + 1));
-                }
-            }
-            ui.horizontal(|ui| {
-                if ui.button("Send").on_hover_text("function 16, 40 registers").clicked() {
-                    acts.push(send_text(a, d, &b.ui.text[d]));
-                }
-                if ui.button("Read").on_hover_text("load the text the board holds").clicked() {
-                    acts.push(Action::read(a, Table::HoldingRegisters, ui2::display_reg(d), 40, Pending::UiText { display: d }));
-                }
-                if ui.button("Test pattern").clicked() {
-                    b.ui.text[d] = ui2::test_pattern(d).join("\n");
-                    acts.push(send_text(a, d, &b.ui.text[d]));
-                }
-                if ui.button("Clear").clicked() {
-                    b.ui.text[d].clear();
-                    acts.push(send_text(a, d, ""));
-                }
-            });
+        if l.chars().any(|c| !(' '..='~').contains(&c)) {
+            ui.colored_label(AMBER, format!("line {}: non-ASCII characters are sent as '?'", i + 1));
+        }
+    }
+    ui.horizontal(|ui| {
+        if ui.button("Send").on_hover_text("function 16, 40 registers").clicked() {
+            acts.push(send_text(a, &b.ui.text));
+        }
+        if ui.button("Read").on_hover_text("load the text the board holds").clicked() {
+            acts.push(Action::read(a, Table::HoldingRegisters, ui2::HOLD_TEXT, ui2::TEXT_REGS, Pending::UiText));
+        }
+        if ui.button("Test pattern").clicked() {
+            b.ui.text = ui2::test_pattern().join("\n");
+            acts.push(send_text(a, &b.ui.text));
+        }
+        if ui.button("Clear").clicked() {
+            b.ui.text.clear();
+            acts.push(send_text(a, ""));
         }
     });
 }
 
-fn send_text(slave: u8, display: usize, text: &str) -> Action {
+fn send_text(slave: u8, text: &str) -> Action {
     let lines = ui2::editor_lines(text);
     let refs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
-    Action::write_regs(slave, ui2::display_reg(display), ui2::pack_display(&refs), format!("display {} text", display + 1))
+    Action::write_regs(slave, ui2::HOLD_TEXT, ui2::pack_display(&refs), "display text".to_string())
 }
 
 // ---- level8 -----------------------------------------------------------------

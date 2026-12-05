@@ -246,7 +246,7 @@ generate them; the source datasheets are in `lib/datasheets/`.
 |---|---|---|---|---|
 | `io16/` | IO16 v2: Raspberry Pi Pico, 2 x OUT-SINK (16), 1 x IN (7, pin 19 n/c), RS485 Modbus + USB | 2.2 A | 4 A | **Compliant** |
 | `tc4/` | TC4 v2 (I/O + thermocouples): Pico, 1 x OUT-SINK (8), 1 x IN (8), 4 x type-K (MAX31855K under each socket on the board's underside; Omega PCC-SMP sockets, TC1 on the left edge, TC2-TC4 on the bottom edge), RS485 Modbus + USB | 1.15 A | 2 A | **Compliant** |
-| `ui2/` | UI board: Pico, 2 x 20x4 HD44780 displays, 1 x OUT-SINK (8 LEDs, via MCP23017 + ULN2803A), 1 x IN-SW (8 buttons), 2 rotary encoders, RS485 Modbus + USB | 1.25 A | 2 A | **Compliant** |
+| `ui2/` | UI board: Pico, 1 x 20x4 HD44780-type display (16x2 / 20x2 / 16x4 by setting) via a 74AHCT541 level buffer, 1 x OUT-SINK (8 LEDs, via MCP23017 + ULN2803A), 1 x IN-SW (8 buttons), 2 rotary encoders, RS485 Modbus + USB | 1.15 A | 2 A | **Compliant** |
 | `level8/` | RV level sensor, 8 probes + common: Raspberry Pi Pico, 1 x PROBE (8), per-channel LEDs, RS485 Modbus + USB | 0.1 A | 1 A | **Compliant** |
 | `bat1/` | Battery monitor, one 200 A / 75 mV shunt: Pico, MCP3421 shunt ADC, battery voltage, 2 NTC inputs, 1 x OUT-SINK (8 alarm outputs), RS485 Modbus + USB | 1.05 A (about 10 mA itself) | 2 A | **Compliant** |
 | `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 2 A | **Compliant** |

@@ -114,7 +114,7 @@ impl BoardType {
         match self {
             BoardType::Io16 => Layout { coils: 16, discrete: 7, input: 1, holding: 3 },
             BoardType::Tc4 => Layout { coils: 8, discrete: 8, input: 13, holding: 3 },
-            BoardType::Ui2 => Layout { coils: 8, discrete: 10, input: 14, holding: 90 },
+            BoardType::Ui2 => Layout { coils: 8, discrete: 10, input: 14, holding: 50 },
             BoardType::Level8 => Layout { coils: 0, discrete: 8, input: 12, holding: 12 },
             BoardType::Bat1 => Layout { coils: 8, discrete: 7, input: 14, holding: 28 },
             BoardType::Ac2 => Layout { coils: 0, discrete: 16, input: 26, holding: 14 },
@@ -302,30 +302,34 @@ pub mod ui2 {
     pub const LEDS: usize = 8;
     pub const BUTTONS: usize = 8;
     pub const ENCODERS: usize = 2;
-    pub const DISPLAYS: usize = 2;
     pub const LINES: usize = 4;
     pub const LINE_CHARS: usize = 20;
     pub const REGS_PER_LINE: u16 = 10;
     pub const DISC_ENC_SWITCH: u16 = 8;
 
     pub const HOLD_LEDS: u16 = 0;
-    pub const HOLD_BACKLIGHT1: u16 = 1;
-    pub const HOLD_BACKLIGHT2: u16 = 2;
+    pub const HOLD_BACKLIGHT: u16 = 1;
+    /// Holding 2 is reserved (was backlight 2 before firmware 2.0).
     pub const HOLD_IDLE_TIMEOUT: u16 = 3;
     pub const HOLD_IDLE_LEVEL: u16 = 4;
     pub const HOLD_EDGES: u16 = 5;
     pub const HOLD_DEBOUNCE: u16 = 6;
+    pub const HOLD_SIZE: u16 = 7;
     pub const HOLD_TEXT: u16 = 10;
-    pub const TEXT_REGS: u16 = 80;
+    pub const TEXT_REGS: u16 = 40;
 
-    /// First holding register of a display (0 or 1) line (0-3).
-    pub fn line_reg(display: usize, line: usize) -> u16 {
-        HOLD_TEXT + (display as u16) * 40 + (line as u16) * REGS_PER_LINE
+    /// Display sizes, by holding 7 value: (name, columns, rows). The text
+    /// registers are always 4 x 20; a smaller display shows the top-left part.
+    pub const SIZES: [(&str, usize, usize); 4] = [("20x4", 20, 4), ("16x2", 16, 2), ("20x2", 20, 2), ("16x4", 16, 4)];
+
+    /// Name of a holding 7 value ("size 9" if out of range).
+    pub fn size_name(v: u16) -> String {
+        SIZES.get(v as usize).map_or(format!("size {}", v), |s| s.0.to_string())
     }
 
-    /// First holding register of a whole display (0 or 1).
-    pub fn display_reg(display: usize) -> u16 {
-        line_reg(display, 0)
+    /// First holding register of a display line (0-3).
+    pub fn line_reg(line: usize) -> u16 {
+        HOLD_TEXT + (line as u16) * REGS_PER_LINE
     }
 
     /// Byte for one character: ASCII printable as is, anything else '?'.
@@ -383,11 +387,11 @@ pub mod ui2 {
         out
     }
 
-    /// A recognisable pattern for display `d`: line numbers, a ruler, and
+    /// A recognisable pattern: a title that fits 16 columns, a ruler, and
     /// the character set.
-    pub fn test_pattern(display: usize) -> [String; LINES] {
+    pub fn test_pattern() -> [String; LINES] {
         [
-            format!("ui2 display {} test", display + 1),
+            "ui2 display test".to_string(),
             "12345678901234567890".to_string(),
             " !\"#$%&'()*+,-./0123".to_string(),
             "ABCDEFGHIJKLMNOPQRST".to_string(),
@@ -423,7 +427,7 @@ pub mod ui2 {
         pub fn mcp_ok(&self) -> bool {
             bit(self.status, 0)
         }
-        pub fn backlights_idle(&self) -> bool {
+        pub fn backlight_idle(&self) -> bool {
             bit(self.status, 1)
         }
     }
@@ -431,37 +435,41 @@ pub mod ui2 {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub struct Settings {
         pub leds: u16,
-        pub backlight: [u16; 2],
+        pub backlight: u16,
         pub idle_timeout_s: u16,
         pub idle_level: u16,
         pub edges_per_detent: u16,
         pub debounce_ms: u16,
+        /// Holding 7: index into SIZES.
+        pub size: u16,
     }
 
     impl Settings {
-        /// Decode holding registers 0-6.
+        /// Decode holding registers 0-7 (2 is reserved).
         pub fn decode(h: &[u16]) -> Option<Self> {
-            if h.len() < 7 {
+            if h.len() < 8 {
                 return None;
             }
             Some(Settings {
                 leds: h[0],
-                backlight: [h[1], h[2]],
+                backlight: h[1],
                 idle_timeout_s: h[3],
                 idle_level: h[4],
                 edges_per_detent: h[5],
                 debounce_ms: h[6],
+                size: h[7],
             })
         }
-        pub fn encode(&self) -> [u16; 7] {
+        pub fn encode(&self) -> [u16; 8] {
             [
                 self.leds,
-                self.backlight[0],
-                self.backlight[1],
+                self.backlight,
+                0,
                 self.idle_timeout_s,
                 self.idle_level,
                 self.edges_per_detent,
                 self.debounce_ms,
+                self.size,
             ]
         }
     }

@@ -50,9 +50,12 @@ To find boards, read input registers 100-103 at each address.
 | Holding | 1 | Comms watchdog, 0.1 s steps (0 = off) |
 | Holding | 2 | Input debounce, ms |
 
-## ui2 (board type 3, firmware 1.2)
+## ui2 (board type 3, firmware 2.0)
 
-Two 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders with push switches.
+One character display (20x4, 16x2, 20x2 or 16x4), 8 LED outputs, 8 buttons,
+2 encoders with push switches. Firmware 2.0 is for the v2 board (one display
+behind a 74AHCT541); 1.x was for the two-display v1 board, which had a
+second backlight on holding 2 and display 2 text on holding 50-89.
 
 | Table | Address | Meaning |
 |---|---|---|
@@ -63,25 +66,31 @@ Two 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders with push switches.
 | Input | 1, 2 | Encoder 1, 2 position in detents, s16 (wraps) |
 | Input | 3-10 | Press counter, buttons 1-8 (counts each press, wraps at 65535) |
 | Input | 11, 12 | Press counter, encoder 1, 2 switch |
-| Input | 13 | Status: bit 0 MCP23017 answering, bit 1 backlights in idle (timed out) |
+| Input | 13 | Status: bit 0 MCP23017 answering, bit 1 backlight in idle (timed out) |
 | Holding | 0 | LED1-8 as bits |
-| Holding | 1, 2 | Backlight 1, 2 level, 0-100 % (default 40) |
-| Holding | 3 | Idle timeout, s (0 = never, default 120): with no button/encoder activity for this long, both backlights go to the idle level |
-| Holding | 4 | Idle level, 0-100 % (default 0 = off). Any button, encoder or switch activity wakes them; so does writing holding 1 or 2 |
+| Holding | 1 | Backlight level, 0-100 % (default 40) |
+| Holding | 2 | Reserved (read 0, writes ignored) |
+| Holding | 3 | Idle timeout, s (0 = never, default 120): with no button/encoder activity for this long, the backlight goes to the idle level |
+| Holding | 4 | Idle level, 0-100 % (default 0 = off). Any button, encoder or switch activity wakes it; so does writing holding 1 |
 | Holding | 5 | Encoder edges per detent, 1-4 (default 4) |
 | Holding | 6 | Button debounce, ms, 0-1000 (default 20) |
-| Holding | 7-9 | Reserved (read 0, writes ignored) |
-| Holding | 10-49 | Display 1 text: line 1 = 10-19, line 2 = 20-29, line 3 = 30-39, line 4 = 40-49 |
-| Holding | 50-89 | Display 2 text: line 1 = 50-59 ... line 4 = 80-89 |
+| Holding | 7 | Display size: 0 = 20x4 (default), 1 = 16x2, 2 = 20x2, 3 = 16x4. A change clears and redraws the display |
+| Holding | 8, 9 | Reserved (read 0, writes ignored) |
+| Holding | 10-49 | Display text: line 1 = 10-19, line 2 = 20-29, line 3 = 30-39, line 4 = 40-49 |
 
 Text: two characters per register, first character in the high byte; 10
 registers = one 20-character line. Characters below 0x20 show as a space.
 Write a whole line (or all four) with function 16. The firmware sends only
-changed characters to the LCD.
+changed characters to the LCD. The text registers are always 4 lines x 20
+characters, whatever the display: a smaller one shows the top-left part
+(16x2: lines 1-2, columns 1-16). The rest is kept and reads back as written,
+so a master can write the same 4 x 20 layout to any size.
 
-Holding 1-6 are saved in flash (written 2 s after the last change). Text and
-LEDs are not saved: at power-up the displays show the board name, its Modbus
-address and "waiting for master" until text is written.
+Holding 1 and 3-7 are saved in flash (written 2 s after the last change).
+Text and LEDs are not saved: at power-up the display shows the board name,
+its Modbus address, the firmware version and display size, and "no master
+yet" (16 columns wide; a 2-line display shows the first two lines) until text
+is written.
 
 ## level8 (board type 4, firmware 1.0)
 

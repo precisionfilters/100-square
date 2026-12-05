@@ -80,7 +80,7 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 |---|---|---|---|---|---|---|---|---|---| --- | --- | --- | --- |
 | 1 | Circuit reviewed | yes | yes | yes | yes | yes | yes | yes (Rev J) | yes | yes | yes (datasheets checked 2026-12-03) | yes (2026-12-04; parts checked) | yes (2026-12-04) |
 | 2 | Series standard | yes | yes | yes | yes | yes | yes | outline + holes only (no banks, no 12 V input) | yes (no banks; mains section with 6 mm isolation) | yes (no banks) | yes (no banks; isolated measuring side) | yes (no banks) | outline + holes only (the supply: no banks, no 12 V input) |
-| 3 | 12 V max / fuse on silk + README | 2.2 A / 4 A | 1.15 A / 2 A | 1.25 A / 2 A | 0.1 A / 1 A | 0.35 A (0.7 A with THRU) / 2 A | 1.05 A / 2 A (about 10 mA itself) | n/a: LEDs only; lines 15 A (tab rating), extras fused on board | 0.15 A / 1 A (about 60 mA) | 0.1 A / 1 A (about 60 mA) | 0.1 A / 1 A (about 70 mA) | 0.25 A / 1 A (about 15 mA itself) | n/a: the supply; 15 A out through F1, 20 A fuse at the battery |
+| 3 | 12 V max / fuse on silk + README | 2.2 A / 4 A | 1.15 A / 2 A | 1.15 A / 2 A | 0.1 A / 1 A | 0.35 A (0.7 A with THRU) / 2 A | 1.05 A / 2 A (about 10 mA itself) | n/a: LEDs only; lines 15 A (tab rating), extras fused on board | 0.15 A / 1 A (about 60 mA) | 0.1 A / 1 A (about 60 mA) | 0.1 A / 1 A (about 70 mA) | 0.25 A / 1 A (about 15 mA itself) | n/a: the supply; 15 A out through F1, 20 A fuse at the battery |
 | 4 | Through-hole / footprints checked | yes | yes (MAX31855 SOIC on the underside, hand-solder pads; socket checked against SparkFun's PCB) | yes | yes | yes (T9A against TE datasheet) | yes (MCP3421 SOT-23-6, KiCad hand-solder pads) | yes (1287-ST tab drawn from Keystone's catalogue: check one tab on the first board) | yes (AMC3330 on TI's HV land pattern with hand-solder pads; everything else through-hole: disc caps, LM4040 TO-92, MCP3208 DIP, JST-XH CT inputs) | yes (INA228 on plug-in MSOP-10 adapters; everything on the board through-hole) | yes (ADS1220 TSSOP-16, ISO7741 SOIC-16W, 4 x BAV199 SOT-23 on hand-solder pads; banana socket drawn from Cliff's drawing: check one on the first board) | yes (all through-hole) | yes (all through-hole; TO-220 + 576802B heatsink footprint made from KiCad's two) |
 | 4a | Parts current (active, or in production and stocked) | **no** (not checked) | **no** (not checked) | **no** (not checked) | **no** (not checked) | **no** (not checked) | **no** (not checked) | **no** (not checked) | **no** (not checked) | **no** (not checked) | yes (2026-12-03: LP2950-xxLPR, LMC6482AIN/NOPB chosen over obsolete versions) | yes (2026-12-04: CTS 206-6ST, ST BAT46, BC33740TA, MCP6024, LM2903P, MF-R010) | partly (2026-12-04: IRFB7440, 576802B, LM339N, TL431ACLP, IRF4905, BC327/337, 1N4744A, MF-R110, P6KE20CA, AC05, LRS-200-15; the rest listed in DESIGN 8) |
 | 5 | Builds, no routing failures | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
@@ -100,8 +100,8 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 | 19 | Common parts used | yes | yes | yes | yes | yes | yes (one 47k, on purpose) | yes (2k2; tabs, ATO, 1N4148, 1N5408, 5 mm LEDs are tow7-only) | mostly (ac2-only analog parts listed in PARTS_REVIEW) | mostly (dc3-only parts listed in PARTS_REVIEW) | mostly (ohm1-only analog parts not yet in PARTS_REVIEW) | mostly (tach2-only parts not yet in PARTS_REVIEW) | mostly (psu1-only power parts not yet in PARTS_REVIEW) |
 | 19a | Protection table (BOARD_SERIES 3b) | yes | yes (insulated probes only) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | 19b | Protection test steps (TESTING C7 + the board's own) | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** (needs TESTING.md) | yes | yes |
-| 20 | Firmware written | yes (2.1) | yes (2.2) | yes (1.2) | yes (1.0) | n/a | yes (1.1) | n/a | yes (1.1) | yes (1.0) | **no** | **no** | n/a |
-| 21 | Host tests | sim (55) + virtual board | sim (16) + virtual board | sim (285) + virtual board | sim (294) + virtual board | n/a | sim (512) + virtual board | n/a | sim (192) + virtual board | sim (198) + virtual board | **no** | **no** | n/a |
+| 20 | Firmware written | yes (2.1) | yes (2.2) | yes (2.0) | yes (1.0) | n/a | yes (1.1) | n/a | yes (1.1) | yes (1.0) | **no** | **no** | n/a |
+| 21 | Host tests | sim (55) + virtual board | sim (16) + virtual board | sim (314) + virtual board | sim (294) + virtual board | n/a | sim (512) + virtual board | n/a | sim (192) + virtual board | sim (198) + virtual board | **no** | **no** | n/a |
 | 22 | Real Pico SDK build | **no** | **no** | **no** | **no** | n/a | **no** | n/a | **no** | **no** | **no** | **no** | n/a |
 | 23 | PC tools | `io16.py` (USB) + square_test (RS485) | `tc4.py` (USB) + square_test | square_test | square_test | n/a | square_test | n/a | square_test | square_test | **no** | **no** | n/a |
 | 24 | Ordered and powered up | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
@@ -113,7 +113,8 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 
 - **io16, tc4:** real Pico SDK build of the firmware (the RS485 PIO program
   has only been checked in a simulator), then order, build and test.
-- **ui2:** real Pico SDK build; then hardware (check the encoder direction).
+- **ui2:** real Pico SDK build; then hardware (check the encoder direction,
+  and the 74AHCT541's 5 V levels at J11).
 - **level8:** real Pico SDK build; then hardware, calibrating thresholds in
   the real liquid.
 - **relay4:** order, build and test (no firmware).
@@ -135,3 +136,7 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
   bring-up on two current-limited bench supplies (`psu1/TESTING.md`)
   before the LRS-200-15 and the battery, and a 15 A load test.
 - **All boards:** nothing has been built yet, so section F is open everywhere.
+- **Later, low priority:** an idle-current note on the back silk of every
+  board, as on ui2 ("IDLE ~15 mA @ 12V (nothing plugged in)"), using each
+  board's DESIGN.md estimate; replace the estimates with measured figures
+  after bring-up.

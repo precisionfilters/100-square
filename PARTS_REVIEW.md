@@ -32,12 +32,12 @@ silkscreen notes changed. The tables below show the parts as they are now.
 |---|---|---|---|---|
 | 10k | 34 (io16 2, tc4 2, ui2 17, level8 4, bat1 9) | Pull-ups and pull-downs, encoder filters, I2C pull-ups, NTC pull-ups, dividers, bat1's shunt sense pair | Pull-ups: not critical. bat1 R11/R12: **keep 10k or more** (they hold the MCP3421 inside 2 mA if a sense wire is swapped; the firmware corrects the gain for 10k) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
 | 2k2 | 57 (io16 23, tc4 16, relay4 4, bat1 8, tow7 6) | Indicator LEDs fed from 12 V (about 4.5 mA) | Brightness only | 1k8-3k3 at 12 V; 4k7 for 24 V systems |
-| 1k | 11 (ui2 2, level8 9) | Backlight transistor base (ui2); common-probe drive and troubleshooting LEDs from 3.3 V, about 1.3 mA (level8) | Not critical | Base: 470-1k5. Probe drive: 470-2k2. LEDs: 470-1k |
+| 1k | 10 (ui2 1, level8 9) | Backlight transistor base (ui2); common-probe drive and troubleshooting LEDs from 3.3 V, about 1.3 mA (level8) | Not critical | Base: 470-1k5. Probe drive: 470-2k2. LEDs: 470-1k |
 | 390 | 10 (one pair per Pico board) | RS485 bias, A to 3.3 V and B to GND | **Semi-critical**: must give at least 0.2 V across A-B with both bus ends terminated | 330-430. Not 470 or higher (falls below 0.2 V) |
 | 120 | 5 | RS485 termination | **Critical**: matches the cable | 100-130 (twisted pair is 100-120 ohm) |
 | 47k | 16 (io16 7, tc4 8, bat1 1) | io16/tc4 input series resistors; bat1's battery-voltage divider top (with 10k: x 5.7, 0-18.8 V) | Inputs: **sets the input threshold** (about 3.9 V; see the silkscreen math) and limits the current into an unpowered Pico. Divider: not critical (calibrated in firmware) | Inputs: 33k-100k (not below 10k). Divider: 39k-56k 1 % |
-| Wire link | 2 (ui2 R21, R22) | Backlight series link | A lead offcut, unless the LCD lacks its own backlight resistor | (5 V - Vf) / I if needed |
-| 10k trimmer | 2 (ui2) | LCD contrast | Not critical | 5k-20k, any 3-pin trimmer in the 3266Y footprint |
+| Wire link | 1 (ui2 R21) | Backlight series link | A lead offcut, unless the LCD lacks its own backlight resistor | (5 V - Vf) / I if needed |
+| 10k trimmer | 1 (ui2) | LCD contrast | Not critical | 5k-20k, any 3-pin trimmer in the 3266Y footprint |
 
 ### Resistor networks
 
@@ -51,7 +51,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 
 | Value | Qty | Job | How exact | Works with |
 |---|---|---|---|---|
-| 100n | 44 | Decoupling at every chip; input filters (io16/tc4); probe DC blocks (level8); shunt, voltage and NTC filters (bat1); regulator output | Not critical | Decoupling 100n-1u; input filter 47n-220n (with the 10k it sets about a 1 ms filter); probe DC block 47n-470n |
+| 100n | 45 | Decoupling at every chip; input filters (io16/tc4); probe DC blocks (level8); shunt, voltage and NTC filters (bat1); regulator output | Not critical | Decoupling 100n-1u; input filter 47n-220n (with the 10k it sets about a 1 ms filter); probe DC block 47n-470n |
 | 10n | 10 (tc4 4, ui2 6) | Across each thermocouple input (MAX31855 datasheet value); encoder filters | Thermocouple: **use 10n** (datasheet). Encoder: not critical | Encoder filter 4n7-47n |
 | 1u | 7 (one per Pico board, plus 2 on level8) | Regulator input; mid-supply filter and common-probe DC block (level8) | Not critical | Regulator input 330n-1u or more; others 1u-4u7, X7R 50 V |
 
@@ -63,12 +63,12 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | ULN2803A | 5 | 8-channel sinking output driver | ULN2803A from any maker (TI, ST, Toshiba ULN2803APG). TBD62083APG is a lower-drop drop-in |
 | MAX3485 | 9 | 3.3 V RS485 transceiver | MAX3485CPA+ (DIP-8, in production 2026-12); the SP3485 is no longer made in DIP; SN65HVD3082E (standard 8-pin pinout, 3.3 V) |
 | MCP23017-E/SP | 1 | I2C expander (ui2) | DIP version only for this footprint |
+| 74AHCT541 | 1 | Display level buffer, 3.3 V in, 5 V out (ui2) | SN74AHCT541N, 74AHCT541 in DIP-20 from any maker. **Not** 74HCT541 (its input clamps would feed the Pico's 3.3 V into the unpowered 5 V rail on USB power), **not** 74HC541 (needs 3.5 V highs at 5 V) |
 | 74HC4051 | 1 | 8-channel analog switch (level8) | 74HC4051 or CD74HC4051 (not the 4000-series CD4051: higher on-resistance at 3.3 V) |
 | MAX31855KASA+ | 4 | Type-K thermocouple converter (tc4) | K version only (the letter is the thermocouple type) |
 | MCP3421A0T-E/CH | 1 | 18-bit ADC across the battery shunt (bat1), I2C 0x68 | MCP3421A1-A7 work with a firmware address change. SOT-23-6, the one surface-mount part on bat1 |
-| BC337 | 2 | Backlight switch (ui2) | BC337-25/-40, 2N4401 (same TO-92 pinout: check C-B-E order) |
-| R-78E5.0-0.5 | 6 (io16, tc4, level8, bat1, ac2, dc3) | 12 V to 5 V for the Pico: switching module, 7805 pinout, 10.4 mm tall, no heatsink, low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A TO-220 7805 fits the holes in a pinch (standing, 19 mm tall, triples bat1's battery drain) |
-| R-78E5.0-1.0 | 1 (ui2) | 12 V to 5 V, 1 A, for two LCD backlights | Traco TSR 1-2450; not a 7805 here (it would need a heatsink) |
+| BC337 | 1 | Backlight switch (ui2) | BC337-25/-40, 2N4401 (same TO-92 pinout: check C-B-E order) |
+| R-78E5.0-0.5 | 7 (io16, tc4, ui2, level8, bat1, ac2, dc3) | 12 V to 5 V for the Pico: switching module, 7805 pinout, 10.4 mm tall, no heatsink, low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A TO-220 7805 fits the holes in a pinch (standing, 19 mm tall, triples bat1's battery drain) |
 | 1N4001 | 10 | Reverse protection for the regulators; relay coil flyback (relay4) | 1N4002-1N4007 |
 | 1N5819 | 6 | 5 V into Pico VSYS (OR'd with USB) | Any 1 A Schottky, 20 V or more (SB120, SR1100) |
 | 1N5822 | 7 (one per board with a 12 V input) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
@@ -84,7 +84,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | Part | Qty | Notes |
 |---|---|---|
 | 2x10 shrouded box header, 2.54 mm | 11 | One part for every bank on every board |
-| 2x8 shrouded box header, 2.54 mm | 2 | ui2 J11 / J12 displays (keyed; 16-way IDC ribbon soldered at the display) |
+| 2x8 shrouded box header, 2.54 mm | 1 | ui2 J11 display (keyed; 16-way IDC ribbon soldered at the display) |
 | JST XH B3B-XH-A | 17 | RS485 (2 per Pico board), bat1 shunt input, ac2 CT inputs (2); cable side XHP-3 + SXH-001T-P0.6 |
 | JST XH B2B-XH-A | 2 | NTC thermistors (bat1); cable side XHP-2 |
 | JST XH B5B-XH-A | 2 | Encoders (ui2); cable side XHP-5 |
@@ -140,11 +140,11 @@ the channels. See `dc3/bom_dc3.csv`.
 |---|---|---|
 | 10k 1/4 W | 34 | 100 |
 | 2k2 1/4 W | 57 | 100 |
-| 1k 1/4 W | 11 | 25 |
+| 1k 1/4 W | 10 | 25 |
 | 390 1/4 W | 10 | 25 |
 | 120 1/4 W | 5 | 10 |
 | 47k 1/4 W 1 % | 16 | 25 |
-| 100n 50 V X7R | 44 | 100 |
+| 100n 50 V X7R | 45 | 100 |
 | 10n 50 V X7R | 10 | 25 |
 | 1u 50 V X7R | 7 | 10 |
 | 3 mm red LED | 59 | 100 |

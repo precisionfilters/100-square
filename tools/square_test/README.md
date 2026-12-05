@@ -97,14 +97,16 @@ Board specifics:
 - **tc4**: 8 outputs, 8 inputs, TC1-TC4 temperatures with the fault text
   (open circuit, short to GND, short to VCC, converter not answering), cold
   junctions, watchdog and debounce.
-- **ui2**: 8 LED buttons, button and encoder-switch lamps with press counters,
-  encoder positions, status (MCP23017 answering, backlights idle), backlight
-  sliders (written when you let go), idle timeout / level, encoder edges per
-  detent (1-4), button debounce. Two text editors, 4 lines x 20 characters,
-  monospaced: **Send** writes all 40 registers of that display with function
-  16, **Read** loads what the board holds (done once when the tab opens),
-  **Test pattern** and **Clear**. Characters outside printable ASCII are sent
-  as `?`; longer lines are cut at 20.
+- **ui2** (firmware 2.0, one display): 8 LED buttons, button and
+  encoder-switch lamps with press counters, encoder positions, status
+  (MCP23017 answering, backlight idle), display size (20x4 / 16x2 / 20x2 /
+  16x4, holding 7), backlight slider (written when you let go), idle timeout
+  / level, encoder edges per detent (1-4), button debounce. A text editor, 4
+  lines x 20 characters, monospaced: **Send** writes all 40 text registers
+  with function 16, **Read** loads what the board holds (done once when the
+  tab opens), **Test pattern** and **Clear**. Characters outside printable
+  ASCII are sent as `?`; longer lines are cut at 20, and lines past a smaller
+  display's edge get a note.
 - **level8**: big level readout; one row per probe (probe 8 at the top) with
   wet / changing / fault lamps, a raw swing bar (red line = wet threshold,
   amber line = dry-again level from the hysteresis), the swing in counts and
@@ -168,7 +170,8 @@ Per board, scripted, with a PASS / FAIL line per check:
   holding 0 read back (for bat1 the manual outputs are also checked as driven,
   input 10), a bit pattern through holding 0 (06), then the original states
   restored (15);
-- ui2: both displays get a test pattern (16), read back, original text restored;
+- ui2: the display gets a test pattern (16), read back, original text
+  restored; the size (holding 7) is 0-3, holding 2, 8 and 9 read 0;
 - tc4: temperatures agree with the fault codes; level8: the level matches the
   wet bits; bat1: command register reads 0, SoC in range; ac2: command
   register reads 0, settings within their ranges, |PF| <= 1, present flags

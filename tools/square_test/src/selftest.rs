@@ -176,14 +176,20 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
             r.step("Temperatures agree with fault codes", s);
         }
         BoardType::Ui2 => {
-            for d in 0..ui2::DISPLAYS {
-                let s = text_round_trip(r.m, slave, d);
-                r.step(&format!("Display {} text write/read back (FC16)", d + 1), s);
-            }
-            let s = r.m.read_holding(slave, 7, 3).map_err(me).and_then(|v| {
+            let s = text_round_trip(r.m, slave);
+            r.step("Display text write/read back (FC16)", s);
+            let s = r.m.read_holding(slave, 7, 1).map_err(me).and_then(|v| {
+                if (v[0] as usize) < ui2::SIZES.len() { Ok(format!("display {}", ui2::size_name(v[0]))) } else { Err(format!("read {}", v[0])) }
+            });
+            r.step("Display size (holding 7) valid", s);
+            let s = r.m.read_holding(slave, 8, 2).map_err(me).and_then(|v| {
                 if v.iter().all(|&x| x == 0) { Ok("read 0".into()) } else { Err(format!("read {:?}", v)) }
             });
-            r.step("Reserved holding 7-9 read 0", s);
+            r.step("Reserved holding 8-9 read 0", s);
+            let s = r.m.read_holding(slave, 2, 1).map_err(me).and_then(|v| {
+                if v[0] == 0 { Ok("read 0".into()) } else { Err(format!("read {} (firmware 1.x? it had two displays)", v[0])) }
+            });
+            r.step("Reserved holding 2 reads 0", s);
         }
         BoardType::Level8 => {
             let s = r.m.read_input(slave, 0, 12).map_err(me).and_then(|v| {
@@ -470,10 +476,10 @@ fn bits_text(v: &[bool]) -> String {
     v.iter().map(|&b| if b { '1' } else { '0' }).collect()
 }
 
-fn text_round_trip(m: &mut Master, slave: u8, display: usize) -> Step {
-    let start = ui2::display_reg(display);
+fn text_round_trip(m: &mut Master, slave: u8) -> Step {
+    let start = ui2::HOLD_TEXT;
     let orig = m.read_holding(slave, start, 40).map_err(me)?;
-    let pattern = ui2::test_pattern(display);
+    let pattern = ui2::test_pattern();
     let lines: Vec<&str> = pattern.iter().map(|s| s.as_str()).collect();
     let regs = ui2::pack_display(&lines);
     m.write_registers(slave, start, &regs).map_err(me)?;

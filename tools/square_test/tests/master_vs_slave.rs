@@ -160,19 +160,26 @@ fn address_change_reply_comes_from_old_address() {
 #[test]
 fn ui2_text_over_the_wire() {
     let (mut m, _) = rig(BoardType::Ui2, 1);
+    // power-up text first
+    let d = ui2::unpack_display(&m.read_holding(1, ui2::HOLD_TEXT, 40).unwrap());
+    assert_eq!(d[2].trim_end(), "no master yet");
     let regs = ui2::pack_display(&["Line one", "Line two", "", "last"]);
-    m.write_registers(1, ui2::display_reg(1), &regs).unwrap();
-    let back = m.read_holding(1, ui2::display_reg(1), 40).unwrap();
+    m.write_registers(1, ui2::HOLD_TEXT, &regs).unwrap();
+    let back = m.read_holding(1, ui2::HOLD_TEXT, 40).unwrap();
     let lines = ui2::unpack_display(&back);
     assert_eq!(lines[0].trim_end(), "Line one");
     assert_eq!(lines[3].trim_end(), "last");
-    // the other display still shows the power-up text
-    let d1 = ui2::unpack_display(&m.read_holding(1, ui2::display_reg(0), 40).unwrap());
-    assert_eq!(d1[2].trim_end(), "waiting for master");
-    // a whole display plus settings in one read (90 registers)
-    assert_eq!(m.read_holding(1, 0, 90).unwrap().len(), 90);
-    // edges per detent is 1-4
+    // the display plus settings in one read (50 registers), nothing past it
+    assert_eq!(m.read_holding(1, 0, 50).unwrap().len(), 50);
+    assert_eq!(m.read_holding(1, 0, 51).unwrap_err().exception_code(), Some(2));
+    // edges per detent is 1-4, size 0-3, holding 2 reserved
     assert_eq!(m.write_register(1, ui2::HOLD_EDGES, 5).unwrap_err().exception_code(), Some(3));
+    assert_eq!(m.write_register(1, ui2::HOLD_SIZE, 4).unwrap_err().exception_code(), Some(3));
+    m.write_register(1, ui2::HOLD_SIZE, 1).unwrap();
+    m.write_register(1, 2, 55).unwrap();
+    let s = ui2::Settings::decode(&m.read_holding(1, 0, 8).unwrap()).unwrap();
+    assert_eq!((s.size, s.backlight), (1, 80));
+    assert_eq!(m.read_holding(1, 2, 1).unwrap(), vec![0]);
 }
 
 #[test]

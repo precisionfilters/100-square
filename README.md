@@ -14,7 +14,7 @@ tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
 |---|---|---|
 | [io16/](io16/) | IO16 v2: Pico, 16 outputs, 7 inputs, RS485 Modbus + USB | Layout + firmware 2.1 (host-tested); not built |
 | [tc4/](tc4/) | TC4 v2: Pico, 8 outputs, 8 inputs, 4 type-K thermocouples, RS485 Modbus + USB | Layout + firmware 2.2 (host-tested); not built |
-| [ui2/](ui2/) | UI2: Pico, 2 x 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 1.2 (host-tested); not built |
+| [ui2/](ui2/) | UI2 v2: Pico, one 20x4 display (16x2 / 20x2 / 16x4 by setting) behind a 74AHCT541, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 2.0 (host-tested); not built |
 | [level8/](level8/) | Tank level: Pico, 8 conductive probes + common, per-channel LEDs, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
 | [bat1/](bat1/) | Battery monitor: one shunt, state of charge for a 12 V LiFePO4, 2 temperatures, 8 alarm outputs, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
 | [relay4/](relay4/) | 4 x 30 A relays (TE T9A) on an output bank, with pass-through | Layout; not built |
@@ -115,7 +115,7 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 |---|---|---|---|
 | [io16](io16/README.md) | about $35 | ribbon cables | series core ($16) |
 | [tc4](tc4/README.md) | about $97 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
-| [ui2](ui2/README.md) | about $41 | 2 displays + cables, about $26 | encoders, trimmers |
+| [ui2](ui2/README.md) | about $39 | display + cable, about $23 | encoders, series core |
 | [level8](level8/README.md) | about $28 | probes, about $10 | series core |
 | [bat1](bat1/README.md) | about $30 | shunt, NTCs, fuses: about $26 | series core |
 | [relay4](relay4/README.md) | about $30 | load receptacles | 4 relays ($18) |

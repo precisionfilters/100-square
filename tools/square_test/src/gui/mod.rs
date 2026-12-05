@@ -91,8 +91,8 @@ pub enum Pending {
     BaudChange { baud: u32 },
     /// Raw register tool.
     Raw,
-    /// Fill the ui2 text editor of this display from the reply.
-    UiText { display: usize },
+    /// Fill the ui2 text editor from the reply.
+    UiText,
 }
 
 /// Something the UI wants done; collected while drawing, carried out after.
@@ -143,11 +143,11 @@ pub struct BoardUi {
     pub edits: HashMap<u16, f64>,
     pub new_address: u8,
     pub new_baud: u32,
-    pub text: [String; 2],
+    pub text: String,
     pub text_requested: bool,
     pub soc_set: f64,
     pub all_thresholds: f64,
-    pub backlight: [Option<f64>; 2],
+    pub backlight: Option<f64>,
     pub selftest: Option<SelfTestView>,
 }
 
@@ -161,7 +161,7 @@ impl Default for BoardUi {
             text_requested: false,
             soc_set: 50.0,
             all_thresholds: 300.0,
-            backlight: [None, None],
+            backlight: None,
             selftest: None,
         }
     }
@@ -223,7 +223,7 @@ impl BoardEntry {
         ];
         let Some(kind) = self.kind else { return v };
         let l = kind.layout();
-        let holding = if kind == BoardType::Ui2 { 7 } else { l.holding };
+        let holding = if kind == BoardType::Ui2 { 8 } else { l.holding };
         for (table, n) in [
             (Table::Coils, l.coils),
             (Table::DiscreteInputs, l.discrete),

@@ -10,12 +10,15 @@ R3,1,10k,1/4 W axial mounted upright,U3 RESET pull-up
 J1 J2,2,20-pin (2x10) shrouded box header,2.54 mm vertical,J1 LED1-8 (OUT-SINK: 1+3 = V+ 12 V; 5-19 odd = LED1-8; evens GND) / J2 BTN1-8 (IN-SW: 1+3 n/c; 5-19 odd = button to GND; evens GND)
 J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles on the wires"
 D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
-J11 J12,2,16-pin (2x8) shrouded box header,2.54 mm vertical,"Displays 1 and 2, pin n = HD44780 pin n (pin 1 = GND). Keyed: the cable goes on one way only"
-(cables),2,16-way 1.27 mm ribbon + 2x8 IDC socket (keyed),under 30 cm,"One per display: IDC socket at the board end, the other end soldered into the display's 16 holes in order (red stripe = pin 1). Crimp with the same tool as the 20-pin bank cables"
-RV1 RV2,2,10k trimmer (Bourns 3266Y or similar),3266Y vertical,Display contrast (V0)
-Q1 Q2,2,BC337,TO-92,Backlight switches (up to ~500 mA; 20x4 backlights draw 60-160 mA)
-R11 R12,2,1k,1/4 W axial mounted upright,Backlight base resistors
-R21 R22,2,wire link (lead offcut),1/4 W axial footprint,Backlight series resistor: wire link if the display has its own backlight resistor; else (5 V - Vf) / I
+J11,1,16-pin (2x8) shrouded box header,2.54 mm vertical,"Display, pin n = LCD pin n (pin 1 = GND). Keyed: the cable goes on one way only"
+(cable),1,16-way 1.27 mm ribbon + 2x8 IDC socket (keyed),under 30 cm,"IDC socket at the board end, the other end soldered into the display's 16 holes in order (red stripe = pin 1). Crimp with the same tool as the 20-pin bank cables"
+(display),1,Newhaven NHD-0420DZ-FSW-FBW,20x4 character LCD module,"Off-board. 5 V, ST7066U controller, white side backlight with on-module resistor (about 30-40 mA). Any 5 V HD44780-type 16x2 / 20x2 / 16x4 with the standard 1x16 pin row also works: set holding 7. Not the FL-YBW (280-336 mA backlight)"
+U6,1,SN74AHCT541N (TI) or 74AHCT541 DIP,DIP-20 (300 mil) + 20-pin socket,"Display level buffer: Pico 3.3 V in, 5 V out (the ST7066U wants 3.5 V high). AHCT, not HCT: its inputs take 3.3 V with VCC off without feeding the 5 V rail"
+C2,1,100n,Ceramic disc 2.5 mm pitch,U6 decoupling
+RV1,1,10k trimmer (Bourns 3266Y or similar),3266Y vertical,Display contrast (V0)
+Q1,1,BC337,TO-92,Backlight switch (up to ~500 mA; 20x4 backlights draw 30-160 mA)
+R11,1,1k,1/4 W axial mounted upright,Backlight base resistor
+R21,1,wire link (lead offcut),1/4 W axial footprint,Backlight series resistor: wire link if the display has its own backlight resistor (the Newhaven does); else (5 V - Vf) / I
 J8 J9,2,JST XH B5B-XH-A (5-pin),2.5 mm vertical,Encoders 1 and 2: 1 = A  2 = GND  3 = B  4 = switch  5 = GND. Cable side: XHP-5 housing + SXH-001T-P0.6 crimps
 Encoders,2,24-detent rotary encoder with push switch (Bourns PEC11R-4220F-S0024 / ALPS EC11),Panel mount,Off-board; common (C) to pin 2
 R31-R36,6,10k,1/4 W axial mounted upright,Encoder pull-ups (A / B / switch)
@@ -30,10 +33,10 @@ R75,1,10k,1/4 W axial mounted upright,RO pull-up
 JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus
 JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
 J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
-U5,1,R-78E5.0-1.0 (Recom) or TSR 1-2450 (Traco),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),1 A switching 5 V regulator: two 20x4 backlights + Pico. A 7805 would need a heatsink here
+U5,1,R-78E5.0-0.5 (Recom) or TSR 0.5-2450 (Traco),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (the series module): backlight + display + U6 + Pico (about 0.2 A worst case)
 D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
 D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
 C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input (330n-1u all work)
 C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
-F1,1,2 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 1.25 A)
+F1,1,2 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 1.15 A)
 H1-H4,4,M3 mounting hole,3.2 mm,

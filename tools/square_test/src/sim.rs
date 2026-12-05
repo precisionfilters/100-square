@@ -112,22 +112,18 @@ impl RegisterBank {
             BoardType::Ui2 => {
                 b.coils_in_holding0 = true;
                 b.holding[1] = 80;
-                b.holding[2] = 80;
                 b.holding[3] = 60;
                 b.holding[5] = 4;
                 b.holding[6] = 20;
                 b.limits.insert(1, (0, 100));
-                b.limits.insert(2, (0, 100));
                 b.limits.insert(4, (0, 100));
                 b.limits.insert(5, (1, 4));
-                b.ignored = vec![7, 8, 9];
+                b.limits.insert(7, (0, 3));
+                b.ignored = vec![2, 8, 9];
                 b.input[13] = 1;
-                for (i, line) in ["ui2", "address 1", "waiting for master", ""].iter().enumerate() {
-                    let p = boards::ui2::pack_line(line);
-                    for d in 0..2 {
-                        let r = boards::ui2::line_reg(d, i) as usize;
-                        b.holding[r..r + 10].copy_from_slice(&p);
-                    }
+                for (i, line) in ["ui2", "address 1", "no master yet", ""].iter().enumerate() {
+                    let r = boards::ui2::line_reg(i) as usize;
+                    b.holding[r..r + 10].copy_from_slice(&boards::ui2::pack_line(line));
                 }
             }
             BoardType::Level8 => {
@@ -301,7 +297,7 @@ impl SimSlave {
         let version = match board {
             BoardType::Io16 => 0x0201,
             BoardType::Tc4 => 0x0202,
-            BoardType::Ui2 => 0x0102,
+            BoardType::Ui2 => 0x0200,
             BoardType::Bat1 | BoardType::Ac2 => 0x0101,
             _ => 0x0100,
         };

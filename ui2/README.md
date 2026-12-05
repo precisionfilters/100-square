@@ -1,13 +1,21 @@
 # 100-square UI2 (user-interface board)
 
-A Raspberry Pi Pico panel controller for the RV series: two 20x4 character
-displays, 8 LED outputs for 12 V panel indicators, 8 button inputs and two
-rotary encoders with push switches, reachable over RS485 (Modbus RTU) or USB.
-99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`.
+A Raspberry Pi Pico panel controller for the RV series: one character
+display (20x4; 16x2, 20x2 and 16x4 also work), 8 LED outputs for 12 V panel
+indicators, 8 button inputs and two rotary encoders with push switches,
+reachable over RS485 (Modbus RTU) or USB. 99.5 x 99.5 mm series board - see
+`../BOARD_SERIES.md`.
 
-**Status: layout + firmware 1.2 (host-tested); not built.** The PCB passes
-DRC; the firmware runs in the host simulator and as a virtual board, but
-has not been built with the Pico SDK.
+**Status: v2 layout + firmware 2.0 (host-tested); not built.** The PCB
+passes DRC; the firmware runs in the host simulator and as a virtual board,
+but has not been built with the Pico SDK. v2 replaced v1's two directly
+driven displays with one display behind a 74AHCT541 level buffer.
+
+**Display:** Newhaven **NHD-0420DZ-FSW-FBW** (20x4, 5 V, ST7066U
+controller, white side backlight with its resistor on the module, about
+30-40 mA). Any 5 V HD44780-compatible module with the standard 1x16 pin row
+works: set holding 7 (or USB `R 7 n`) to its size. Avoid the yellow-green
+NHD-0420DZ-FL-YBW: its backlight draws 280-336 mA.
 
 ## Files
 
@@ -20,56 +28,67 @@ has not been built with the Pico SDK.
 | `TESTING.md` | Power-up and test procedure, with expected readings |
 | `build_ui2.py`, `silk_ui2.py` | Regenerate the board with KiCad's Python |
 | `../lib/pico_rs485_block.py`, `../lib/pico_rs485_silk.py` | RS485 + 5 V section, shared with io16 / tc4 |
+| `firmware/main.c` | Pico firmware (version history at the top) |
 | `bom_ui2.csv` | Parts list |
 
 ## What's on it
 
 | Block | Connector | Notes |
 |---|---|---|
-| Displays | J11 (left of the Pico), J12 (right of it): 16-pin (2x8) keyed box headers | 16-way IDC ribbon, its far end soldered into the display. HD44780 4-bit bus straight off the Pico: RS + D4-D7 shared, own E per display, R/W tied to GND. Contrast trimmer RV1/RV2 and a PWM-dimmed backlight (BC337) per display |
+| Display | J11 (right of the Pico): 16-pin (2x8) keyed box header | 16-way IDC ribbon, its far end soldered into the display. HD44780 4-bit bus: RS, E, D4-D7 from the Pico through U6 (74AHCT541, 3.3 V in, 5 V out), R/W tied to GND. Contrast trimmer RV1 and a PWM-dimmed backlight (Q1 BC337) |
 | LEDs | J1 (20-pin bank, OUT-SINK) | MCP23017 port A -> ULN2803A. 12 V panel indicators with built-in resistors go between V+ (pins 1/3) and LEDn |
 | Buttons | J2 (20-pin bank, IN-SW, bottom edge) | Each button between its channel pin and the GND pin beside it. 10k pull-up + 10k series per channel. Buttons 1-7 on the MCP23017, button 8 on GP12 |
 | Encoders | J8, J9 (JST-XH 5-pin, right edge above RS485) | 1 = A, 2 = GND (common), 3 = B, 4 = switch, 5 = GND. 10k pull-up, 10k series, 10 nF per line |
 | RS485 | J6, J7 (JST-XH 3-pin) | Same as the IO16 boards: 1 = A, 2 = B, 3 = GND; TERM and BIAS jumpers |
-| Power | J5 +12 V, J50 GND (6.35 mm tabs; D80 blocks a reversed supply) | 1 A switching regulator (R-78E5.0-1.0) feeds the displays and the Pico |
+| Power | J5 +12 V, J50 GND (6.35 mm tabs; D80 blocks a reversed supply) | 0.5 A switching regulator (R-78E5.0-0.5, the series module) feeds the display, U6 and the Pico |
 
 ## Pico pin map
 
 | GPIO | Use | GPIO | Use |
 |---|---|---|---|
 | GP0, GP1 | spare | GP16 | RS485 DE (+RE#) |
-| GP2-GP5 | display D4, D5, D6, D7 | GP17 | RS485 RX (MAX3485 RO) |
-| GP6, GP7 | display E2, E1 | GP18 | RS485 TX (MAX3485 DI) |
-| GP8 | display RS | GP19, GP20, GP21 | encoder 2 switch, B, A |
-| GP9 | spare | GP22 | encoder 1 switch |
-| GP10, GP11 | backlight 1, 2 (PWM 5A, 5B) | GP26, GP27 | encoder 1 B, A |
-| GP12 | button 8 | GP28 | spare |
+| GP2-GP5 | display D7, D6, D5, D4 (via U6) | GP17 | RS485 RX (MAX3485 RO) |
+| GP6 | display E (via U6) | GP18 | RS485 TX (MAX3485 DI) |
+| GP7 | display RS (via U6) | GP19, GP20, GP21 | encoder 2 switch, B, A |
+| GP8, GP9 | spare | GP22 | encoder 1 switch |
+| GP10 | backlight (PWM 5A) | GP26, GP27 | encoder 1 B, A |
+| GP11 | spare | GP28 | spare |
+| GP12 | button 8 | | |
 | GP13 | MCP23017 INTB | | |
 | GP14, GP15 | I2C1 SDA, SCL (MCP23017 at 0x20) | | |
 
 ## Wiring and power
 
-- **Displays:** a 16-way ribbon (under ~30 cm) with a 2x8 IDC socket at the
-  board end; strip its far end and solder conductor 1-16 into the 20x4
-  HD44780 module's holes 1-16 in order (a 2x8 IDC socket puts conductor n on
+- **Display:** a 16-way ribbon (under ~30 cm) with a 2x8 IDC socket at the
+  board end; strip its far end and solder conductor 1-16 into the display
+  module's holes 1-16 in order (a 2x8 IDC socket puts conductor n on
   pin n, so the ribbon's red stripe = pin 1 = GND). The box header's key
   stops the socket going on backwards or one pin over, and the soldered
   display end can't move, so the cable can only go on one way. Don't fit a
   header and a push-on housing at the display end instead: that end could
   then slip a pin, which puts 5 V on the display's ground and can kill the
-  display and the Pico.
-  If your module has no backlight resistor of its own, fit R21/R22 =
+  display (U6 stands between it and the Pico).
+  Check that the module's 16 holes run 1-16 as GND, VDD, V0, RS, R/W, E,
+  D0-D7, LED+, LED-: some 16x2 modules put the two backlight pins ahead of
+  pin 1. If your module has no backlight resistor of its own, fit R21 =
   (5 V - LED forward voltage) / current instead of the wire link.
+- **Other sizes:** a 16x2, 20x2 or 16x4 module plugs in the same way. Set
+  holding 7 (1 = 16x2, 2 = 20x2, 3 = 16x4; saved in flash) or send `R 7 1`
+  on USB. The master can keep writing 4 lines of 20: the display shows its
+  top-left part.
 - **LEDs:** standard series OUT-SINK bank, so a relay board can plug in here
   too. Keep the bank to about 1 A total.
 - **Buttons:** wire buttons to GND (the even pins); nothing else is needed. The
   inputs survive 12 V by mistake, but they are not meant for it.
-- **12 V current: 1.25 A max, fuse at 2 A** (LED bank 1 A, plus about 0.45 A at
-  5 V for two backlights and the Pico through the switching regulator). The
-  displays need the 12 V input; on USB alone only the Pico runs.
-- **Idle draw: about 15-20 mA from 12 V with the backlights off** (about
-  13 Ah a month). Each lit backlight adds 30-80 mA, so the firmware dims and
-  then switches them off after a period with no button or encoder activity.
+- **12 V current: 1.15 A max, fuse at 2 A** (LED bank 1 A, plus up to about
+  0.25 A at 5 V for the backlight, U6 and the Pico through the switching
+  regulator). The display needs the 12 V input; on USB alone only the Pico
+  runs (U6 is then unpowered, and its inputs take the Pico's 3.3 V without
+  feeding the 5 V rail).
+- **Idle draw: about 15 mA from 12 V with the backlight off** (about
+  11 Ah a month). The lit backlight adds 15-80 mA depending on the module
+  (about 15-20 mA for the NHD-0420DZ-FSW-FBW), so the firmware dims and
+  then switches it off after a period with no button or encoder activity.
 - **Panel power switch:** ui2 can simply be switched off on its 12 V feed
   (switch after the fuse, rated 3 A DC or more). It's usable again within
   about half a second of switching on. While it's off, its LED outputs go
@@ -79,13 +98,15 @@ has not been built with the Pico SDK.
 
 ## Firmware
 
-`firmware/main.c` (Pico SDK, C), version 1.0: both displays, encoders,
-MCP23017, backlight dimming with an idle timeout, Modbus RTU (map in
+`firmware/main.c` (Pico SDK, C), version 2.0: the display (size set by
+holding 7), encoders, MCP23017, backlight dimming with an idle timeout,
+Modbus RTU (map in
 [../lib/firmware/REGISTERS.md](../lib/firmware/REGISTERS.md)) and USB text
 commands (listed at the top of `main.c`). Host-tested on the PC
-(`../lib/firmware/hosttest/`, 285 checks); not yet built with the real SDK or
+(`../lib/firmware/hosttest/`, 314 checks); not yet built with the real SDK or
 run on hardware. Check the encoder direction on the bench: +1 is counted when
-A changes before B.
+A changes before B. Firmware 1.x was for the two-display v1 board and does
+not run this one (nor 2.0 the v1 board).
 
 ## Cost (estimate)
 
@@ -93,17 +114,17 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core (with the 1 A 5 V module) | $17 |
-| ULN2803A, MCP23017 + sockets | $3.30 |
+| Series core | $16 |
+| ULN2803A, MCP23017, 74AHCT541 + sockets | $4.50 |
 | 2 resistor networks | $1.50 |
-| 2 x 20-pin and 2 x 16-pin box headers | $2.20 |
-| 2 x 3266Y contrast trimmers | $3 |
+| 2 x 20-pin and 1 x 16-pin box headers | $1.70 |
+| 3266Y contrast trimmer | $1.50 |
 | 2 rotary encoders | $5 |
-| BC337s, JST-XH 5-pin, 17 resistors, 8 capacitors | $3 |
+| BC337, JST-XH 5-pin, 16 resistors, 9 capacitors | $2.50 |
 | PCB (5 for $30) | $6 |
-| **Board** | **about $41** |
+| **Board** | **about $39** |
 
-**Off board:** 2 x 20x4 HD44780 displays, about $10 each, and 2 x 16-way ribbon cables, about $3 each: about $26.
+**Off board:** the NHD-0420DZ-FSW-FBW display, about $20, and a 16-way ribbon cable, about $3: about $23. A generic 20x4 or 16x2 module costs $5-10.
 
 ## Protection
 
@@ -114,4 +135,4 @@ The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared cir
 | J1 LED1-8 | ULN2803A, flyback diodes to V+ | N1-N4: nothing is harmed. **Known limit:** a shorted LED load, or 12 V on an output while it is on, burns the ULN2803A |
 | J2 BTN1-8 | 10k pull-up to 3V3, 10k series to the MCP23017 (GP12 for button 8) | Buttons switch to GND and carry nothing of their own: N1 and N2 have nothing to do. N3: the wrong button reads. N4: reads pressed |
 | J8 / J9 encoders | 10k pull-up, 10k series, 10n | As the buttons. N3, A / B swapped: turns the other way |
-| J11 / J12 LCD (2x8 keyed box headers) | the key; the bus pins go straight to the Pico | N1 / N2: the displays are powered by this board, so they are off with it. N3: the keyed socket fits one way only, and the ribbon is soldered at the display. N4, a bus line on GND: the display shows garbage, the Pico's 2 mA drive is harmless. Known, out of scope: a push-on housing at the display end could slip a pin and put 5 V on the display's ground |
+| J11 LCD (2x8 keyed box header) | the key; U6 (74AHCT541) between the bus pins and the Pico | N1 / N2: the display is powered by this board, so it is off with it. N3: the keyed socket fits one way only, and the ribbon is soldered at the display. N4, a bus line on GND: the display shows garbage and the Pico never sees it, but U6's output drives into the short, which can pass more than its 25 mA rating: a lasting short may cost U6 (socketed, about $1). Known, out of scope: a push-on housing at the display end could slip a pin and put 5 V on the display's ground |

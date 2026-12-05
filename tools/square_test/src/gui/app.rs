@@ -285,16 +285,15 @@ impl App {
             Pending::Raw => {
                 self.raw.result = Some((req, result.map_err(|e| e.to_string())));
             }
-            Pending::UiText { display } => match result {
+            Pending::UiText => match result {
                 Ok(Response::Registers(r)) => {
                     if let Some(b) = self.board_mut(slave) {
                         let lines = boards::ui2::unpack_display(&r);
-                        b.ui.text[display] =
-                            lines.iter().map(|l| l.trim_end().to_string()).collect::<Vec<_>>().join("\n");
+                        b.ui.text = lines.iter().map(|l| l.trim_end().to_string()).collect::<Vec<_>>().join("\n");
                     }
                 }
                 Ok(_) => {}
-                Err(e) => self.set_status(format!("reading display {} text: {}", display + 1, e), true),
+                Err(e) => self.set_status(format!("reading display text: {}", e), true),
             },
         }
     }

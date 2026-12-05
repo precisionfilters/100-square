@@ -1,8 +1,9 @@
-// Host test: ui2 firmware 1.2. The real main.c runs against emulated parts:
-//   - two HD44780s decoded from the GPIO writes (nibbles latched on E falling
-//     edges, 8-/4-bit modes, DDRAM, busy times checked),
+// Host test: ui2 firmware 2.0. The real main.c runs against emulated parts:
+//   - one HD44780 decoded from the GPIO writes (nibbles latched on E falling
+//     edges, 8-/4-bit modes, DDRAM, busy times checked); the 74AHCT541 in
+//     between only shifts levels, so the pins are the display's inputs,
 //   - an MCP23017 on I2C1 (registers, port B button levels),
-//   - the PWM slice of the backlights, the encoder GPIO interrupts, the flash.
+//   - the PWM slice of the backlight, the encoder GPIO interrupts, the flash.
 // Time only moves when the test (or a busy wait / I2C transfer) moves it.
 #include <ctype.h>
 #include <stdarg.h>
@@ -70,8 +71,8 @@ typedef struct {
     int n_nibbles, n_cmd, n_data, n_addr, n_clear, func8;
     int timing_errors, short_e, rs_split;
 } emu_lcd_t;
-static emu_lcd_t elcd[2];
-static int both_e_high, bus_moved_under_e;
+static emu_lcd_t elcd;
+static int bus_moved_under_e;
 
 static void emu_lcd_power(emu_lcd_t *l) {         // power-on: 8-bit mode, junk on screen
     memset(l, 0, sizeof *l);
@@ -103,8 +104,8 @@ static void emu_exec(emu_lcd_t *l, bool rs, uint8_t b, bool eight_bit) {
     l->busy_until = T_us + busy;
 }
 
-static void emu_strobe(int d) {                    // falling edge of E(d)
-    emu_lcd_t *l = &elcd[d];
+static void emu_strobe(void) {                     // falling edge of E
+    emu_lcd_t *l = &elcd;
     uint8_t nib = (uint8_t)(pins[LCD_DATA[0]] | pins[LCD_DATA[1]] << 1 | pins[LCD_DATA[2]] << 2 | pins[LCD_DATA[3]] << 3);
     bool rs = pins[LCD_RS];
     if (!l->n_nibbles) l->first_us = T_us;
@@ -128,37 +129,46 @@ static void emu_strobe(int d) {                    // falling edge of E(d)
 void gpio_put(uint p, bool v) {
     bool old = pins[p];
     pins[p] = v;
-    for (int d = 0; d < 2; d++) {
-        if (p != LCD_E[d]) continue;
-        if (v && !old) {
-            elcd[d].e_rise = T_us;
-            if (pins[LCD_E[1 - d]]) both_e_high++;
-        }
-        if (!v && old) emu_strobe(d);
+    if (p == LCD_E) {
+        if (v && !old) elcd.e_rise = T_us;
+        if (!v && old) emu_strobe();
     }
-    if ((p == LCD_RS || p == LCD_DATA[0] || p == LCD_DATA[1] || p == LCD_DATA[2] || p == LCD_DATA[3]) && v != old && (pins[LCD_E[0]] || pins[LCD_E[1]]))
+    if ((p == LCD_RS || p == LCD_DATA[0] || p == LCD_DATA[1] || p == LCD_DATA[2] || p == LCD_DATA[3]) && v != old && pins[LCD_E])
         bus_moved_under_e++;
 }
 
-static const uint8_t ROWA[4] = {0x00, 0x40, 0x14, 0x54};
-static void lcd_row(int d, int r, char *out) {
-    for (int c = 0; c < 20; c++) out[c] = (char)elcd[d].ddram[ROWA[r] + c];
-    out[20] = 0;
+// The glass the test has plugged in: row start addresses and width.
+static uint8_t ROWA[4] = {0x00, 0x40, 0x14, 0x54};
+static int GLASS_COLS = 20, GLASS_ROWS = 4;
+static void glass(int cols, int rows) {
+    GLASS_COLS = cols;
+    GLASS_ROWS = rows;
+    ROWA[2] = (uint8_t)cols;
+    ROWA[3] = (uint8_t)(0x40 + cols);
 }
-static bool row_is(int d, int r, const char *s) {
+static void lcd_row(int r, char *out) {
+    for (int c = 0; c < GLASS_COLS; c++) out[c] = (char)elcd.ddram[ROWA[r] + c];
+    out[GLASS_COLS] = 0;
+}
+static bool row_is(int r, const char *s) {
     char got[21], want[21];
-    lcd_row(d, r, got);
-    snprintf(want, sizeof want, "%-20s", s);
-    if (strcmp(got, want)) printf("    display %d row %d: [%s], want [%s]\n", d + 1, r + 1, got, want);
+    lcd_row(r, got);
+    snprintf(want, sizeof want, "%-*.*s", GLASS_COLS, GLASS_COLS, s);
+    if (strcmp(got, want)) printf("    row %d: [%s], want [%s]\n", r + 1, got, want);
     return strcmp(got, want) == 0;
 }
-static void show_lcds(void) {
-    for (int d = 0; d < 2; d++)
-        for (int r = 0; r < 4; r++) {
-            char b[21];
-            lcd_row(d, r, b);
-            printf("    LCD%d |%s|\n", d + 1, b);
-        }
+static void show_lcd(void) {
+    for (int r = 0; r < GLASS_ROWS; r++) {
+        char b[21];
+        lcd_row(r, b);
+        printf("    LCD |%s|\n", b);
+    }
+}
+static void lcd_stats(void) {
+    printf("    LCD: %d nibbles, %d commands, %d chars, timing errors %d, short E %d, split RS %d\n",
+           elcd.n_nibbles, elcd.n_cmd, elcd.n_data, elcd.timing_errors, elcd.short_e, elcd.rs_split);
+    check(elcd.timing_errors == 0 && elcd.short_e == 0 && elcd.rs_split == 0,
+          "no command before the display was ready, E >= 1 us, RS steady per byte");
 }
 
 // ---- MCP23017 emulation on I2C1 ---------------------------------------------------
@@ -315,8 +325,7 @@ int main(void) {
     memset(stub_flash, 0xFF, sizeof stub_flash);
     for (int i = 0; i < 30; i++) { pin_slew[i] = GPIO_SLEW_RATE_FAST; pin_drive[i] = GPIO_DRIVE_STRENGTH_4MA; }
     mcp_por();
-    emu_lcd_power(&elcd[0]);
-    emu_lcd_power(&elcd[1]);
+    emu_lcd_power(&elcd);
 
     // ================= start-up =================
     printf("-- start-up\n");
@@ -329,66 +338,63 @@ int main(void) {
     check(enc_state[0] == 3 && enc_state[1] == 3 && enc_pos[0] == 0 && enc_acc[0] == 0 && enc_acc[1] == 0,
           "encoders at rest (11), position 0");
     pins[ENC_SW[0]] = pins[ENC_SW[1]] = pins[BTN8_PIN] = pins[MCP_INT_PIN] = 1;
-    check(mb_count(MB_COILS) == 8 && mb_count(MB_DISCRETE) == 10 && mb_count(MB_HOLDING) == 90 &&
-          mb_count(MB_INPUT) == 14, "counts: 8 coils, 10 inputs, 90 holding, 14 input regs");
+    check(mb_count(MB_COILS) == 8 && mb_count(MB_DISCRETE) == 10 && mb_count(MB_HOLDING) == 50 &&
+          mb_count(MB_INPUT) == 14, "counts: 8 coils, 10 inputs, 50 holding, 14 input regs");
     check(i2c_hz == 400000 && pin_func[14] == GPIO_FUNC_I2C && pin_func[15] == GPIO_FUNC_I2C, "I2C1 on GP14/15 at 400 kHz");
     check(mcp[0x00] == 0x00 && mcp[0x01] == 0x7F, "MCP IODIRA = 00 (LEDs out), IODIRB = 7F (GPB7 output)");
     check(mcp[0x14] == 0 && (mcp[0x15] & 0x80) == 0, "LEDs off, GPB7 driven low");
     check(mcp_ok, "MCP23017 answering");
     {   bool ok = true;
-        uint lp[] = {2, 3, 4, 5, 6, 7, 8};
-        for (int i = 0; i < 7; i++)
+        uint lp[] = {2, 3, 4, 5, 6, 7};
+        for (int i = 0; i < 6; i++)
             ok = ok && pin_slew[lp[i]] == GPIO_SLEW_RATE_SLOW && pin_drive[lp[i]] == GPIO_DRIVE_STRENGTH_2MA;
-        check(ok, "LCD pins: slow slew, 2 mA"); }
+        check(ok, "LCD pins GP2-GP7: slow slew, 2 mA");
+        check(LCD_RS == 7 && LCD_E == 6 && LCD_DATA[0] == 5 && LCD_DATA[1] == 4 && LCD_DATA[2] == 3 && LCD_DATA[3] == 2,
+              "LCD RS GP7, E GP6, D4-D7 GP5-GP2 (the v2 board's U6 inputs)"); }
     {   uint s = pwm_gpio_to_slice_num(10);
         float hz = 125e6f / pwm_div[s] / (float)(pwm_wrap[s] + 1);
         printf("    backlight PWM: slice %u, div %.2f, wrap %u -> %.0f Hz\n", s, pwm_div[s], pwm_wrap[s], hz);
-        check(s == 5 && pwm_gpio_to_slice_num(11) == 5 && pwm_en[s], "GP10/GP11 on PWM slice 5, enabled");
+        check(s == 5 && pwm_en[s], "GP10 on PWM slice 5, enabled");
         check(hz >= 1000 && hz <= 2000, "backlight PWM 1-2 kHz");
-        check(duty(10) == 40 && duty(11) == 40, "backlights at the default 40 %"); }
+        check(duty(10) == 40, "backlight at the default 40 %");
+        check(pin_func[11] != GPIO_FUNC_PWM, "GP11 (spare on v2) left alone"); }
     check(gpio_cb && (irq_mask[27] & 0xC) == 0xC && (irq_mask[26] & 0xC) == 0xC && (irq_mask[21] & 0xC) == 0xC &&
           (irq_mask[20] & 0xC) == 0xC && !irq_mask[22] && !irq_mask[19], "edge IRQs on encoder A/B (GP27, 26, 21, 20), not the switches");
 
     run_us(39000 - T_us);
-    check(elcd[0].n_nibbles == 0 && elcd[1].n_nibbles == 0, "nothing sent to the LCDs in the first 39 ms");
+    check(elcd.n_nibbles == 0, "nothing sent to the LCD in the first 39 ms");
     RUN_MS(61);
-    for (int d = 0; d < 2; d++) {
-        emu_lcd_t *l = &elcd[d];
-        printf("    LCD%d: first E at %.1f ms, %d nibbles, %d data\n", d + 1, l->first_us / 1000.0, l->n_nibbles, l->n_data);
+    {   emu_lcd_t *l = &elcd;
+        printf("    LCD: first E at %.1f ms, %d nibbles, %d data\n", l->first_us / 1000.0, l->n_nibbles, l->n_data);
         check(l->first_us >= 40000, "first command >= 40 ms after power-up");
         check(l->four_bit && l->two_line && l->display_on && l->entry == 0x06 && l->n_clear == 1,
-              "init: 4-bit, 2 lines, display on, entry 06, cleared");
-    }
-    show_lcds();
-    for (int d = 0; d < 2; d++) {
-        char l4[21];
-        snprintf(l4, sizeof l4, "display %d  fw 1.0", d + 1);
-        check(row_is(d, 0, "100-square UI2") && row_is(d, 1, "Modbus addr 1") &&
-              row_is(d, 2, "waiting for master") && row_is(d, 3, l4), "start-up screen");
-    }
+              "init: 4-bit, 2 lines, display on, entry 06, cleared"); }
+    show_lcd();
+    check(row_is(0, "100-square UI2") && row_is(1, "Modbus addr 1") &&
+          row_is(2, "fw 2.0  LCD 20x4") && row_is(3, "no master yet"), "start-up screen (fits 16 columns)");
     usb_says("M 7", "OK");
     RUN_MS(20);
-    check(row_is(0, 1, "Modbus addr 7") && row_is(1, 1, "Modbus addr 7"), "start-up screen follows an address change");
+    check(row_is(1, "Modbus addr 7"), "start-up screen follows an address change");
     usb_says("M 1", "OK");
     RUN_MS(20);
-    check(row_is(0, 1, "Modbus addr 1"), "back to address 1");
+    check(row_is(1, "Modbus addr 1"), "back to address 1");
     max_loop_us = 0;
 
     // ================= Modbus: tables, ranges, exceptions =================
     printf("-- Modbus map\n");
     mb_read(4, 100, 4);
-    check(tx_n == 13 && rreg(0) == 0x0102 && rreg(3) == MB_BOARD_UI2, "IR100 version 0x0102, IR103 board type 3");
+    check(tx_n == 13 && rreg(0) == 0x0200 && rreg(3) == MB_BOARD_UI2, "IR100 version 0x0200, IR103 board type 3");
     mb_read(4, 0, 14);
     check(tx_n == 5 + 28, "FC4 IR0-13");
     mb_read(4, 0, 15);
     check(exc() == 2, "FC4 IR0-14: exception 02");
-    mb_read(3, 0, 90);
-    check(tx_n == 5 + 180, "FC3 HR0-89 in one read");
-    check(rreg(1) == 40 && rreg(2) == 40 && rreg(3) == 120 && rreg(4) == 0 && rreg(5) == 4 && rreg(6) == 20,
-          "defaults: 40 40 120 0 4 20");
-    check(rreg(10) == 0x2020 && rreg(89) == 0x2020, "text registers read spaces before any write");
-    mb_read(3, 89, 2);
-    check(exc() == 2, "FC3 HR89-90: exception 02");
+    mb_read(3, 0, 50);
+    check(tx_n == 5 + 100, "FC3 HR0-49 in one read");
+    check(rreg(1) == 40 && rreg(2) == 0 && rreg(3) == 120 && rreg(4) == 0 && rreg(5) == 4 && rreg(6) == 20 && rreg(7) == 0,
+          "defaults: 40 (0) 120 0 4 20 0");
+    check(rreg(10) == 0x2020 && rreg(49) == 0x2020, "text registers read spaces before any write");
+    mb_read(3, 49, 2);
+    check(exc() == 2, "FC3 HR49-50: exception 02");
     mb_read(3, 100, 2);
     check(tx_n == 9 && rreg(0) == 1 && rreg(1) == 192, "HR100-101: address 1, 19200");
     mb_read(1, 0, 8);
@@ -399,18 +405,20 @@ int main(void) {
     check(tx_n == 7 && txcap[3] == 0 && txcap[4] == 0, "FC2 inputs 0-9, nothing pressed");
     mb_read(2, 0, 11);
     check(exc() == 2, "FC2 inputs 0-10: exception 02");
-    check(wr(7, 5) == 0 && hr(7) == 0, "HR7 reserved: write accepted, reads 0");
-    mb_read(3, 7, 3);
-    check(rreg(0) == 0 && rreg(1) == 0 && rreg(2) == 0, "HR7-9 read 0");
-    check(wr(90, 1) == 2, "FC6 HR90: exception 02");
-    check(wr(1, 101) == 3 && wr(2, 500) == 3 && wr(4, 101) == 3, "levels above 100: exception 03");
+    check(wr(2, 500) == 0 && hr(2) == 0, "HR2 reserved (was backlight 2): write accepted, reads 0");
+    check(wr(8, 5) == 0 && wr(9, 5) == 0, "HR8-9 reserved: writes accepted");
+    mb_read(3, 8, 2);
+    check(rreg(0) == 0 && rreg(1) == 0, "HR8-9 read 0");
+    check(wr(50, 1) == 2, "FC6 HR50: exception 02");
+    check(wr(1, 101) == 3 && wr(4, 101) == 3, "levels above 100: exception 03");
+    check(wr(7, 4) == 3, "display size 4: exception 03");
     check(wr(5, 0) == 3 && wr(5, 5) == 3, "edges per detent 0 / 5: exception 03");
     check(wr(6, 1001) == 3, "debounce 1001: exception 03");
     check(wr(0, 0x100) == 3, "HR0 = 0x100: exception 03");
-    {   uint16_t v[] = {0, 0};
-        check(wr_regs(88, v, 2) == 0, "FC16 HR88-89 (last two) accepted"); }
+    {   uint16_t v[] = {0x2020, 0x2020};
+        check(wr_regs(48, v, 2) == 0, "FC16 HR48-49 (last two) accepted"); }
     {   uint16_t v[] = {0, 0, 0};
-        check(wr_regs(88, v, 3) == 2, "FC16 HR88-90: exception 02"); }
+        check(wr_regs(48, v, 3) == 2, "FC16 HR48-50: exception 02"); }
     {   uint8_t r[] = {1, 5, 0, 8, 0xFF, 0};
         xbus("FC5 coil 8", r, 6);
         check(exc() == 2, "FC5 coil 8: exception 02"); }
@@ -552,41 +560,47 @@ int main(void) {
     check(rreg(0) == 0 && rreg(1) == 0xFFFE, "FC4 IR1-2");
 
     // ================= backlights and idle =================
-    printf("-- backlights\n");
-    check(wr(1, 100) == 0 && wr(2, 0) == 0, "HR1 = 100, HR2 = 0");
+    printf("-- backlight\n");
+    check(wr(1, 100) == 0, "HR1 = 100");
     RUN_MS(2);
-    check(duty(10) == 100 && pwm_level[10] > pwm_wrap[5] && duty(11) == 0, "backlight 1 full on (level > wrap), 2 off");
-    check(wr(1, 60) == 0 && wr(2, 30) == 0 && wr(3, 3) == 0 && wr(4, 10) == 0, "60 %, 30 %, idle after 3 s at 10 %");
+    check(duty(10) == 100 && pwm_level[10] > pwm_wrap[5], "backlight full on (level > wrap)");
+    check(wr(1, 0) == 0, "HR1 = 0");
+    RUN_MS(2);
+    check(duty(10) == 0, "backlight off");
+    check(wr(1, 60) == 0 && wr(3, 3) == 0 && wr(4, 10) == 0, "60 %, idle after 3 s at 10 %");
     RUN_MS(2900);
-    check(duty(10) == 60 && duty(11) == 30 && (ir(13) & 2) == 0, "2.9 s: still 60 / 30, not idle");
+    check(duty(10) == 60 && (ir(13) & 2) == 0, "2.9 s: still 60, not idle");
     RUN_MS(200);
-    check(duty(10) == 10 && duty(11) == 10 && (ir(13) & 2) == 2, "3.1 s: both at the idle level, IR13 bit 1");
+    check(duty(10) == 10 && (ir(13) & 2) == 2, "3.1 s: at the idle level, IR13 bit 1");
     mcp_in_b = (uint8_t)~0x01;
     RUN_MS(25);
     mcp_in_b = 0xFF;
-    check(duty(10) == 60 && duty(11) == 30 && (ir(13) & 2) == 0, "a button press wakes them");
+    check(duty(10) == 60 && (ir(13) & 2) == 0, "a button press wakes it");
     RUN_MS(3100);
     check(duty(10) == 10, "idle again");
     enc_step(1, 1);
     RUN_MS(1);
-    check(duty(10) == 60 && duty(11) == 30, "one encoder edge wakes them");
+    check(duty(10) == 60, "one encoder edge wakes it");
     RUN_MS(3100);
     pin_set(ENC_SW[1], 0);
     RUN_MS(25);
     pin_set(ENC_SW[1], 1);
-    check(duty(10) == 60, "an encoder switch wakes them");
+    check(duty(10) == 60, "an encoder switch wakes it");
     RUN_MS(3100);
-    check(duty(10) == 10 && wr(2, 30) == 0, "idle; HR2 written (same value)");
+    check(duty(10) == 10 && wr(2, 30) == 0, "idle; HR2 (reserved) written");
     RUN_MS(1);
-    check(duty(10) == 60 && duty(11) == 30, "writing a level wakes them");
+    check(duty(10) == 10, "the reserved register does not wake it");
+    check(wr(1, 60) == 0, "HR1 written (same value)");
+    RUN_MS(1);
+    check(duty(10) == 60, "writing the level wakes it");
     RUN_MS(3100);
-    usb_says("K 2 35", "OK");
+    usb_says("K 35", "OK");
     RUN_MS(1);
-    check(duty(10) == 60 && duty(11) == 35, "USB K wakes them too");
-    check(wr(3, 0) == 0, "idle timeout 0 = never");
+    check(duty(10) == 35, "USB K wakes it too");
+    check(wr(1, 60) == 0 && wr(3, 0) == 0, "60 %, idle timeout 0 = never");
     RUN_MS(5000);
     check(duty(10) == 60 && (ir(13) & 2) == 0, "5 s later: still on");
-    check(wr(4, 0) == 0 && wr(3, 120) == 0 && wr(2, 30) == 0, "back to idle off after 120 s");
+    check(wr(4, 0) == 0 && wr(3, 120) == 0, "back to idle off after 120 s");
 
     // ================= settings in flash =================
     printf("-- settings\n");
@@ -594,157 +608,198 @@ int main(void) {
           "settings sector just below MB_BOARD_FLASH_TOP");
     RUN_MS(2100);
     const settings_rec_t *rec = (const settings_rec_t *)(stub_flash + SET_OFFSET);
-    check(rec->magic == SET_MAGIC && rec->version == SET_VERSION && rec->value[0] == 60 && rec->value[1] == 30 &&
-          rec->value[2] == 120 && rec->value[3] == 0 && rec->value[4] == 4 && rec->value[5] == 20, "saved: 60 30 120 0 4 20");
+    check(rec->magic == SET_MAGIC && rec->version == 2 && rec->value[0] == 60 && rec->value[1] == 120 &&
+          rec->value[2] == 0 && rec->value[3] == 4 && rec->value[4] == 20 && rec->value[5] == 0,
+          "saved (record version 2): 60 120 0 4 20 0");
     {   uint8_t last[4096];
         memcpy(last, stub_flash + MB_BOARD_FLASH_TOP, sizeof last);
         check(wr(6, 25) == 0, "HR6 = 25");
         RUN_MS(1900);
-        check(rec->value[5] == 20, "1.9 s later: not saved yet");
+        check(rec->value[4] == 20, "1.9 s later: not saved yet");
         RUN_MS(200);
-        check(rec->value[5] == 25, "2.1 s later: saved");
+        check(rec->value[4] == 25, "2.1 s later: saved");
         check(memcmp(last, stub_flash + MB_BOARD_FLASH_TOP, sizeof last) == 0, "Modbus config sector untouched"); }
     check(wr(6, 24) == 0, "HR6 = 24 ...");
     RUN_MS(1000);
     check(wr(6, 23) == 0, "... then 23 a second later");
     RUN_MS(1500);
-    check(rec->value[5] == 25, "2 s counts from the last change");
+    check(rec->value[4] == 25, "2 s counts from the last change");
     RUN_MS(600);
-    check(rec->value[5] == 23, "saved 23");
+    check(rec->value[4] == 23, "saved 23");
     stub_flash[SET_OFFSET + 200] = 0x5A;              // marker: survives only if no erase
     check(wr(6, 23) == 0, "HR6 = 23 again (no change)");
     RUN_MS(2500);
     check(stub_flash[SET_OFFSET + 200] == 0x5A, "no change, no erase");
     check(wr(6, 20) == 0, "HR6 = 20");
     RUN_MS(2500);
-    check(stub_flash[SET_OFFSET + 200] == 0xFF && rec->value[5] == 20, "changed: sector erased and rewritten");
+    check(stub_flash[SET_OFFSET + 200] == 0xFF && rec->value[4] == 20, "changed: sector erased and rewritten");
     for (int i = 0; i < N_SET; i++) setting[i] = 77;  // "reboot"
     enc_epd = 3;
     settings_load();
-    check(setting[0] == 60 && setting[1] == 30 && setting[2] == 120 && setting[3] == 0 && setting[4] == 4 &&
-          setting[5] == 20 && enc_epd == 4, "reloaded from flash");
+    check(setting[S_BL] == 60 && setting[S_IDLE_S] == 120 && setting[S_IDLE_LEVEL] == 0 && setting[S_EPD] == 4 &&
+          setting[S_DEBOUNCE] == 20 && setting[S_SIZE] == 0 && enc_epd == 4, "reloaded from flash");
     stub_flash[SET_OFFSET + offsetof(settings_rec_t, value)] ^= 0x01;   // flip a bit
     settings_load();
-    check(setting[0] == 40 && setting[1] == 40 && setting[2] == 120 && setting[4] == 4, "bad checksum: defaults");
+    check(setting[S_BL] == 40 && setting[S_IDLE_S] == 120 && setting[S_EPD] == 4, "bad checksum: defaults");
     stub_flash[SET_OFFSET + offsetof(settings_rec_t, value)] ^= 0x01;
     settings_load();
-    check(setting[0] == 60, "good again");
+    check(setting[S_BL] == 60, "good again");
+    {   settings_rec_t old;                           // a record firmware 1.x left behind
+        memcpy(&old, stub_flash + SET_OFFSET, sizeof old);
+        settings_rec_t *r1 = (settings_rec_t *)(stub_flash + SET_OFFSET);
+        r1->version = 1;
+        r1->check = fnv1a((const uint8_t *)r1, offsetof(settings_rec_t, check));
+        settings_load();
+        check(setting[S_BL] == 40 && setting[S_DEBOUNCE] == 20, "1.x record (version 1): defaults, not misread");
+        memcpy(stub_flash + SET_OFFSET, &old, sizeof old); }
     memset(stub_flash + SET_OFFSET, 0xFF, FLASH_SECTOR_SIZE);
     settings_load();
-    check(setting[0] == 40 && setting[5] == 20, "erased flash: defaults");
-    check(wr(1, 60) == 0 && wr(2, 30) == 0, "levels 60 / 30 again");
+    check(setting[S_BL] == 40 && setting[S_DEBOUNCE] == 20, "erased flash: defaults");
+    check(wr(1, 60) == 0, "level 60 again");
     RUN_MS(2100);
 
     // ================= display text =================
     printf("-- display text\n");
-    check(wr_text(10, "Hello, world!", 1) == 0, "FC16 HR10-19 display 1 line 1");
+    check(wr_text(10, "Hello, world!", 1) == 0, "FC16 HR10-19 line 1");
     RUN_MS(20);
-    show_lcds();
-    check(row_is(0, 0, "Hello, world!") && row_is(0, 1, "") && row_is(0, 2, "") && row_is(0, 3, ""),
-          "display 1: line 1 text, start-up screen gone");
-    check(row_is(1, 0, "") && row_is(1, 3, ""), "display 2: blank");
+    show_lcd();
+    check(row_is(0, "Hello, world!") && row_is(1, "") && row_is(2, "") && row_is(3, ""),
+          "line 1 text, start-up screen gone");
     mb_read(3, 10, 10);
     check(rreg(0) == ('H' << 8 | 'e') && rreg(6) == ('!' << 8 | ' ') && rreg(9) == 0x2020, "FC3 HR10-19 read back");
-    check(wr_text(80, "Line 4 of display 2", 1) == 0, "FC16 HR80-89 display 2 line 4");
+    check(wr_text(40, "Line 4 at the end", 1) == 0, "FC16 HR40-49 line 4");
     RUN_MS(20);
-    check(memcmp(elcd[1].ddram + 0x54, "Line 4 of display 2 ", 20) == 0, "at DDRAM 0x54 of display 2");
+    check(memcmp(elcd.ddram + 0x54, "Line 4 at the end   ", 20) == 0, "at DDRAM 0x54");
     check(wr_text(10, "Line one            Line two            Line three          Line four", 4) == 0,
-          "FC16 HR10-49 all four lines of display 1");
+          "FC16 HR10-49 all four lines");
     RUN_MS(30);
-    check(memcmp(elcd[0].ddram + 0x00, "Line one", 8) == 0 && memcmp(elcd[0].ddram + 0x40, "Line two", 8) == 0 &&
-          memcmp(elcd[0].ddram + 0x14, "Line three", 10) == 0 && memcmp(elcd[0].ddram + 0x54, "Line four", 9) == 0,
+    check(memcmp(elcd.ddram + 0x00, "Line one", 8) == 0 && memcmp(elcd.ddram + 0x40, "Line two", 8) == 0 &&
+          memcmp(elcd.ddram + 0x14, "Line three", 10) == 0 && memcmp(elcd.ddram + 0x54, "Line four", 9) == 0,
           "lines at DDRAM 00, 40, 14, 54");
     check(wr(30, 0x0141) == 0 && wr(31, 0x7F1F) == 0, "HR30 = 01 'A', HR31 = 7F 1F");
     RUN_MS(10);
-    check(elcd[0].ddram[0x14] == ' ' && elcd[0].ddram[0x15] == 'A' && elcd[0].ddram[0x16] == 0x7F &&
-          elcd[0].ddram[0x17] == ' ', "characters below 0x20 shown as spaces");
+    check(elcd.ddram[0x14] == ' ' && elcd.ddram[0x15] == 'A' && elcd.ddram[0x16] == 0x7F &&
+          elcd.ddram[0x17] == ' ', "characters below 0x20 shown as spaces");
     check(hr(30) == 0x0141 && hr(31) == 0x7F1F, "registers keep the raw values");
 
     // only changed characters
     lcd_resync_ms = now_ms();                          // keep the 5 s resync out of this window
-    {   int d0 = elcd[0].n_data, a0 = elcd[0].n_addr, n1 = elcd[1].n_nibbles;
+    {   int d0 = elcd.n_data, a0 = elcd.n_addr;
         check(wr(10, 'L' << 8 | 'X') == 0, "HR10 = 'LX' (second char changed)");
         RUN_MS(5);
-        check(elcd[0].n_data - d0 == 1 && elcd[0].n_addr - a0 == 1, "1 address set + 1 character sent");
-        check(memcmp(elcd[0].ddram, "LXne one", 8) == 0, "display 1 shows LXne one");
-        d0 = elcd[0].n_data; a0 = elcd[0].n_addr;
+        check(elcd.n_data - d0 == 1 && elcd.n_addr - a0 == 1, "1 address set + 1 character sent");
+        check(memcmp(elcd.ddram, "LXne one", 8) == 0, "display shows LXne one");
+        d0 = elcd.n_data; a0 = elcd.n_addr;
         uint16_t v[] = {'a' << 8 | 'b', 'c' << 8 | 'd'};
         check(wr_regs(11, v, 2) == 0, "HR11-12 = 'abcd' (next 4 chars)");
         RUN_MS(5);
-        check(elcd[0].n_data - d0 == 4 && elcd[0].n_addr - a0 == 0, "4 characters, no address set (counter already there)");
-        d0 = elcd[0].n_data;
+        check(elcd.n_data - d0 == 4 && elcd.n_addr - a0 == 0, "4 characters, no address set (counter already there)");
+        d0 = elcd.n_data;
         check(wr_regs(11, v, 2) == 0, "same again");
         RUN_MS(5);
-        check(elcd[0].n_data == d0 && elcd[1].n_nibbles == n1, "nothing sent; display 2 never strobed"); }
-    {   uint16_t v[80];
-        for (int i = 0; i < 80; i++) v[i] = (uint16_t)(('a' + i % 26) << 8 | ('A' + i % 26));
-        check(wr_regs(10, v, 80) == 0, "FC16 HR10-89: both displays, every character");
-        RUN_MS(12);
+        check(elcd.n_data == d0, "nothing sent"); }
+    {   uint16_t v[40];
+        for (int i = 0; i < 40; i++) v[i] = (uint16_t)(('a' + i % 26) << 8 | ('A' + i % 26));
+        check(wr_regs(10, v, 40) == 0, "FC16 HR10-49: every character");
+        RUN_MS(8);
         bool ok = true;
-        for (int d = 0; d < 2; d++)
-            for (int i = 0; i < 80; i++) {
-                int k = d * 40 + i / 2;
-                uint8_t want = (uint8_t)(i & 1 ? 'A' + k % 26 : 'a' + k % 26);
-                if (elcd[d].ddram[ROWA[i / 20] + i % 20] != want) ok = false;
-            }
-        check(ok, "160 characters on the displays within 12 ms"); }
-    usb_says("T 2 3 Mixed Case text", "OK");
-    usb_says("t 1 1 lower-case t", "OK");
-    usb_says("T 1 2 this text is longer than twenty", "OK");
-    usb_says("T 1 4", "OK");
-    usb_says("T 3 1 x", "ERR");
-    usb_says("T 1 5 x", "ERR");
-    usb_says("T 1x1 x", "ERR");
+        for (int i = 0; i < 80; i++) {
+            int k = i / 2;
+            uint8_t want = (uint8_t)(i & 1 ? 'A' + k % 26 : 'a' + k % 26);
+            if (elcd.ddram[ROWA[i / 20] + i % 20] != want) ok = false;
+        }
+        check(ok, "80 characters on the display within 8 ms"); }
+    usb_says("T 3 Mixed Case text", "OK");
+    usb_says("t 1 lower-case t", "OK");
+    usb_says("T 2 this text is longer than twenty", "OK");
+    usb_says("T 4", "OK");
+    usb_says("T 5 x", "ERR");
+    usb_says("T 0 x", "ERR");
+    usb_says("T 1x x", "ERR");
     RUN_MS(20);
-    show_lcds();
-    check(row_is(1, 2, "Mixed Case text") && row_is(0, 0, "lower-case t") &&
-          row_is(0, 1, "this text is longer ") && row_is(0, 3, ""), "USB T: case kept, cut at 20, blank line");
-    check(hr(50 + 20) == ('M' << 8 | 'i'), "USB T lands in the text registers (HR70)");
+    show_lcd();
+    check(row_is(2, "Mixed Case text") && row_is(0, "lower-case t") &&
+          row_is(1, "this text is longer ") && row_is(3, ""), "USB T: case kept, cut at 20, blank line");
+    check(hr(10 + 20) == ('M' << 8 | 'i'), "USB T lands in the text registers (HR30)");
 
     // resync: a display that lost power or a nibble comes back by itself
-    {   int clears = elcd[0].n_clear, n0 = elcd[0].n_nibbles;
+    {   int clears = elcd.n_clear, n0 = elcd.n_nibbles;
         lcd_resync_ms = now_ms();
         RUN_MS(5100);
-        check(elcd[0].n_nibbles > n0 && elcd[0].n_clear == clears && row_is(0, 0, "lower-case t"),
+        check(elcd.n_nibbles > n0 && elcd.n_clear == clears && row_is(0, "lower-case t"),
               "5 s resync: init without clear, text unchanged"); }
-    emu_lcd_power(&elcd[0]);                         // LCD1 power-cycled (12 V off/on, Pico on USB)
+    emu_lcd_power(&elcd);                            // LCD power-cycled (12 V off/on, Pico on USB)
     lcd_resync_ms = now_ms();
     RUN_MS(5100);
-    check(elcd[0].four_bit && elcd[0].display_on && row_is(0, 0, "lower-case t") && row_is(0, 1, "this text is longer ") &&
-          row_is(0, 3, ""), "power-cycled LCD1 re-initialised and redrawn");
-    for (int d = 0; d < 2; d++) {
-        printf("    LCD%d: %d nibbles, %d commands, %d chars, timing errors %d, short E %d, split RS %d\n", d + 1,
-               elcd[d].n_nibbles, elcd[d].n_cmd, elcd[d].n_data, elcd[d].timing_errors, elcd[d].short_e, elcd[d].rs_split);
-        check(elcd[d].timing_errors == 0 && elcd[d].short_e == 0 && elcd[d].rs_split == 0,
-              "no command before the display was ready, E >= 1 us, RS steady per byte");
-    }
-    gpio_put(LCD_E[1], 1);                           // a stray E2 pulse: display 2 out of nibble step
-    gpio_put(LCD_E[1], 0);
-    usb_says("T 2 1 after the glitch", "OK");
+    check(elcd.four_bit && elcd.display_on && row_is(0, "lower-case t") && row_is(1, "this text is longer ") &&
+          row_is(3, ""), "power-cycled LCD re-initialised and redrawn");
+    lcd_stats();
+    gpio_put(LCD_E, 1);                              // a stray E pulse: the display out of nibble step
+    gpio_put(LCD_E, 0);
+    usb_says("T 1 after the glitch", "OK");
     RUN_MS(20);
     {   char b[21];
-        lcd_row(1, 0, b);
-        printf("    LCD2 row 1 while out of step: |%s|\n", b); }
+        lcd_row(0, b);
+        printf("    LCD row 1 while out of step: |%s|\n", b); }
     RUN_MS(5100);
-    show_lcds();
-    check(!elcd[1].have_high && row_is(1, 0, "after the glitch") && row_is(1, 2, "Mixed Case text"),
-          "display 2 back in step and redrawn after the resync");
-    elcd[1].timing_errors = elcd[1].short_e = elcd[1].rs_split = 0;   // (the glitch itself broke the rules)
-    usb_says("T 2 2 in step again", "OK");
-    usb_says("T 1 3 and display 1 too", "OK");
+    show_lcd();
+    check(!elcd.have_high && row_is(0, "after the glitch") && row_is(2, "Mixed Case text"),
+          "back in step and redrawn after the resync");
+    elcd.timing_errors = elcd.short_e = elcd.rs_split = 0;   // (the glitch itself broke the rules)
+    usb_says("T 2 in step again", "OK");
+    usb_says("T 3 and line 3 too", "OK");
     RUN_MS(20);
-    check(row_is(1, 1, "in step again") && row_is(0, 2, "and display 1 too"), "more text after the recovery");
-    for (int d = 0; d < 2; d++) {
-        printf("    LCD%d: %d nibbles, %d commands, %d chars, timing errors %d, short E %d, split RS %d\n", d + 1,
-               elcd[d].n_nibbles, elcd[d].n_cmd, elcd[d].n_data, elcd[d].timing_errors, elcd[d].short_e, elcd[d].rs_split);
-        check(elcd[d].timing_errors == 0 && elcd[d].short_e == 0 && elcd[d].rs_split == 0,
-              "no command before the display was ready, E >= 1 us, RS steady per byte");
-    }
-    check(both_e_high == 0 && bus_moved_under_e == 0, "E1/E2 never high together, bus steady while E high");
+    check(row_is(1, "in step again") && row_is(2, "and line 3 too"), "more text after the recovery");
+    lcd_stats();
+
+    // ================= display size (holding 7) =================
+    printf("-- display size\n");
+    {   int clears = elcd.n_clear;
+        check(wr(7, 1) == 0 && hr(7) == 1, "HR7 = 1 (16x2)");
+        glass(16, 2);
+        RUN_MS(20);
+        show_lcd();
+        check(elcd.n_clear == clears + 1, "size change: display cleared");
+        check(row_is(0, "after the glitch") && row_is(1, "in step again"), "16x2: lines 1-2, first 16 columns");
+        bool clean = true;
+        for (int a = 0x10; a < 0x28; a++) clean = clean && elcd.ddram[a] == ' ' && elcd.ddram[0x40 + a] == ' ';
+        check(clean, "nothing written past column 16 (lines 3-4 not drawn)"); }
+    check(wr_text(10, "0123456789ABCDEFGHIJ", 1) == 0, "line 1: 20 characters");
+    RUN_MS(10);
+    check(row_is(0, "0123456789ABCDEF") && elcd.ddram[0x10] == ' ', "16x2 shows the first 16; GHIJ not sent");
+    check(hr(19) == ('I' << 8 | 'J'), "the registers still hold all 20");
+    check(wr(7, 3) == 0, "HR7 = 3 (16x4)");
+    glass(16, 4);
+    RUN_MS(20);
+    show_lcd();
+    check(row_is(0, "0123456789ABCDEF") && row_is(1, "in step again") && row_is(2, "and line 3 too") && row_is(3, "") &&
+          memcmp(elcd.ddram + 0x10, "and line 3 too", 14) == 0, "16x4: line 3 at DDRAM 0x10, line 4 at 0x50");
+    text_written = false;                            // what a fresh start-up shows on this glass
+    RUN_MS(20);
+    show_lcd();
+    check(row_is(0, "100-square UI2") && row_is(1, "Modbus addr 1") && row_is(2, "fw 2.0  LCD 16x4") &&
+          row_is(3, "no master yet"), "start-up screen fits 16x4 and names the size");
+    text_written = true;
+    check(wr(7, 2) == 0, "HR7 = 2 (20x2)");
+    glass(20, 2);
+    RUN_MS(20);
+    show_lcd();
+    check(row_is(0, "0123456789ABCDEFGHIJ") && row_is(1, "in step again") && elcd.ddram[0x14] == ' ' &&
+          elcd.ddram[0x54] == ' ', "20x2: lines 1-2, 20 columns, lines 3-4 not drawn");
+    RUN_MS(2100);
+    check(rec->value[5] == 2, "size saved in flash");
+    check(wr(7, 0) == 0, "HR7 = 0 (20x4) again");
+    glass(20, 4);
+    RUN_MS(20);
+    show_lcd();
+    check(row_is(0, "0123456789ABCDEFGHIJ") && row_is(2, "and line 3 too") &&
+          memcmp(elcd.ddram + 0x14, "and line 3 too", 14) == 0, "20x4: line 3 back at DDRAM 0x14");
+    lcd_stats();
+    check(bus_moved_under_e == 0, "RS / data steady while E is high");
 
     // ================= USB =================
     printf("-- USB\n");
-    usb_says("V?", "ui2 1.2");
+    usb_says("V?", "ui2 2.0");
     usb_says("L 5a", "OK");
     RUN_MS(3);
     check(leds_out() == 0x5A && hr(0) == 0x5A, "L 5a -> LEDs 5A");
@@ -762,17 +817,18 @@ int main(void) {
     RUN_MS(25);
     enc_steps(0, 8);
     usb_says("E?", "E 2 -2");
-    usb_says("K 1 55", "OK");
+    usb_says("K 55", "OK");
     RUN_MS(1);
-    usb_says("K?", "K 55 30 55 30 0");
-    usb_says("K 3 10", "ERR");
-    usb_says("K 1 101", "ERR");
+    usb_says("K?", "K 55 55 0");
+    usb_says("K 1 55", "ERR");
+    usb_says("K 101", "ERR");
     usb_says("K", "ERR");
     usb_says("R 3", "R 3 120");
     usb_says("R 3 60", "OK");
     usb_says("R 3", "R 3 60");
     usb_says("R 5 9", "ERR");
-    usb_says("R 90", "ERR");
+    usb_says("R 50", "ERR");
+    usb_says("R 7", "R 7 0");
     usb_says("R 0", "R 0 90");
     usb_says("I?", "I 20\n");
     mcp_present = false;
@@ -784,7 +840,7 @@ int main(void) {
     usb_says("?", "L hh");
     usb_says("X 1", "ERR X 1");
     RUN_MS(2500);
-    check(rec->value[0] == 55 && rec->value[2] == 60, "USB K / R changes saved too");
+    check(rec->value[0] == 55 && rec->value[1] == 60, "USB K / R changes saved too");
 
     printf("    longest main-loop pass after start-up: %u us\n", (unsigned)max_loop_us);
     check(max_loop_us < 1000, "main loop never blocked for 1 ms");
