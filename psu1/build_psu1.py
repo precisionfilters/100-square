@@ -184,7 +184,7 @@ C("C4", "10u 50V", 75.6, 34.5, "VPUMP", "GND", rot=0, fp=CP5)
 RY = 45.0
 _row = [("R63", "46k4", "VMT", "VM"), ("R64", "10k", "VMT", "GND"), ("R65", "1M", "VMT", "ACOK"),
         ("R66", "10k", "ACOK", "VREF"), ("D23", "BAT46", "VMT", "GND"), ("R67", "100k", "BATT", "BAT"),
-        ("R68", "26k1", "BATT", "GND"), ("R69", "560k", "BATT", "BATOK"), ("R70", "10k", "BATOK", "VREF"),
+        ("R68", "25k5", "BATT", "GND"), ("R69", "340k", "BATT", "BATOK"), ("R70", "10k", "BATOK", "VREF"),
         ("D24", "BAT46", "BATT", "GND"), ("R71", "100k", "ACD", "ACOK"), ("C14", "220n", "ACD", "GND"),
         ("D25", "1N4148", "ACOK", "ACD"), ("R72", "47k", "NACOK", "VREF"), ("R73", "47k", "EN", "VREF"),
         ("D26", "1N4148", "NACOK", "EN"), ("D27", "1N4148", "BATOK", "EN"),

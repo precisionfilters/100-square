@@ -131,12 +131,40 @@ AVDD (at the ADS1220's AVDD pin) ─ K4 ─ T ─ 9M1 1 % ─ A ─ 1M00 0.1 % �
   subtracted; what is left is its common-mode error over the 1.5-4.8 V
   swing (at most 0.02 % at the 74 dB minimum CMRR), which the calibration
   takes out near the calibration point.
+- **PGA gain on the divider ranges: switch on the common-mode limit, not
+  full scale.** With VREF = AVDD, full scale at gain G is ±5 V / G, but the
+  PGA also needs (eq. 14) both `AVSS + 0.2 V + ½ G VIN ≤ VCM` and
+  `VCM ≤ AVDD − 0.2 V − ½ G VIN`, with VCM = S- + VIN / 2 and S- near 1.5 V.
+  That runs out first: `VIN ≤ 2 (S- − 0.2) / (G − 1)` and
+  `VIN ≤ 2 (AVDD − 0.2 − S-) / (G + 1)`. With S- = 1.5 V the usable part
+  of full scale is 66 % at G 1, 88 % at 2, 69 % at 4, 59 % at 8 and 52-55 %
+  from 16 up (found in the 2026-12-04 review: a 90 % up-range point would
+  read wrong from about 50 % on). So `yb` and `yd` pick their gain from
+  these two limits, using S- from that cycle's `s` conversion: the highest
+  G whose limit is above 1.1 × |VIN|; up-range (lower G) when |VIN| passes
+  90 % of the limit, down-range when it falls below 40 % of the next G's
+  limit. (The low range is not affected: its VREF is Rref's 1.5 V, so
+  G × VIN never exceeds 1.5 V and VCM stays inside at every gain.)
 - **Off reading on the divider ranges:** every 10 s, and on entering a
   divider range, K4 opens for one set of conversions: no divider current,
   so `yb` and `yd` read their offsets (buffer offset, input current
   through the sense resistors, thermal EMFs), and anything above the live
   threshold → LIVE. K4 then makes about 3 million operations a year of
   continuous use (reed relays: 10^8 or more).
+- **Stored charge is not LIVE.** C11 (1 nF, AIN0-AIN1) sits on S+, which K1
+  joins to F+, so when K4 opens it is still charged to the test voltage
+  and can only discharge through the DUT: τ = 1 nF × R, 0.1 s at 100 MΩ,
+  and about 1.3 s (8 τ) to fall from 3.5 V to the 1 mV a 0.1 % off reading
+  needs. A long cable under test adds its own capacitance the same way.
+  So above 15 kΩ (where `yb` is used) the off reading also **opens K1**:
+  FP then sees only the buffer's input and the DUT, and C11 is out of the
+  way (it keeps its charge, near the on reading's, until K1 closes again).
+  And the firmware **checks for decay**: off readings repeat until two in
+  a row agree within 10 % (or 2 s pass). A reading that keeps falling is
+  stored charge in the DUT: status "ranging" until it settles, and **LIVE
+  only for a steady voltage above the threshold**. The first on reading
+  after K4 and K1 close again is discarded (C11 recharges through about
+  10 MΩ at most: 10 ms).
 - **Ranges:** 1 MΩ from 1.5 kΩ to 3 MΩ (best 15 kΩ - 2 MΩ); 10.1 MΩ from
   2 MΩ up. Up-range above 3 MΩ, down below 2 MΩ. At 1.5 kΩ the 1 MΩ range
   sees 5 mV (gain 128), so the hand-over from the low range is seamless.
@@ -273,7 +301,7 @@ apart) with the coil tracks leaving on the Pico side.
 
 | Relay | Closed in | Joins |
 |---|---|---|
-| K1 | 2-wire, and both divider ranges | S+ jack to F+ jack through 2k2 |
+| K1 | 2-wire, and both divider ranges (opens with K4 for the off reading above 15 kΩ) | S+ jack to F+ jack through 2k2 |
 | K2 | 2-wire, and both divider ranges | S- jack to F- jack through 2k2 |
 | K3 | 1 MΩ range | Shorts the 9M1 |
 | K4 | Both divider ranges (opens every 10 s for the off reading) | AVDD to the divider |

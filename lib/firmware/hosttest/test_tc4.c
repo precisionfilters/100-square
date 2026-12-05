@@ -33,9 +33,10 @@ int main(void) {
     memset(stub_flash, 0xFF, sizeof stub_flash);
     io_init();
     mb_init(RS485_TX, RS485_RX, RS485_DE, FW_VERSION_REG);
-    frames[0] = frame(93, 400, 0);        // +23.25 C, CJ 25.00
-    frames[1] = frame(-1, -16, 0);        // -0.25 C,  CJ -1.00
-    frames[2] = frame(5400, 381, 0);      // +1350.00 C, CJ 23.8125 -> 23.81
+    // Chip readings, then the linearised value (NIST type K, worked in Python):
+    frames[0] = frame(93, 400, 0);        // chip +23.25 C, CJ 25.00 -> 23.20
+    frames[1] = frame(-1, -16, 0);        // chip -0.25 C,  CJ -1.00 -> -0.21
+    frames[2] = frame(5400, 381, 0);      // chip +1350.00 C, CJ 23.8125 -> 1396.08
     frames[3] = frame(0, 392, 1);         // open, CJ 24.50
     in_stable = 0x81;
     {   uint8_t r[] = {1, 4, 0, 0, 0, 13};
@@ -45,11 +46,19 @@ int main(void) {
         for (int i = 0; i < 13; i++) printf("%d ", reg(i));
         printf("\n");
         check(reg(0) == 0x81, "IR0 inputs 81");
-        check(reg(1) == 233 && reg(2) == -3 && reg(3) == 13500 && reg(4) == -32768,
-              "temps 23.3, -0.3, 1350.0, fault");
+        check(reg(1) == 232 && reg(2) == -2 && reg(3) == 13961 && reg(4) == -32768,
+              "temps 23.2, -0.2, 1396.1 (linearised), fault");
         check(reg(5) == 0 && reg(6) == 0 && reg(7) == 0 && reg(8) == 1, "faults 0 0 0 open");
         check(reg(9) == 2500 && reg(10) == -100 && reg(11) == 2381 && reg(12) == 2450,
               "cold junctions 25.00 -1.00 23.81 24.50"); }
+    // The MAX31855's straight-line error, taken out (true temps, CJ 25.00 C):
+    frames[0] = frame(-568, 400, 0);      // chip -142.00 -> -200.05
+    frames[1] = frame(987, 400, 0);       // chip  246.75 ->  249.99
+    frames[2] = frame(2826, 400, 0);      // chip  706.50 ->  700.00
+    {   uint8_t r[] = {1, 4, 0, 1, 0, 3};
+        bus("FC4 read IR1-3 (NIST linearisation)", r, 6);
+        check(reg(0) == -2001 && reg(1) == 2500 && reg(2) == 7000,
+              "-200.1, 250.0, 700.0 C (chip said -142.0, 246.8, 706.5)"); }
     frames[1] = frame(0, 400, 2);
     frames[2] = frame(0, 400, 4);
     frames[3] = 0;

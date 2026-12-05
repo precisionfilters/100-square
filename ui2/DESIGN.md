@@ -66,6 +66,9 @@ described here; its Modbus map is in
   polling I2C all the time.
 - **GPB7 quirk:** current MCP23017 silicon makes GPA7 and GPB7 output-only.
   So buttons 1-7 use GPB0-GPB6, and button 8 goes straight to GP12.
+- **Reversed order (routing):** LED1 is on GPA7 (LED8 on GPA0) and button 1
+  on GPB6 (button 7 on GPB0). The firmware reverses the bits at the chip, so
+  coil / bit 0 is still LED1 and button 1 everywhere else.
 - **Button inputs (IN-SW bank):** each button switches its channel pin to the
   GND pin beside it. RN1 (10k to 3.3 V) pulls the line up and RN2 (10k)
   stands between the wire and the chip, limiting current from static or a

@@ -66,7 +66,7 @@ static void vb_board_tick(void) {
         pins[BTN8_PIN] = pins[ENC_SW[0]] = pins[ENC_SW[1]] = 1;
         pins[ENC_A[0]] = pins[ENC_B[0]] = pins[ENC_A[1]] = pins[ENC_B[1]] = 0;
     }
-    vb_portb = (ms % 8000) < 300 ? 0x7E : 0x7F;    // button 1 (GPB0) low = pressed
+    vb_portb = (ms % 8000) < 300 ? 0x3F : 0x7F;    // button 1 (GPB6, as wired) low = pressed
     pins[BTN8_PIN] = !((ms % 11000) < 300);
     // one detent = 4 edges, spread over 40 ms
     if (ms - enc_last_ms[0] >= 10 && (ms % 1000) < 40) { enc_last_ms[0] = ms; enc_step(0, +1); }

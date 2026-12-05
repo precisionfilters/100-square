@@ -140,6 +140,37 @@ pF: about 300 kHz.
 - **No signal** (nothing for 2 s, or a swing under 0.15 V): status bit set,
   frequency 0, and the auto threshold rests at +0.5 V so noise isn't counted.
 
+#### Auto threshold with a floating 2-wire (VR) pickup
+
+The ADC sees only P, so the firmware has to know how the input is wired
+(holding register 15 per channel). Referenced to GND (SE on, or SIG- on the
+sensor's ground), N doesn't move and
+
+    P = a x SIG+ + b x VB          input = (P - b x VB) / a
+
+A floating 2-wire pickup has no ground of its own: its two wires settle
+where the two 22k bias legs put them, half-way between P and N, so P
+carries **half** the signal and also follows VT (the threshold it is
+trying to set). With g = (1/22k) / (1/22k + 1/250k) = 0.919:
+
+    P + N = g x (VB + VT)              (the pickup's common mode)
+    P - N = a x input - b x (VT - VB)   (what the comparator sees; same threshold as above)
+    P     = g (VB + VT) / 2 + a x input / 2 - b (VT - VB) / 2
+
+    input = [2 (P - b x VB) - (g - b)(VB + VT)] / a
+
+Using the grounded formula on a floating pickup would read half the swing
+plus 0.458 x (VB + VT): the auto threshold would chase itself up to about
+**+1.7 V** at the input and miss a slow, weak VR signal altogether (found in
+the 2026-12-04 review). The firmware uses the second formula when holding
+15 is 1, and VT is known because the firmware sets it.
+
+**Wiring check:** with no signal, the firmware steps VT by 1 V and watches
+P. Grounded, P doesn't move; floating, it moves (g - b) / 2 x 1 V = 77 mV
+(46 mV, about 57 ADC counts, at the ADC). If that disagrees with holding 15,
+status bit 6 is set, so a VR pickup left on the grounded setting shows up
+on the test tool instead of just reading low.
+
 ### Pull-ups and sensor power
 
 | DIP | What | Current |
@@ -268,14 +299,14 @@ CH2 20-39).
 
 | Table | Offset | Meaning |
 |---|---|---|
-| Input | 0 | Status: bit 0 signal present, 1 below the minimum frequency, 2 above 100 kHz, 3 swing too small for auto, 4 total saved since the last change, 5 output following |
+| Input | 0 | Status: bit 0 signal present, 1 below the minimum frequency, 2 above 100 kHz, 3 swing too small for auto, 4 total saved since the last change, 5 output following, 6 input wiring doesn't match holding 15 (checked with no signal) |
 | Input | 1, 2 | Frequency, mHz, u32 |
 | Input | 3, 4 | RPM x 10, u32 (pulses per turn from holding 1) |
 | Input | 5, 6 | Period, us, u32 |
 | Input | 7 | Duty cycle, 0.1 % |
 | Input | 8, 9 | Pulse total, u32 |
 | Input | 10, 11 | Scaled total, x 0.001 units (pulses per unit from holding 4-5), u32 |
-| Input | 12, 13 | Signal min / max at the input, mV, s16 (from P through the divider) |
+| Input | 12, 13 | Signal min / max at the input, mV, s16 (from P through the divider, worked out for the wiring in holding 15) |
 | Input | 14 | Threshold in use, mV at the input, s16 |
 | Holding | 0 | Threshold mode: 0 auto (default), 1 fixed |
 | Holding | 1 | Pulses per turn, x 0.01 (1-10000, default 100 = 1.00) |
@@ -289,11 +320,12 @@ CH2 20-39).
 | Holding | 11, 12 | Output frequency (fixed), mHz, u32 |
 | Holding | 13 | Output duty cycle, 0.1 % (default 500) |
 | Holding | 14 | Command (reads 0): 1 reset the total, 2 save the total now |
+| Holding | 15 | Input wiring: 0 referenced to GND (SE on, or SIG- on the sensor's ground; default), 1 floating 2-wire pickup (VR, SE off) |
 
-Board-wide: input 40 = the 12 V supply, mV. Holding 0-13 of both channels
-are saved in flash. USB commands as on the other boards (`R?`, `SAVE`,
+Board-wide: input 40 = the 12 V supply, mV. Holding 0-13 and 15 of both
+channels are saved in flash. USB commands as on the other boards (`R?`, `SAVE`,
 `SET`, `GET`, `M`, `P`, `V?`, `?`) plus `TH n auto|mV`, `PPR n x`,
-`OUT n off|follow r|fixed f`, `RESET n`.
+`OUT n off|follow r|fixed f`, `RESET n`, `WIRE n gnd|float`.
 
 ## Choices made (2026-12-04)
 

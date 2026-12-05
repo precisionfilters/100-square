@@ -1,4 +1,4 @@
-// Host test: ui2 firmware 1.1. The real main.c runs against emulated parts:
+// Host test: ui2 firmware 1.2. The real main.c runs against emulated parts:
 //   - two HD44780s decoded from the GPIO writes (nibbles latched on E falling
 //     edges, 8-/4-bit modes, DDRAM, busy times checked),
 //   - an MCP23017 on I2C1 (registers, port B button levels),
@@ -163,7 +163,16 @@ static void show_lcds(void) {
 
 // ---- MCP23017 emulation on I2C1 ---------------------------------------------------
 i2c_inst_t i2c0_inst, i2c1_inst;
-static uint8_t mcp[0x16], mcp_ptr, mcp_in_b = 0xFF;   // in_b: button levels, 1 = released
+// The board's wiring (build_ui2.py): LEDc on GPA(8-c), button k on GPB(7-k).
+// mcp_in_b is by button (bit 0 = button 1, 1 = released); leds_out() is by LED
+// (bit 0 = LED1). The emulation maps them onto the chip's pins.
+static uint8_t mcp[0x16], mcp_ptr, mcp_in_b = 0xFF;
+static uint8_t t_rev8(uint8_t v) {
+    uint8_t r = 0;
+    for (int i = 0; i < 8; i++) if (v & (1u << i)) r |= (uint8_t)(0x80u >> i);
+    return r;
+}
+static uint8_t gpb_pins(void) { return (uint8_t)(0x80u | (t_rev8(mcp_in_b) >> 1)); }
 static bool mcp_present = true;
 static uint i2c_hz;
 static int i2c_wrong_bus;
@@ -175,14 +184,15 @@ static void mcp_por(void) {
 }
 static uint8_t mcp_rd(uint8_t r) {
     if (r == 0x12) return (uint8_t)(mcp[0x14] & ~mcp[0x00]);
-    if (r == 0x13) return (uint8_t)((mcp_in_b & mcp[0x01]) | (mcp[0x15] & ~mcp[0x01]));
+    if (r == 0x13) return (uint8_t)((gpb_pins() & mcp[0x01]) | (mcp[0x15] & ~mcp[0x01]));
     return r < sizeof mcp ? mcp[r] : 0;
 }
 static void mcp_wr(uint8_t r, uint8_t v) {
     if (r == 0x12 || r == 0x13) r = (uint8_t)(r + 2);  // GPIO writes go to OLAT
     if (r < sizeof mcp) mcp[r] = v;
 }
-static uint8_t leds_out(void) { return (uint8_t)(mcp[0x14] & ~mcp[0x00]); }
+static uint8_t gpa_out(void) { return (uint8_t)(mcp[0x14] & ~mcp[0x00]); }
+static uint8_t leds_out(void) { return t_rev8(gpa_out()); }
 
 uint i2c_init(i2c_inst_t *i, uint hz) {
     if (i == i2c1) i2c_hz = hz;
@@ -367,7 +377,7 @@ int main(void) {
     // ================= Modbus: tables, ranges, exceptions =================
     printf("-- Modbus map\n");
     mb_read(4, 100, 4);
-    check(tx_n == 13 && rreg(0) == 0x0101 && rreg(3) == MB_BOARD_UI2, "IR100 version 0x0101, IR103 board type 3");
+    check(tx_n == 13 && rreg(0) == 0x0102 && rreg(3) == MB_BOARD_UI2, "IR100 version 0x0102, IR103 board type 3");
     mb_read(4, 0, 14);
     check(tx_n == 5 + 28, "FC4 IR0-13");
     mb_read(4, 0, 15);
@@ -410,7 +420,7 @@ int main(void) {
     {   uint8_t r[] = {1, 5, 0, 0, 0xFF, 0};
         xbus("FC5 coil 0 (LED1) on", r, 6);
         RUN_MS(3);
-        check(leds_out() == 0x01, "LED1 on at the MCP23017 (OLATA 01)"); }
+        check(leds_out() == 0x01 && gpa_out() == 0x80, "LED1 on: GPA7 (OLATA 80), the pin the board wires to LED1"); }
     {   uint8_t r[] = {1, 15, 0, 0, 0, 8, 1, 0xA5};
         xbus("FC15 coils 0-7 = A5", r, 8);
         RUN_MS(3);
@@ -433,6 +443,7 @@ int main(void) {
     // ================= buttons =================
     printf("-- buttons\n");
     mcp_in_b = (uint8_t)~0x01;                       // button 1 down
+    check(gpb_pins() == 0xBF, "(button 1 pulls GPB6 low, as wired)");
     RUN_MS(12);
     check(!(btn_stable & 1), "button 1: not yet after 12 ms (debounce 20)");
     RUN_MS(12);
@@ -733,7 +744,7 @@ int main(void) {
 
     // ================= USB =================
     printf("-- USB\n");
-    usb_says("V?", "ui2 1.1");
+    usb_says("V?", "ui2 1.2");
     usb_says("L 5a", "OK");
     RUN_MS(3);
     check(leds_out() == 0x5A && hr(0) == 0x5A, "L 5a -> LEDs 5A");

@@ -32,8 +32,8 @@ R57,1,33k,"1/4 W 1 % metal film, mounted upright",Charger lock-out below 10 V (w
 R98,1,10k7,"1/4 W 1 % metal film, mounted upright",Charger lock-out below 10 V (with R57)
 R63,1,46k4,"1/4 W 1 % metal film, mounted upright",AC detect divider
 R65,1,1M,"1/4 W 1 % metal film, mounted upright",AC detect hysteresis
-R68,1,26k1,"1/4 W 1 % metal film, mounted upright",Battery divider
-R69,1,560k,"1/4 W 1 % metal film, mounted upright",Battery hysteresis
+R68,1,25k5,"1/4 W 1 % metal film, mounted upright",Battery divider
+R69,1,340k,"1/4 W 1 % metal film, mounted upright",Battery hysteresis
 C1,1,470 uF 25 V,"radial electrolytic, 8 mm, 3.5 mm pitch, low ESR, 105 C",OUT bulk
 C4 C11,2,10 uF 50 V,"radial electrolytic, 5 mm, 2 mm pitch",VPUMP reservoir; VCTL
 C3,1,1 uF 50 V,"MLCC, X7R, 2.5 mm pitch",Pump flying capacitor

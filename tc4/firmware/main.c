@@ -49,6 +49,7 @@
 //   GP4 spare
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,8 +59,8 @@
 #include "modbus_rtu.h"
 #include "pico/stdlib.h"
 
-#define FW_VERSION "tc4 2.1"
-#define FW_VERSION_REG 0x0201
+#define FW_VERSION "tc4 2.2"
+#define FW_VERSION_REG 0x0202
 #define N_OUT 8
 #define N_IN 8
 
@@ -119,11 +120,55 @@ static uint16_t tc_fault(uint32_t raw) {
     return 0;
 }
 
-// Thermocouple temperature (bits 31-18, signed, 0.25 C) in hundredths of a degree.
-static int32_t tc_centi(uint32_t raw) { return ((int32_t)raw >> 18) * 25; }   // arithmetic shift
-
 // Cold-junction (chip) temperature (bits 15-4, signed, 0.0625 C) in hundredths.
 static int32_t cj_centi(uint32_t raw) { return ((int32_t)(raw << 16) >> 20) * 625 / 100; }
+
+// ---- type K linearisation (NIST ITS-90, Monograph 175) ----
+// The MAX31855 assumes a straight 41.276 uV/C, so its reading is off by -3 to
+// +6.5 C over 250-700 C and +58 C at -200 C. Undo that: recover the junction
+// voltage, add the cold junction's own voltage from the NIST table, and invert
+// the NIST curve. Good to 0.05 C against the table from -200 to +1372 C.
+static double poly(const double *c, int n, double x) {
+    double y = 0;
+    while (n--) y = y * x + c[n];
+    return y;
+}
+// E(t) in mV, t in C
+static double tck_mv(double t) {
+    static const double neg[] = {0, 0.394501280250E-01, 0.236223735980E-04,
+        -0.328589067840E-06, -0.499048287770E-08, -0.675090591730E-10,
+        -0.574103274280E-12, -0.310888728940E-14, -0.104516093650E-16,
+        -0.198892668780E-19, -0.163226974860E-22};
+    static const double pos[] = {-0.176004136860E-01, 0.389212049750E-01,
+        0.185587700320E-04, -0.994575928740E-07, 0.318409457190E-09,
+        -0.560728448890E-12, 0.560750590590E-15, -0.320207200030E-18,
+        0.971511471520E-22, -0.121047212750E-25};
+    if (t < 0) return poly(neg, 11, t);
+    double u = t - 126.9686;
+    return poly(pos, 10, t) + 0.1185976 * exp(-0.0001183432 * u * u);
+}
+// t(E) in C, E in mV
+static double tck_degc(double mv) {
+    static const double d1[] = {0, 2.5173462E+01, -1.1662878, -1.0833638,
+        -8.9773540E-01, -3.7342377E-01, -8.6632643E-02, -1.0450598E-02, -5.1920577E-04};
+    static const double d2[] = {0, 2.508355E+01, 7.860106E-02, -2.503131E-01,
+        8.315270E-02, -1.228034E-02, 9.804036E-04, -4.413030E-05, 1.057734E-06, -1.052755E-08};
+    static const double d3[] = {-1.318058E+02, 4.830222E+01, -1.646031, 5.464731E-02,
+        -9.650715E-04, 8.802193E-06, -3.110810E-08};
+    if (mv < 0) return poly(d1, 9, mv);
+    if (mv < 20.644) return poly(d2, 10, mv);
+    return poly(d3, 7, mv);
+}
+
+// Linearised thermocouple temperature in hundredths of a degree, from the
+// converter's reading (bits 31-18, signed, 0.25 C) and its cold junction.
+static int32_t tc_centi(uint32_t raw) {
+    double t_chip = ((int32_t)raw >> 18) * 0.25;            // arithmetic shift
+    double t_cj = ((int32_t)(raw << 16) >> 20) * 0.0625;
+    double mv = (t_chip - t_cj) * 0.041276 + tck_mv(t_cj);
+    double c = tck_degc(mv) * 100.0;
+    return (int32_t)(c >= 0 ? c + 0.5 : c - 0.5);
+}
 
 // Print a temperature given in hundredths of a degree, e.g. -1.25 or 23.50.
 static void print_centi(int32_t c) {

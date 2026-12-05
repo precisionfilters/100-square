@@ -61,8 +61,10 @@
 //   encoder 1 A, B, switch = GP27, GP26, GP22; encoder 2 = GP21, GP20, GP19
 //   backlight 1, 2 = GP10, GP11 (PWM slice 5 A/B -> BC337, high = on)
 //   button 8 = GP12, MCP23017 INTB = GP13 (not used: port B is polled)
-//   I2C1 SDA, SCL = GP14, GP15 -> MCP23017 at 0x20: GPA0-7 = LED1-8,
-//                   GPB0-6 = button 1-7 (pressed = low), GPB7 output low
+//   I2C1 SDA, SCL = GP14, GP15 -> MCP23017 at 0x20: GPA7-0 = LED1-8,
+//                   GPB6-0 = button 1-7 (pressed = low), GPB7 output low
+//                   (the board wires both ports in reverse: LED1 = GPA7,
+//                   button 1 = GPB6; mcp_led_bits / buttons_raw swap them)
 //   RS485 = GP18 TX (SP3485 DI), GP17 RX (RO), GP16 DE (DE + RE#)
 //   LCD RS = GP8, D4-D7 = GP2, GP3, GP4, GP5, E1 = GP7, E2 = GP6
 //   (shared bus, write-only: R/W is tied low, so fixed delays, no busy flag)
@@ -95,8 +97,10 @@
 //   1.1  pin map for the 2x8 box-header board: LCD RS GP8, D4-D7 GP2-GP5,
 //        E1 GP7, E2 GP6; encoder 1 A/B/switch GP27/26/22, encoder 2 GP21/20/19.
 //        Register map unchanged. 1.0 does not work on this board.
-#define FW_VERSION "ui2 1.1"
-#define FW_VERSION_REG 0x0101
+//   1.2  LED1-8 and buttons 1-7 in the board's order (LED1 = GPA7, button 1 =
+//        GPB6); 1.1 had them reversed. Register map unchanged.
+#define FW_VERSION "ui2 1.2"
+#define FW_VERSION_REG 0x0102
 
 // ---- pins -----------------------------------------------------------------
 static const uint ENC_A[2] = {27, 21};
@@ -400,9 +404,18 @@ static bool mcp_write(const uint8_t *b, size_t n) {
     return i2c_write_timeout_us(MCP_I2C, MCP_ADDR, b, n, false, I2C_TIMEOUT_US) == (int)n;
 }
 
+// The board wires LEDc to GPA(8-c) and button k to GPB(7-k), so bit 0 (LED1,
+// button 1) is the port's top pin: reverse the bits at the chip.
+static uint8_t rev8(uint8_t v) {
+    v = (uint8_t)((v & 0xF0u) >> 4 | (v & 0x0Fu) << 4);
+    v = (uint8_t)((v & 0xCCu) >> 2 | (v & 0x33u) << 2);
+    return (uint8_t)((v & 0xAAu) >> 1 | (v & 0x55u) << 1);
+}
+static uint8_t mcp_led_bits(uint8_t l) { return rev8(l); }   // LED1 -> GPA7
+
 // Set the directions and the LED latch (also after the chip reset by itself).
 static void mcp_configure(void) {
-    uint8_t olat[] = {MCP_OLATA, leds, 0x00};       // LEDs; GPB7 latch low
+    uint8_t olat[] = {MCP_OLATA, mcp_led_bits(leds), 0x00};  // LEDs; GPB7 latch low
     uint8_t iodir[] = {MCP_IODIRA, 0x00, 0x7F};     // port A out; GPB0-6 in, GPB7 out
     uint8_t l = leds;
     mcp_ok = mcp_write(olat, sizeof olat) && mcp_write(iodir, sizeof iodir);
@@ -429,7 +442,7 @@ static void mcp_task(uint32_t t) {
     if (t - mcp_cfg_ms >= MCP_REFRESH_MS) mcp_configure();
     if (mcp_ok && leds != leds_sent) {
         uint8_t l = leds;
-        uint8_t b[] = {MCP_OLATA, l};
+        uint8_t b[] = {MCP_OLATA, mcp_led_bits(l)};
         if (mcp_write(b, sizeof b)) leds_sent = l;
         else mcp_ok = false;
     }
@@ -441,7 +454,7 @@ static void mcp_task(uint32_t t) {
 
 // ---- buttons and encoder switches: debounce, press counters ---------------------
 static uint16_t buttons_raw(void) {
-    uint16_t raw = (uint16_t)(~mcp_portb & 0x7Fu);             // buttons 1-7
+    uint16_t raw = (uint16_t)(rev8((uint8_t)(~mcp_portb & 0x7Fu)) >> 1);  // GPB6..0 = buttons 1-7
     if (!gpio_get(BTN8_PIN)) raw |= 1u << 7;
     if (!gpio_get(ENC_SW[0])) raw |= 1u << 8;
     if (!gpio_get(ENC_SW[1])) raw |= 1u << 9;

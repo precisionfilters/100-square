@@ -36,7 +36,7 @@ J3 OUT (JST-XH 3, right edge):          1 OUT1  2 OUT2  3 GND
 |---|---|---|---|
 | Engine tach wire, alternator W | SIG+ (and GND) | SE | - |
 | Hall / optical, open collector (3 wires) | PWR, SIG+, GND | SE, PU5 or PU12 | PWR 12V or 5V, as the sensor needs |
-| Magnetic (VR) pickup, 2 wires | SIG+, SIG- | (SE off) | - |
+| Magnetic (VR) pickup, 2 wires | SIG+, SIG- | (SE off) | Set the channel to floating: holding 15 = 1 or `WIRE n float` |
 | Flow meter (Hall) | PWR, SIG+, GND | SE, PU5 or PU12 | PWR as the meter needs |
 | Fan tach | SIG+, GND (fan powered elsewhere) | SE, PU5 or PU12 | - |
 
@@ -66,7 +66,11 @@ J3 OUT (JST-XH 3, right edge):          1 OUT1  2 OUT2  3 GND
 ### Threshold
 
 Auto by default: the firmware watches the signal's minimum and maximum and
-switches halfway between them. Or fixed, set over Modbus / USB in mV at the
+switches halfway between them. It reads only SIG+'s side, so tell it when
+the input is a floating 2-wire pickup (holding 15 = 1, `WIRE n float`);
+otherwise a VR pickup's threshold settles near +1.7 V and slow, weak
+signals are missed. The firmware checks the wiring with no signal and sets
+status bit 6 if the setting looks wrong (DESIGN.md). Or fixed, set over Modbus / USB in mV at the
 input, -7.4 V to +7.4 V. The math is on the silkscreen:
 
     threshold at the input = 4.55 x (VT - 1.65 V)    (100k in, 22k bias)

@@ -299,8 +299,10 @@ pub struct SimSlave {
 impl SimSlave {
     pub fn new(board: BoardType, address: u8) -> Self {
         let version = match board {
-            BoardType::Io16 | BoardType::Tc4 => 0x0201,
-            BoardType::Ui2 | BoardType::Bat1 | BoardType::Ac2 => 0x0101,
+            BoardType::Io16 => 0x0201,
+            BoardType::Tc4 => 0x0202,
+            BoardType::Ui2 => 0x0102,
+            BoardType::Bat1 | BoardType::Ac2 => 0x0101,
             _ => 0x0100,
         };
         SimSlave {

@@ -43,7 +43,7 @@ block(54.0, 90.4, ("THRESHOLDS (TL431 REF 2.495 V)",
                    "VREF = 2.495 x (1 + 10k/10k) = 4.99 V",
                    "AC on: 2.495 x 56.3k / 9.9k = 14.19 V",
                    "(10k || 1M = 9.9k); AC off < 13.96 V",
-                   "BAT: off < 11.6 V, on > 12.5 V"), size=0.8, pitch=1.3)
+                   "BAT: off < 11.6 V, on > 13.0 V"), size=0.8, pitch=1.3)
 # on the OUTF lane (right)
 block(86.6, 59.0, ("CHARGER",
                    "2.495 x (1 +",
@@ -76,8 +76,8 @@ block(32.0, 64.5, ("SUPPLY",
                    "12 AWG wiring"), size=0.8, pitch=1.4)
 # on the S_B lane
 block(64.0, 61.0, ("BATTERY",
-                   "100k / 26.1k",
-                   "560k hysteresis",
+                   "100k / 25.5k",
+                   "340k hysteresis",
                    "20 A ATO fuse",
                    "at battery +",
                    "",

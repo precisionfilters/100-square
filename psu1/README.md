@@ -107,7 +107,9 @@ Battery or not, keep the supply's V ADJ above about 14.4 V. Below the
   out). On battery, F1 limits it to 15 A.
 - **Output voltage:** 14.9 V on AC. On battery it is the battery voltage less
   under 0.1 V.
-- **Battery cut-off:** off below 11.6 V, back on above 12.5 V.
+- **Battery cut-off:** off below 11.6 V, back on above 13.0 V (so a small
+  LiFePO4 pack doesn't cycle on and off after a cut-off; normally it comes
+  back once AC has charged it).
 - **Charger:** 13.8 V float, 0.12-0.8 A (R1 5.6 Ohm sets it). It stays off
   while the battery is below about 10 V (a flat or shorted battery would
   overheat R1), trickling about 1 mA into it: enough to wake a LiFePO4

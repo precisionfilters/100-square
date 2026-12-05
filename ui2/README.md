@@ -5,7 +5,7 @@ displays, 8 LED outputs for 12 V panel indicators, 8 button inputs and two
 rotary encoders with push switches, reachable over RS485 (Modbus RTU) or USB.
 99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`.
 
-**Status: layout + firmware 1.1 (host-tested); not built.** The PCB passes
+**Status: layout + firmware 1.2 (host-tested); not built.** The PCB passes
 DRC; the firmware runs in the host simulator and as a virtual board, but
 has not been built with the Pico SDK.
 

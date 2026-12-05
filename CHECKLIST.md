@@ -100,7 +100,7 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 | 19 | Common parts used | yes | yes | yes | yes | yes | yes (one 47k, on purpose) | yes (2k2; tabs, ATO, 1N4148, 1N5408, 5 mm LEDs are tow7-only) | mostly (ac2-only analog parts listed in PARTS_REVIEW) | mostly (dc3-only parts listed in PARTS_REVIEW) | mostly (ohm1-only analog parts not yet in PARTS_REVIEW) | mostly (tach2-only parts not yet in PARTS_REVIEW) | mostly (psu1-only power parts not yet in PARTS_REVIEW) |
 | 19a | Protection table (BOARD_SERIES 3b) | yes | yes (insulated probes only) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | 19b | Protection test steps (TESTING C7 + the board's own) | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** (needs TESTING.md) | yes | yes |
-| 20 | Firmware written | yes (2.1) | yes (2.1) | yes (1.1) | yes (1.0) | n/a | yes (1.1) | n/a | yes (1.1) | yes (1.0) | **no** | **no** | n/a |
+| 20 | Firmware written | yes (2.1) | yes (2.2) | yes (1.2) | yes (1.0) | n/a | yes (1.1) | n/a | yes (1.1) | yes (1.0) | **no** | **no** | n/a |
 | 21 | Host tests | sim (55) + virtual board | sim (16) + virtual board | sim (285) + virtual board | sim (294) + virtual board | n/a | sim (512) + virtual board | n/a | sim (192) + virtual board | sim (198) + virtual board | **no** | **no** | n/a |
 | 22 | Real Pico SDK build | **no** | **no** | **no** | **no** | n/a | **no** | n/a | **no** | **no** | **no** | **no** | n/a |
 | 23 | PC tools | `io16.py` (USB) + square_test (RS485) | `tc4.py` (USB) + square_test | square_test | square_test | n/a | square_test | n/a | square_test | square_test | **no** | **no** | n/a |

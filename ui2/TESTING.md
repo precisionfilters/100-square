@@ -37,7 +37,7 @@ Power off before plugging or unplugging a display.
 - [ ] Each J2 channel pin (5-19) reads 3.3 V to GND with the button open,
       and 0 V pressed.
 - [ ] At the chip: MCP23017 pins 1-7 (GPB0-GPB6) and Pico GP12 follow the
-      buttons the same way.
+      buttons the same way (button 1 is pin 7, GPB6; button 7 is pin 1, GPB0).
 
 ## LED outputs (no firmware needed)
 

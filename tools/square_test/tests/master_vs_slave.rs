@@ -23,7 +23,7 @@ fn reads_shared_registers() {
     let (mut m, _) = rig(BoardType::Tc4, 1);
     let r = m.read_input(1, 100, 4).unwrap();
     let info = SharedInfo::decode(&r).unwrap();
-    assert_eq!(info.version.to_string(), "2.1");
+    assert_eq!(info.version.to_string(), "2.2");
     assert_eq!(info.board_type(), Some(BoardType::Tc4));
     assert_eq!(info.good_frames, 1);
     assert_eq!(m.read_holding(1, 100, 2).unwrap(), vec![1, 192]);

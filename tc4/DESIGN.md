@@ -33,8 +33,16 @@ The **MAX31855K** does both. It amplifies and digitises the thermocouple
 voltage (14 bits, 0.25 C steps), measures its own die temperature (12 bits,
 0.0625 C) as the cold-junction temperature, adds the two, and sends the
 result over SPI. It assumes the type-K curve is a straight line (41.276
-uV/C). That's good to about +/-2 C from -200 to +700 C; further out the
-real curve bends away and the error grows.
+uV/C), which the real curve isn't: on its own the chip reads 3 C low at
+250 C, 6.5 C high at 700 C and 58 C high at -200 C.
+
+**The firmware (2.2) linearises it.** From the chip's reading and its cold
+junction it recovers the junction voltage, adds the cold junction's own
+voltage from the NIST ITS-90 type K table, and inverts the NIST curve
+(`tc_centi()` in `firmware/main.c`; good to 0.05 C against the table). What
+is left is the chip's own +/-2 C (-200 to +700 C, +/-3 C to +1350 C), the
+probe's tolerance (+/-2.2 C or 0.75 % for standard type K) and any
+difference between the socket's and the chip's temperature.
 
 ### Layout choices that matter
 

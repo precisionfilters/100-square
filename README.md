@@ -13,8 +13,8 @@ tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
 | Folder | Board | Status |
 |---|---|---|
 | [io16/](io16/) | IO16 v2: Pico, 16 outputs, 7 inputs, RS485 Modbus + USB | Layout + firmware 2.1 (host-tested); not built |
-| [tc4/](tc4/) | TC4 v2: Pico, 8 outputs, 8 inputs, 4 type-K thermocouples, RS485 Modbus + USB | Layout + firmware 2.1 (host-tested); not built |
-| [ui2/](ui2/) | UI2: Pico, 2 x 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
+| [tc4/](tc4/) | TC4 v2: Pico, 8 outputs, 8 inputs, 4 type-K thermocouples, RS485 Modbus + USB | Layout + firmware 2.2 (host-tested); not built |
+| [ui2/](ui2/) | UI2: Pico, 2 x 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 1.2 (host-tested); not built |
 | [level8/](level8/) | Tank level: Pico, 8 conductive probes + common, per-channel LEDs, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
 | [bat1/](bat1/) | Battery monitor: one shunt, state of charge for a 12 V LiFePO4, 2 temperatures, 8 alarm outputs, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
 | [relay4/](relay4/) | 4 x 30 A relays (TE T9A) on an output bank, with pass-through | Layout; not built |

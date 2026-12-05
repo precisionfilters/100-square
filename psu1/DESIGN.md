@@ -21,7 +21,7 @@ the board carries only 15 V and needs no mains isolation rules.
 | Board rating | **15 A** through every path. Lanes good for 20 A; the 1287-ST tabs are rated 15 A, so J1 / J2 (supply) and J3 / J4 (battery) each run at their rating at full load (the output has two tabs each side) |
 | Change-over | no gap either way: a MOSFET body diode carries the load in the moments before its MOSFET turns on |
 | Battery input | one input, for a small backup pack or the RV's own 12 V system; float-charged at **13.8 V**, 0.2-0.8 A; CHARGE jumper turns the charger off |
-| Battery cut-off | disconnects below **11.6 V**, reconnects above **12.5 V** |
+| Battery cut-off | disconnects below **11.6 V**, reconnects above **13.0 V** |
 | Output fuse | ATO blade socket with a **15 A Type I auto-reset breaker** |
 | Isolation | in the supply: 3.75 kV AC input to output |
 | Indication | 7 LEDs: AC, OUT, ON BATTERY, CHARGING, BAT OFF, BAT REVERSED, FUSE |
@@ -124,7 +124,7 @@ open-collector, pulled up to VREF (4.99 V).
 | Section | Inputs | Output | Meaning |
 |---|---|---|---|
 | U1A | VM x 10k / 56.4k vs REF, 1M hysteresis | ACOK high | AC OK above 14.19 V, not OK below 13.96 V |
-| U1B | BAT x 26.1k / 126.1k vs REF, 560k hysteresis | BATOK high | battery OK: off below 11.6 V, back on above 12.5 V |
+| U1B | BAT x 25.5k / 125.5k vs REF, 340k hysteresis | BATOK high | battery OK: off below 11.6 V, back on above 13.0 V |
 | U1C | ACOK delayed (100k / 220 nF, diode for a fast release) | low = Q1 / Q2 on | AC switch, 15 ms after AC OK |
 | U1D | BATOK | low = Q3 on | battery switch |
 | U2A | ACOK | NACOK high when no AC | |
@@ -135,10 +135,23 @@ open-collector, pulled up to VREF (4.99 V).
 Thresholds (the math goes on the back silkscreen):
 
     AC:  rising 2.495 x 56.4 / 9.90 (10k || 1M) = 14.19 V;  falling 13.96 V (1M from VREF)
-    BAT: off below 11.6 V, on above 12.5 V                  (R 100k / 26.1k, hysteresis 560k)
+    BAT: off below 11.6 V, on above 13.0 V                  (R 100k / 25.5k, hysteresis 340k)
+         falling: 2.495 + 100k (2.495 / 25.5k - 2.495 / 350k) = 11.57 V  (BATOK high: 340k + 10k to VREF)
+         rising:  2.495 + 100k (2.495 / 25.5k + 2.395 / 340k) = 12.98 V  (BATOK low, about 0.1 V)
 
-A battery already between 11.6 and 12.5 V when first connected with no AC
-may start on or off.
+**Why 13.0 V (2026-12-04 review):** with the first 12.5 V, a small LiFePO4
+pack cut off under load rests back at 12.8-13.2 V, reconnects, sags under
+the load, and cuts off again, over and over. A LiFePO4 at rest reaches
+13.0 V only with some charge left (about 20 % or more), and a lead-acid
+battery (12.7 V full at rest) not at all, so after a cut-off the battery
+normally comes back only once AC has charged it (the charger feeds BAT+
+directly, so it works while Q3 is off). **Known limit:** a small pack
+stopped by a heavy load's sag while still well charged can still rest
+above 13.0 V and cycle; a latch until AC returns would need another
+part and a re-layout.
+
+A battery already between 11.6 and 13.0 V when first connected with no AC
+may start on or off (a full lead-acid battery, at 12.7 V, among them).
 
 ### Charger (Q5, U4, Q11, Q12)
 

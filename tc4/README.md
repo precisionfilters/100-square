@@ -35,8 +35,9 @@ data and the spare GP7 switches the transceiver's direction. The RS485 and
 - **Converter:** one MAX31855K per channel, **on the underside of the board,
   directly below its socket**, so the socket's solder joints (the cold
   junction) and the chip's own temperature sensor stay at the same
-  temperature. Range -200 to +1350 C, 0.25 C steps, about +/-2 C
-  (-200 to +700 C).
+  temperature. Range -200 to +1350 C, 0.25 C steps. The firmware corrects
+  the chip's straight-line type K approximation with the NIST curve, so it
+  reads to about +/-2 C (-200 to +700 C) plus the probe's own tolerance.
 - **Use ungrounded (insulated-junction) probes only.** The thermocouple
   pins go straight to the MAX31855 (limit 0.3 V outside its supply). A
   grounded probe on an engine block or pipe ties T- to that metal, and a few
@@ -103,7 +104,7 @@ settings), except outputs are 8 bits and there are 8 inputs, plus:
 | `O 05` | `OK` | set the 8 outputs (here OUT1 + OUT3) |
 | `T?` | `T 23.25 24.00 OC 81.50` | thermocouples TC1-TC4 in deg C, or a fault: `OC` open, `SCG` shorted to GND, `SCV` shorted to VCC, `ERR` no reply |
 | `J?` | `J 24.06 24.12 24.00 24.19` | cold-junction (chip) temperature of each converter |
-| `V?` | `tc4 2.1` | firmware version |
+| `V?` | `tc4 2.2` | firmware version |
 
 ## Wiring and power
 

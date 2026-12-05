@@ -123,6 +123,12 @@ commands will be the series' (`R?`, `SAVE`, `SET`, `GET`, `M`, `P`, `V?`,
 `?`) plus `NULL`, `CAL LO r`, `CAL 1M r`, `CAL 10M`, `W 2` / `W 4`,
 `RANGE n` and `SCAN`.
 
+Two rules from the design review that the firmware must follow (DESIGN.md
+section 2): on the divider ranges, choose the PGA gain from its
+common-mode limit (52-88 % of full scale), not 90 % of full scale; and
+open K1 for the off reading and wait for stored charge to decay before
+calling anything LIVE.
+
 ## After building
 
 Check AVDD reads 5.0 V on the first board (the 5V6 Zener's leakage just

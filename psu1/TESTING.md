@@ -42,10 +42,10 @@ on. Circuit and thresholds: [DESIGN.md](DESIGN.md).
 - [ ] **AC:** sweep supply A down from 14.9 V. Q1 / Q2 turn off (OUT drops,
       their Vgs goes to 0) at **13.96 V** (13.8-14.1). Sweep up: they turn
       back on at **14.19 V** (14.05-14.35), after a short delay.
-- [ ] **Battery:** supply A off, supply B at 13.0 V, limit 2 A, a 1 A load on
-      OUT. OUT is about 13.0 V and ON BAT is lit. Sweep B down: OUT turns off
-      at **11.6 V** (11.45-11.75). Sweep up: OUT comes back at **12.5 V**
-      (12.35-12.65).
+- [ ] **Battery:** supply A off, supply B at 13.5 V, limit 2 A, a 1 A load on
+      OUT. OUT is about 13.5 V and ON BAT is lit. Sweep B down: OUT turns off
+      at **11.6 V** (11.45-11.75). Sweep up: OUT comes back at **13.0 V**
+      (12.85-13.15).
 
 ## Change-over
 

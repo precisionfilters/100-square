@@ -36,21 +36,21 @@ To find boards, read input registers 100-103 at each address.
 | Holding | 1 | Comms watchdog, 0.1 s steps (0 = off): all outputs off if no command for this long |
 | Holding | 2 | Input debounce, ms (0-10000) |
 
-## tc4 (board type 2, firmware 2.1)
+## tc4 (board type 2, firmware 2.2)
 
 | Table | Address | Meaning |
 |---|---|---|
 | Coils | 0-7 | OUT1-8 |
 | Discrete inputs | 0-7 | IN1-8 (debounced) |
 | Input | 0 | IN1-8 as bits |
-| Input | 1-4 | TC1-TC4, 0.1 °C, s16 (-32768 = fault, see 5-8) |
+| Input | 1-4 | TC1-TC4, 0.1 °C, s16, linearised to the NIST type K curve (-32768 = fault, see 5-8) |
 | Input | 5-8 | TC1-TC4 fault: 0 OK, 1 open, 2 short to GND, 4 short to VCC, 8 converter not answering |
 | Input | 9-12 | Cold junction of TC1-TC4, 0.01 °C, s16 |
 | Holding | 0 | OUT1-8 as bits |
 | Holding | 1 | Comms watchdog, 0.1 s steps (0 = off) |
 | Holding | 2 | Input debounce, ms |
 
-## ui2 (board type 3, firmware 1.1)
+## ui2 (board type 3, firmware 1.2)
 
 Two 20x4 displays, 8 LED outputs, 8 buttons, 2 encoders with push switches.
 
