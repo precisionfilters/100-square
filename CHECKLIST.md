@@ -101,8 +101,8 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 | 19a | Protection table (BOARD_SERIES 3b) | yes | yes (insulated probes only) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | 19b | Protection test steps (TESTING C7 + the board's own) | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** (needs TESTING.md) | yes | yes |
 | 20 | Firmware written | yes (2.1) | yes (2.2) | yes (2.0) | yes (1.0) | n/a | yes (1.1) | n/a | yes (1.1) | yes (1.0) | **no** | **no** | n/a |
-| 21 | Host tests | sim (55) + virtual board | sim (16) + virtual board | sim (314) + virtual board | sim (294) + virtual board | n/a | sim (512) + virtual board | n/a | sim (192) + virtual board | sim (198) + virtual board | **no** | **no** | n/a |
-| 22 | Real Pico SDK build | **no** | **no** | **no** | **no** | n/a | **no** | n/a | **no** | **no** | **no** | **no** | n/a |
+| 21 | Host tests | sim (55) + virtual board | sim (18) + virtual board | sim (314) + virtual board | sim (294) + virtual board | n/a | sim (512) + virtual board | n/a | sim (192) + virtual board | sim (198) + virtual board | **no** | **no** | n/a |
+| 22 | Real Pico SDK build | yes | yes | yes | yes | n/a | yes | n/a | yes | yes | **no** | **no** | n/a |
 | 23 | PC tools | `io16.py` (USB) + square_test (RS485) | `tc4.py` (USB) + square_test | square_test | square_test | n/a | square_test | n/a | square_test | square_test | **no** | **no** | n/a |
 | 24 | Ordered and powered up | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
 | 25 | Bench-tested | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** | **no** |
@@ -111,20 +111,34 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 
 ### What's left, by board
 
-- **io16, tc4:** real Pico SDK build of the firmware (the RS485 PIO program
-  has only been checked in a simulator), then order, build and test.
-- **ui2:** real Pico SDK build; then hardware (check the encoder direction,
-  and the 74AHCT541's 5 V levels at J11).
-- **level8:** real Pico SDK build; then hardware, calibrating thresholds in
-  the real liquid.
+- **Real Pico SDK builds (2026-12-05):** io16, tc4, ui2, level8, bat1, ac2
+  and dc3 build with SDK 2.3.1 and Arm GCC 14.3.Rel1, with no warnings at
+  the projects' own settings (`bash tools/build_firmware.sh`; the .uf2 files
+  land in `<board>/firmware/build/`). The build found two problems the host tests
+  couldn't: the shared PIO program used `next`, a pioasm keyword, as a label,
+  and `modbus_rtu.c`'s interrupt handler was named `pio_isr`, which the SDK
+  already uses. Both fixed. The PIO program's behaviour on a real bus is
+  still for the bench. ac2: everything core 1 runs is linked into RAM
+  (copy_to_ram), so flash saves don't stall the sampler. Check its scan rate
+  on the bench: the double-precision sums run on core 1 between scans.
+- **Pin check (2026-12-05), the same seven boards:** every pin in the firmware
+  matches the net on that Pico pin in the board file. The SPI, I2C, PWM and
+  ADC pins are ones the RP2040 allows for those functions, and nothing uses
+  GP23-25 or GP29, which aren't on the Pico's pin header. Every open-drain
+  or switch input has a pull-up on the board or turned on in the firmware.
+  U4 carries the module's pinout (1 RX485, 2/3 DE485, 4 TX485, 5 GND, 6 A,
+  7 B, 8 3V3) on every board.
+- **io16, tc4:** order, build and test.
+- **ui2:** hardware (check the encoder direction, and the 74AHCT541's 5 V
+  levels at J11).
+- **level8:** hardware, calibrating thresholds in the real liquid.
 - **relay4:** order, build and test (no firmware).
-- **bat1:** real Pico SDK build; then hardware, ending with calibration on
-  the real battery.
+- **bat1:** hardware, ending with calibration on the real battery.
 - **tow7:** order, check one 1287-ST tab in its holes on the first board,
   build and test.
-- **ac2:** real Pico SDK build; then hardware, bring-up without mains first
+- **ac2:** hardware, bring-up without mains first
   (`ac2/TESTING.md`), then calibration against a meter on the line.
-- **dc3:** real Pico SDK build; then order, build and test on a bench
+- **dc3:** order, build and test on a bench
   supply (`dc3/TESTING.md`), ending with calibration of each channel.
 - **ohm1:** firmware (register map drafted in `ohm1/DESIGN.md`), host
   tests and the virtual board, TESTING.md, the parts review; then order,

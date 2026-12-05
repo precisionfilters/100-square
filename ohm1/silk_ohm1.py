@@ -41,23 +41,13 @@ for _n, _t in zip(LED_ROWS, ("SHORT", "OPEN", "LIVE", "4W")):
     silk(_t, 73.4, LED_ROWS[_n], 0.8)
 silk("1k", 62.0 + 1.27, LED_ROWS[1] - 2.3, 0.8)
 
-# --- the RS485 10k pull-ups, moved off the isolated side ---
-for _r in ("R74", "R75"):
-    _x, _y = _moved[_r]
-    silk("10k", _x + 1.27, _y - 2.2, 0.8)
-
 # --- isolation gap ---
 silk("ISOLATED", 3.0, 30.0, 0.8)
 
 # --- RS485 + 5 V block (shared); its notes go on the back, clear of the
 # Pico 5 V module's and the caps' pads ---
-RS485_10K_LABELS = False
 RS485_BACK = (74.0, 16.2)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
-# its TERM label would sit on JP1 (moved up here): left of JP1 instead
-for _d in board.GetDrawings():
-    if _d.GetClass() == "PCB_TEXT" and _d.GetText() == "TERM":
-        _d.SetPosition(P(RS485_POS["JP1"][0] - 3.2, RS485_POS["JP1"][1] + 1.27))
 
 # --- the resistor math, on the back (right, beside the buzzer) ---
 OHM_BACK = globals().get("OHM_BACK", (86.0, 36.4))

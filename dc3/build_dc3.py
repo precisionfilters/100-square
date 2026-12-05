@@ -152,7 +152,7 @@ POURS = {
 SHUNT_PAD = {"CH1_IN": ("R1", "2"), "CH1_OUT": ("R1", "1"), "CH2_IN": ("R2", "2"), "CH2_OUT": ("R2", "1"),
              "CH3_IN": ("R3", "1"), "CH3_OUT": ("R3", "2")}
 
-# RS485 transceiver, bus connectors and the 5 V supply (shared block)
+# RS485 module socket, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router

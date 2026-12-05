@@ -19,7 +19,7 @@ described here; its Modbus map is in
  U3 MCP23017 ── I2C1 (GP14 SDA, GP15 SCL, R1/R2 pull-ups), INTB ──> GP13
 
  J8, J9 encoders ──> 10k pull-up, 10k + 10n filter ──> GP27, GP26, GP22 / GP21, GP20, GP19
- J6/J7 RS485 <── U4 MAX3485 <── GP18 TX, GP17 RX, GP16 DE
+ J6/J7 RS485 <── U4 RS485 module <── GP18 TX, GP17 RX, GP16 DE
  J5 12 V ──> D80 ──> V+ (LED bank) and D81 -> U5 R-78E5.0-0.5 -> +5 V (LCD, U6) and D82 -> VSYS
 ```
 
@@ -141,12 +141,12 @@ described here; its Modbus map is in
 | LCD controller | 1-2 mA at 5 V |
 | Contrast trimmer (10k across 5 V) | 0.5 mA at 5 V |
 | 74AHCT541 (static) | under 0.05 mA at 5 V |
-| MCP23017, MAX3485 receiving | about 1.5 mA at 3.3 V |
+| MCP23017, RS485 module receiving | about 1.5 mA at 3.3 V |
 | Encoder pull-ups (only with a switch resting closed) | 0-2 mA at 3.3 V |
 | **Total** | about 25-30 mA at 5 V, so **about 15 mA from 12 V** |
 
 Extras:
-- RS485 BIAS jumpers fitted on this board: +about 1.5 mA from 12 V.
+- RS485 BIAS jumpers fitted on this board's module: +about 1.5 mA from 12 V.
 - The backlight at full brightness: +15-20 mA from 12 V for the Newhaven,
   up to about 80 mA for a generic 20x4.
 - Each 12 V panel indicator on the LED outputs: +10-20 mA.
@@ -162,10 +162,11 @@ The panel can be switched off on its 12 V feed and back on at any time:
 - **Start-up:** the Pico's firmware runs within about 0.1 s and the LCD is
   ready about 40 ms after power, so the panel shows something within half a
   second.
-- **The bus keeps working:** an unpowered MAX3485 holds A and B at high
-  impedance. Termination (JP1) is passive and fine either way. The **BIAS**
-  resistors (JP2) hang off the 3.3 V rail, which disappears when the board is
-  off, so fit BIAS on an always-on board instead.
+- **The bus keeps working:** an unpowered transceiver (on the RS485 module
+  in U4) holds A and B at high impedance. Termination (the module's TERM
+  jumper) is passive and fine either way. The **BIAS** resistors (the
+  module's BIAS jumpers) hang off the 3.3 V rail, which disappears when the
+  board is off, so fit BIAS on an always-on board's module instead.
 - **Nothing essential lives on ui2:** the heater loop runs on tc4 and the
   battery alarms on bat1, so switching the panel off never stops control.
 - **On power-up as a Modbus slave,** the display shows a start-up screen

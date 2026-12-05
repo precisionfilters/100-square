@@ -142,7 +142,7 @@ for n in range(9, 17):
         (f"R{22 + n}", RV, "2k2", (x, 77.0), 270, {"1": "V+", "2": f"LAO{n}"}),
         (f"D{22 + n}", LED3, "LED", (x, 85.34), 90, {"1": f"OUT{n}", "2": f"LAO{n}"}),
     ]
-# RS485 transceiver, bus connectors and the 5 V supply (shared block)
+# RS485 module socket, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router

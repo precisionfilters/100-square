@@ -34,7 +34,7 @@ fps["U2"].Reference().SetPosition(P(40.0 + 3.81, 57.0 + 8.89))
 fps["U2"].Reference().SetTextAngleDegrees(90)
 
 # --- RS485 + 5 V block (shared) ---
-RS485_BACK = (72.0, 86.0)      # below R71/JP1, clear of their pads
+RS485_BACK = (72.0, 86.0)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 
 # --- notes on the back ---

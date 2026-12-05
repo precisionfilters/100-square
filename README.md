@@ -24,6 +24,7 @@ tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
 | [ohm1/](ohm1/) | Resistance meter: 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated, short buzzer and OPEN / SHORT / LIVE / 4W lights, 4 mm sockets, RS485 Modbus + USB | Layout; no firmware yet; not built |
 | [tach2/](tach2/) | Two tach / pulse inputs: frequency, RPM, duty, pulse totals, 0.1 Hz-100 kHz, +/-60 V, DIP-switched conditioning (pull-ups, filters, hysteresis, single-ended / differential), sensor power, a pulse output per channel, RS485 Modbus + USB | Layout; no firmware yet; not built |
 | [psu1/](psu1/) | PSU1: 15 A backup supply for the 12 V system: off-board Mean Well LRS-200-15 (120 VAC in), battery takeover with no gap, 13.8 V float charger, battery cut-off at 11.6 V, 15 A auto-reset breaker, 7 LEDs (no Pico) | Layout; not built |
+| [rs485mod/](rs485mod/) | RS485 module: the RS485 port of every Pico board (SP3485, TERM / BIAS jumpers, SM712 TVS) on a 23 x 16 mm plug-in for the boards' U4 socket | Layout; not built |
 
 Earlier designs are in [archive/](archive/).
 
@@ -36,6 +37,7 @@ Earlier designs are in [archive/](archive/).
 | [CHECKLIST.md](CHECKLIST.md) | What "done" means for a board, and where each board stands |
 | [lib/firmware/REGISTERS.md](lib/firmware/REGISTERS.md) | Every Pico board's Modbus register map |
 | [tools/square_test/](tools/square_test/) | Desktop test program (Rust, egui) for the boards over a USB-RS485 adapter |
+| [orders/](orders/) | Planning notes for each order (`order1/`: the first one) |
 | [mount/](mount/) | 3D-printed frame that slides any board in the series into a slotted enclosure, or screws it to plywood |
 
 Each board folder has its own README (connectors, wiring, 12 V current and
@@ -139,7 +141,7 @@ What one of each board actually costs you:
 - **Total: about $1,100-1,150 plus shipping.**
 
 Buying for all the boards at once brings the parts down by roughly 10-15 %.
-Nine boards share the Pico, MAX3485, 5 V module and JST-XH parts, and the
+Nine boards share the Pico, the RS485 module, the 5 V module and JST-XH parts, and the
 resistors, LEDs and capacitors reach the 10- and 100-piece price breaks.
 
 ## Ordering

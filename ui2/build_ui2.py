@@ -214,7 +214,7 @@ PSU_POS = {
 PSU_SILK = {"1u": (60.9, 8.2), "4001": (64.6, 8.2), "Pico 5V": (78.04, 3.2),
             "5819": (85.7, 8.2), "100n": (89.6, 8.2)}       # a value under each part
 
-# RS485 transceiver, bus connectors and the 5 V supply (shared block)
+# RS485 module socket, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router

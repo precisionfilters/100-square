@@ -1,5 +1,5 @@
 ; Half-duplex RS485 UART (8N1) for an SP3485 on any three GPIOs.
-; Shared by the Pico boards of the rv_level_pcb series (io16, tc4).
+; Shared by all the Pico boards of the 100-square series.
 ; Both programs run at 8 PIO clocks per bit: clkdiv = clk_sys / (8 * baud).
 
 ; ---------------------------------------------------------------------------
@@ -20,10 +20,10 @@ bitloop:
     out pins, 1                       ; data bits, LSB first
     jmp x-- bitloop         [6]
     mov y, status       side 1 [6]    ; stop bit: 7 cycles here...
-    jmp !y next                       ; ...+1 here; another byte waiting -> send it
+    jmp !y more                       ; ...+1 here; another byte waiting -> send it
     set pins, 0                       ; that was the last byte: DE off (receive)
 .wrap
-next:
+more:                                  ; ("next" is a pioasm keyword)
     pull block                        ; returns at once, the byte is there
     jmp send
 

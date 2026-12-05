@@ -112,7 +112,8 @@ CT tip ── R21 10k ──┬── ICT1 ── U6 CH4
 - Supply: series standard 12 V tabs + 1N5822 and R-78E5.0-0.5 switcher;
   the two AMC3330s draw up to 82 mA from 3.3 V.
   12 V draw about 60 mA; silk says 0.15 A max, fuse 1 A.
-- RS485: shared block; R74 / R75 moved up out of the isolation gap.
+- RS485: shared block; U4 takes the plug-in RS485 module, which carries the
+  transceiver, its pull-up / pull-down and the TERM and BIAS jumpers.
 
 ## 6. Layout notes
 

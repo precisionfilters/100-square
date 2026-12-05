@@ -209,12 +209,8 @@ for n, y in LED_ROWS.items():
         (f"D1{n}", LED3, "LED", (67.0, y), 0, {"1": "GND", "2": f"LDA{n}"}),
     ]
 
-# RS485 transceiver, bus connectors and the 5 V supply (shared block). The
-# termination jumper and its 120R move up, clear of the S- socket.
-RS485_POS = {"R71": (76.0, 74.5, 0), "JP1": (85.5, 79.3, 0)}
+# RS485 module socket, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
-_moved = {"R75": (64.0, 53.6), "R74": (69.5, 53.6)}     # out of the isolated side
-PARTS = [(r, f, v, _moved.get(r, xy), rot, pads) for r, f, v, xy, rot, pads in PARTS]
 
 # ---------------------------------------------------------------- placement + router
 exec(open(os.path.join(HERE, "..", "lib", "pcb_router.py")).read())

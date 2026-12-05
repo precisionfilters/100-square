@@ -75,9 +75,7 @@ fps["U6"].Reference().SetPosition(P(MCP[0] - 3.81, MCP[1] - 8.9))
 fps["U6"].Reference().SetTextAngleDegrees(90)
 fps["U7"].Reference().SetVisible(False)
 
-# --- RS485 + 5 V block (shared); R74/R75 moved, so their labels are here ---
-RS485_10K_LABELS = False
-silk("10k", 56.6, 59.2, 0.8)
+# --- RS485 + 5 V block (shared) ---
 RS485_BACK = (78.0, 85.0)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 

@@ -1,0 +1,61 @@
+# 100-square RS485 module
+
+The RS485 port of every Pico board (io16, tc4, ui2, level8, bat1, ac2, dc3,
+ohm1, tach2), on a small board of its own that plugs into the main board's
+8-pin DIP socket, U4. The main boards carry only the socket and the two bus
+connectors (J6, J7); everything else is here.
+
+Why a module: the transceiver is the part a wiring fault kills, so it is a
+plug-in swap; a surface-mount SP3485 costs a fraction of a DIP transceiver;
+the module adds a TVS the main boards never had; and an RS485 fix is a new
+module, not nine re-spun boards.
+
+## Files
+
+| File | What |
+|---|---|
+| `rs485mod_gerbers.zip` | Upload to JLCPCB / PCBWay (23.4 x 16.2 mm, 2 layers) |
+| `rs485mod.kicad_pcb` | Board, opens in KiCad 10 |
+| `rs485mod_schematic.pdf`, `rs485mod.kicad_sch` | Schematic, generated from the board by `../lib/make_schematic.py` |
+| `build_rs485mod.py`, `silk_rs485mod.py` | Regenerate the board with KiCad's Python (or `bash ../tools/rebuild.sh rs485mod`) |
+| `bom_rs485mod.csv` | Parts list |
+
+## The circuit
+
+Standard 8-pin transceiver pinout at the plug: 1 RO -> RX485, 2 RE# and
+3 DE <- DE485, 4 DI <- TX485, 5 GND, 6 A, 7 B, 8 3V3. The series' shared
+RS485 design (`../DESIGN.md` section 4) explains the values.
+
+| Ref | Part | Job |
+|---|---|---|
+| U1 | SP3485EN, SOIC-8 | 3.3 V half-duplex transceiver |
+| D1 | SM712, SOT-23 | Clamps A and B to -7 / +12 V (the RS485 common-mode range) |
+| C1 | 100n | Decoupling |
+| R5 | 10k | RO pull-up (RX idle-high while U1 transmits) |
+| R4 | 10k | DE pull-down (a booting board only listens) |
+| JP1, R1 | TERM, 120R | Termination: fit on the two boards at the ends of the bus |
+| JP2, R2, R3 | BIAS, 390R | A to 3V3, B to GND: fit both shunts on one board per bus. 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them |
+| J1 | 8 round machined pins | The plug, underneath |
+
+## Building one
+
+- Every part is on top. U1 and D1 first (hand-solder pads), then the
+  0805s, then the two jumper headers.
+- The plug: 8 round machined male pins, soldered in from underneath, pins
+  pointing down. Square header pins spoil the main board's machined socket.
+  A spare DIP-8 socket holds them straight while you solder.
+- Trim the jumper headers' tails flush underneath: they sit over the main
+  board.
+- Before plugging it in: no bridges on U1, and between pins 5 (GND) and 8
+  (3V3) the meter reads open.
+- Plug it in pin 1 to pin 1 ("1" beside the square pad, and on the main
+  board's outline).
+
+## Fit on the main boards
+
+The module covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm, less a
+5 x 1 mm notch at the top right (tc4's D28 sits there). On the main boards
+U4's courtyard is that outline (`../lib/pico_rs485_silk.py`), so DRC keeps
+every other part out from under the module, and its silkscreen shows where
+it goes. With the jumpers and shunts it stands about 15 mm above the main
+board.

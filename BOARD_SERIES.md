@@ -158,23 +158,32 @@ per board and kept in flash). USB stays as a second port where a board has it.
   **1 = A, 2 = B, 3 = GND.** Twisted pair for A/B; always run the GND wire.
 - **Standard position:** pin 1 of the two connectors at **(95.5, 63.0)** and
   **(95.5, 79.0)**, rotated 270 (pins downward), below the right-edge bank
-  header: 16 mm apart, clear of the corner standoff, with the TERM / BIAS
-  jumpers and their resistors kept out of the connectors' finger room.
-- **Termination:** 120 R across A-B on a jumper (**TERM**), fitted only on the
-  two boards at the physical ends of the cable.
-- **Bias:** 390 R A to 3.3 V and B to GND on two jumpers (**BIAS**, a 2x2
-  header fitted with two shunts along its rows; 3V3 and GND sit on the
+  header: 16 mm apart, clear of the corner standoff, with the RS485 module
+  kept out of the connectors' finger room.
+- **Transceiver: the RS485 module** (`rs485mod/`, 23.4 x 16.2 mm), a small
+  board that plugs into an 8-pin DIP socket on the main board (**U4**, pin 1
+  at **(64.5, 60.0)**) in the standard 8-pin transceiver pinout: 1 RO, 2 RE#,
+  3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 3V3. Everything RS485 is on the module:
+  the 3.3 V half-duplex SP3485EN (SOIC-8), the DE pull-down (DE + RE# tied,
+  so a booting board only listens), the RO pull-up, decoupling, TERM, BIAS
+  and an SM712 TVS on A/B. A dead transceiver is a module swap, and an
+  RS485 fix is a new module, not a re-spun board. The main board has only
+  the socket: the module covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm,
+  less a 5 x 1 mm notch at the top right, and U4's courtyard is that outline,
+  so DRC keeps every other part out from under it.
+- **Termination:** 120 R across A-B on the module's **TERM** jumper, fitted
+  only on the two boards at the physical ends of the cable.
+- **Bias:** 390 R A to 3.3 V and B to GND on the module's **BIAS** jumpers (a
+  2x2 header fitted with two shunts along its rows; 3V3 and GND sit on the
   diagonal, so shunts turned 90 degrees can't short 3V3), fitted on
   exactly one board per bus (or none if the master biases the line). With both
   ends terminated that gives 0.24 V across A-B (receivers need 0.2 V).
-- **Transceiver:** 3.3 V half-duplex in the standard 8-pin pinout (MAX3485CPA+,
-  DIP-8; the SP3485 is no longer made in DIP), direction driven by the microcontroller (DE + RE# tied, pulled down
-  so a booting board only listens).
 - **Power:** a board with an RS485 port must run from the 12 V input alone (the
   Pico boards: 1N5822 -> V+ -> 1N4001 -> R-78E5.0-0.5 switcher -> 1N5819 -> VSYS,
   top edge right of the Pico, the module body toward the edge).
 - The Pico boards share this whole section as code: `lib/pico_rs485_block.py`
-  (parts and placement), `lib/pico_rs485_silk.py` (silkscreen) and
+  (socket, connectors and placement), `lib/pico_rs485_silk.py` (silkscreen),
+  `rs485mod/` (the module, a board of its own) and
   `lib/firmware/` (PIO UART + Modbus RTU slave). Modbus registers 100 and up
   are the same on every board: holding 100 = address, 101 = baud / 100;
   input 100 = firmware version, 101 / 102 = good / bad-CRC frame counts.

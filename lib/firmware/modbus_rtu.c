@@ -95,7 +95,7 @@ static void set_baud(uint32_t b) {
     if (t35_us < 1750u) t35_us = 1750u;
 }
 
-static void __isr pio_isr(void) {
+static void __isr mb_pio_isr(void) {
     while (!pio_sm_is_rx_fifo_empty(MB_PIO, rx_sm)) {
         uint8_t b = (uint8_t)(pio_sm_get(MB_PIO, rx_sm) >> 24);
         if (rx_len < MB_MAX_FRAME) rx_buf[rx_len++] = b;
@@ -157,7 +157,7 @@ void mb_init(unsigned tx, unsigned rx, unsigned de, uint16_t fw_version) {
     sm_config_set_mov_status(&c, STATUS_TX_LESSTHAN, 1);
     pio_sm_init(MB_PIO, tx_sm, tx_offset, &c);
 
-    // receive (R75 pulls RO up while the SP3485's receiver is off; so does this)
+    // receive (the RS485 module's 10k pulls RO up while the SP3485's receiver is off; so does this)
     pio_sm_set_consecutive_pindirs(MB_PIO, rx_sm, rx, 1, false);
     pio_gpio_init(MB_PIO, rx);
     gpio_pull_up(rx);
@@ -169,7 +169,7 @@ void mb_init(unsigned tx, unsigned rx, unsigned de, uint16_t fw_version) {
     pio_sm_init(MB_PIO, rx_sm, rx_offset, &c);
 
     set_baud(baud);
-    irq_set_exclusive_handler(MB_PIO_IRQ, pio_isr);
+    irq_set_exclusive_handler(MB_PIO_IRQ, mb_pio_isr);
     irq_set_enabled(MB_PIO_IRQ, true);
     pio_set_irq0_source_enabled(MB_PIO, (enum pio_interrupt_source)(pis_sm0_rx_fifo_not_empty + rx_sm), true);
     pio_sm_set_enabled(MB_PIO, tx_sm, true);

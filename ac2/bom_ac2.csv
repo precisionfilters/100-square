@@ -3,26 +3,24 @@ U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W -
 U2 U3,2,AMC3330DWE (TI),SOIC-16 wide (surface mount - no through-hole version; 1.27 mm pitch; extended hand-solder pads),Reinforced isolated amplifier with integrated DC/DC; one per leg. Pin 1 (high side) toward the mains tabs. Tack one corner then drag-solder with flux
 U6,1,MCP3208-CI/P,DIP-16 + 16-pin socket,12-bit 8-channel SPI ADC
 U7,1,LM4040AIZ-2.5 (TI),TO-92,2.500 V shunt reference (A grade 0.1 %). Flat face toward U6 as on the silkscreen; pin 1 (NC) at the bottom
-U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
+U4,1,RS485 module (rs485mod),8-pin DIP socket (machined),"Series RS485 block: socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
 U5,1,RECOM R-78E5.0-0.5,SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),12 V to 5 V switcher (series standard; two AMC3330s draw up to 82 mA)
 R1 R2 R11 R12,4,1.1M 1 % high voltage (Vishay VR25 or similar; 1.6 kV),Axial 0207 horizontal 7.62 mm,Mains voltage dividers. Use HV-rated parts here
 R3 R13,2,10k 0.1 % 25 ppm,Axial 0207 horizontal 7.62 mm,Divider sense resistors (set the voltage gain)
-R4 R14 R29 R74 R75,5,10k,1/4 W axial upright,DIAG pull-ups; supply divider bottom; RS485 pull-up / pull-down
+R4 R14 R29,3,10k,1/4 W axial upright,DIAG pull-ups; supply divider bottom
 R21 R23,2,10k 1 %,1/4 W axial upright,"CT series resistors (with R22 / R24 they also keep a live CT from pushing more than about 0.1 mA into the MCP3208 when the board is off)"
 R31 R32 R33,3,1k,1/4 W axial upright,LED resistors
 R22 R24,2,15k 1 %,1/4 W axial upright,CT divider to VMID (sets the current gain with R21 / R23)
 R25 R26,2,22k,1/4 W axial upright,VMID divider
 R27,1,3k3,1/4 W axial upright,LM4040 feed from VSYS
 R28,1,47k,1/4 W axial upright,12 V supply divider top (x 5.7)
-R71,1,120,1/4 W axial upright,RS485 termination (via JP1)
-R72 R73,2,390,1/4 W axial upright,RS485 bias (via JP2)
 C1 C11,2,1n 50 V C0G/NP0,Ceramic disc 2.5 mm pitch,AMC3330 input filter
 C3 C5 C7 C13 C15 C17,6,1n 50 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
 C4 C6 C14 C16,4,100n 50 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
 C2 C8 C12 C18,4,1u 25 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
 C21 C22,2,10n 50 V,Ceramic 2.5 mm pitch,CT input filter
 C23,1,10u 16 V,Radial electrolytic 5 mm,VMID
-C24 C25 C26 C71 C82,5,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; MAX3485; 5 V
+C24 C25 C26 C82,4,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; 5 V
 C81,1,1u 50 V,Ceramic 2.5 mm pitch,5 V regulator input
 D80,1,1N5822,DO-201AD upright,12 V reverse-polarity diode (series standard)
 D81,1,1N4001,DO-41 upright,Regulator input protection
@@ -32,8 +30,6 @@ J1 J2 J3,3,Keystone 1287-ST,6.35 mm quick-connect tab,Mains L1 / N / L2: use FUL
 J5 J50,2,Keystone 1287-ST,6.35 mm quick-connect tab,12 V in (series standard)
 J10 J11,2,JST XH B3B-XH-A,3-pin vertical,CT1 / CT2: 1 = CT plug tip / 2 = sleeve / 3 = GND (shield; optional). Same part as J6 / J7
 J6 J7,2,JST XH B3B-XH-A,3-pin vertical,RS485 (A / B / GND)
-JP1,1,Pin header 1x2 + jumper,2.54 mm,RS485 termination
-JP2,1,Pin header 2x2 + 2 jumpers,2.54 mm,RS485 bias
 -,2,SCT-013-050 (YHDC) or other 1 V-output CT,Split-core CT,Off-board; one per leg. Cut off the 3.5 mm plug and crimp an XHP-3 housing: plug tip wire to pin 1
 -,2,1 A fuse + line-rated in-line holder,e.g. 10 x 38 mm midget,Off-board; at the panel end of each hot tap
 -,3,1/4 in fully insulated female receptacle,18 AWG,Off-board; mains taps

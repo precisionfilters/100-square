@@ -67,9 +67,9 @@ Power off before plugging or unplugging the display.
 
 - [ ] Common step C5.
 - [ ] Panel switch: with ui2 and another board on the bus (BIAS fitted on the
-      other board), switch ui2's 12 V off. The other board still answers
-      Modbus, and the PC adapter sees no errors. Switch ui2 back on: its
-      display shows within about half a second.
+      other board's RS485 module), switch ui2's 12 V off. The other board
+      still answers Modbus, and the PC adapter sees no errors. Switch ui2
+      back on: its display shows within about half a second.
 
 ## Firmware tests
 

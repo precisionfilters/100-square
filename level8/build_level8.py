@@ -129,7 +129,7 @@ for n, y in LED_Y.items():
         (f"R{10 + n}", RV, "1k", (24.5, y), 0, {"1": f"LA{n}", "2": f"LG{n}"}),
     ]
 
-# RS485 transceiver, bus connectors and the 5 V supply (shared block)
+# RS485 module socket, bus connectors and the 5 V supply (shared block)
 PSU_SILK = {"100n": (83.4, 12.8)}     # beside C82: R3 sits under the default spot
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
@@ -146,7 +146,7 @@ for n in range(1, 9):
 ROUTE_ORDER += ["COM", "COMC", "COMD", "VMID"]
 # the 74HC4051's left column (Z, Y6, Y7 between Y4 and Y5) faces away from
 # RN2: route its inner pins first so the outer ones don't wall them in
-ROUTE_ORDER += ["3V3@mux"]                  # its supply first, before its signals surround it
+ROUTE_ORDER += ["3V3@mux", "GND@mux"]       # its supply first, before its signals surround it
 ROUTE_ORDER += ["MS0", "MS1", "MS2"]
 ROUTE_ORDER += ["AIN", "PM8", "PM7", "PM6", "PM5", "PM4", "PM3", "PM2", "PM1"]
 for n in range(1, 9):

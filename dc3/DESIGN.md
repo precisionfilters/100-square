@@ -77,7 +77,7 @@ GND). The adapters carry only the chip.
 ## Own consumption
 
 About 60 mA from 12 V: the Pico (about 25 mA at 5 V through the R-78E), the
-MAX3485, and the three INA228s (0.7 mA each). The silkscreen says max 0.1 A,
+RS485 module, and the three INA228s (0.7 mA each). The silkscreen says max 0.1 A,
 fuse 1 A.
 
 ## Layout

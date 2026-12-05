@@ -39,7 +39,7 @@ NHD-0420DZ-FL-YBW: its backlight draws 280-336 mA.
 | LEDs | J1 (20-pin bank, OUT-SINK) | MCP23017 port A -> ULN2803A. 12 V panel indicators with built-in resistors go between V+ (pins 1/3) and LEDn |
 | Buttons | J2 (20-pin bank, IN-SW, bottom edge) | Each button between its channel pin and the GND pin beside it. 10k pull-up + 10k series per channel. Buttons 1-7 on the MCP23017, button 8 on GP12 |
 | Encoders | J8, J9 (JST-XH 5-pin, right edge above RS485) | 1 = A, 2 = GND (common), 3 = B, 4 = switch, 5 = GND. 10k pull-up, 10k series, 10 nF per line |
-| RS485 | J6, J7 (JST-XH 3-pin) | Same as the IO16 boards: 1 = A, 2 = B, 3 = GND; TERM and BIAS jumpers |
+| RS485 | J6, J7 (JST-XH 3-pin) | Same as the IO16 boards: 1 = A, 2 = B, 3 = GND. U4 takes the plug-in RS485 module, which carries the transceiver and the TERM and BIAS jumpers |
 | Power | J5 +12 V, J50 GND (6.35 mm tabs; D80 blocks a reversed supply) | 0.5 A switching regulator (R-78E5.0-0.5, the series module) feeds the display, U6 and the Pico |
 
 ## Pico pin map
@@ -47,8 +47,8 @@ NHD-0420DZ-FL-YBW: its backlight draws 280-336 mA.
 | GPIO | Use | GPIO | Use |
 |---|---|---|---|
 | GP0, GP1 | spare | GP16 | RS485 DE (+RE#) |
-| GP2-GP5 | display D7, D6, D5, D4 (via U6) | GP17 | RS485 RX (MAX3485 RO) |
-| GP6 | display E (via U6) | GP18 | RS485 TX (MAX3485 DI) |
+| GP2-GP5 | display D7, D6, D5, D4 (via U6) | GP17 | RS485 RX (transceiver RO) |
+| GP6 | display E (via U6) | GP18 | RS485 TX (transceiver DI) |
 | GP7 | display RS (via U6) | GP19, GP20, GP21 | encoder 2 switch, B, A |
 | GP8, GP9 | spare | GP22 | encoder 1 switch |
 | GP10 | backlight (PWM 5A) | GP26, GP27 | encoder 1 B, A |
@@ -93,8 +93,8 @@ NHD-0420DZ-FL-YBW: its backlight draws 280-336 mA.
   (switch after the fuse, rated 3 A DC or more). It's usable again within
   about half a second of switching on. While it's off, its LED outputs go
   dark, and the rest of the RS485 bus keeps working. Don't fit the BIAS
-  jumpers on a board that gets switched off (fit them on an always-on board);
-  TERM is fine either way.
+  jumpers on the RS485 module of a board that gets switched off (fit them on
+  an always-on board's module); TERM is fine either way.
 
 ## Firmware
 

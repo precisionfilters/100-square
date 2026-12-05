@@ -12,7 +12,7 @@ RS485 and power circuits are the series' shared ones
                                                             GP1, GP3, GP5, GP6 chip selects
  J2 IN1-8  ──> 8 x input conditioning ──> GP26, 22, 21, 20, 19, 18, 17, 16
  J1 OUT1-8 <── U2 ULN2803A <── GP15..GP8
- J6/J7 RS485 <── U4 MAX3485 <── GP27 TX, GP28 RX, GP7 DE
+ J6/J7 RS485 <── U4 RS485 module <── GP27 TX, GP28 RX, GP7 DE
  J5 12 V ──> D80 ──> V+ and D81 -> U5 R-78E -> D82 -> VSYS                   USB ──> Pico
 ```
 
@@ -92,7 +92,7 @@ conversion takes about 100 ms, and a read returns the latest one.
 |---|---|---|
 | Inputs 1-8 | R11-R18, D11-D18, C11-C18, R21-R28 + D21-D28 | Shared IN bank, [../DESIGN.md section 5](../DESIGN.md) |
 | Outputs 1-8 | U2 ULN2803A, R1-R8 + D1-D8 | Shared OUT-SINK bank, [section 6](../DESIGN.md) |
-| RS485 | U4 and friends | [section 4](../DESIGN.md); DE on the spare GP7, so all 8 inputs stay |
+| RS485 | U4 (socket for the RS485 module), J6, J7 | [section 4](../DESIGN.md); DE on the spare GP7, so all 8 inputs stay |
 | 5 V supply | D81, U5, C81, C82, D82 | [section 3](../DESIGN.md) |
 | Decoupling | C61-C64 100n | One at each MAX31855 |
 

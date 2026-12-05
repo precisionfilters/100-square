@@ -35,7 +35,7 @@ being checked are explained in [DESIGN.md](DESIGN.md).
   - DIP sockets and chips: notch matches the silkscreen
   - resistor networks: dot (pin 1) = square pad
   - Pico: USB end towards the board edge
-- [ ] Chips (ULN2803A, MAX3485, MCP23017, 74HC4051) **out of their sockets**
+- [ ] Chips (ULN2803A, MCP23017, 74HC4051) and the RS485 module **out of their sockets**
       for the first power-up. If the Pico is on headers, leave it out too.
 - [ ] No solder bridges, especially on 2.54 mm headers and any SOIC chips.
 - [ ] Resistance, 12 V + to GND: above 1 kohm. Anything under 100 ohm is a
@@ -67,11 +67,15 @@ Bench supply: 12.0 V, **current limit 100 mA**, chips out.
 - [ ] Unplug USB, keep 12 V: the LED keeps blinking (it runs from 12 V
       alone).
 
-Power off, fit the chips, and power up again (limit 300 mA).
+Power off, fit the chips and the RS485 module, and power up again (limit 300 mA).
 
 ## C5. RS485 (Pico boards)
 
-Unpowered:
+The TERM and BIAS jumpers are on the RS485 module, plugged into U4. Before
+its first use, check a new module on its own: no bridges on U1 (SOIC-8) or
+D1, pin 1 of the plug to pin 1 of the socket.
+
+Unpowered, module fitted:
 - [ ] TERM jumper fitted: A to B (J6 pins 1-2) reads about 120 ohm.
       Removed: several kohm or more.
 
@@ -165,7 +169,7 @@ program polling the board under test once a second.
 - [ ] **N3, A and B swapped** at this board's J6: no answers from it, the
       rest of the bus keeps working; swap back: it answers again.
 - [ ] **N4, A shorted to GND** (J6 pin 1 to pin 3) for 10 s: the bus stops;
-      the MAX3485 stays cool. Remove the short: everything answers, and only
+      the module's SP3485 stays cool. Remove the short: everything answers, and only
       the bad-CRC counters have moved. Repeat with B (pin 2 to pin 3).
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)

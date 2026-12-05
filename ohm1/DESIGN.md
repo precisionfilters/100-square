@@ -369,7 +369,7 @@ burning (a repair, not a fire).
 |---|---|---|---|---|---|
 | F+, F- (jacks and XH-4 pins 1, 4) | 330R 2 W flameproof, BAV199 to the clamped rail | Up to 30 V DC: 34 mA into the 5V6 Zener (back-powering the ADS1220 to about 5.7 V, inside its rating; the 1N5819 keeps it out of the LDO); nothing hot. Up to 50 V: 330R at 1.4 W | Isolated side not involved | F+ / F- swapped: same reading (current direction only matters for diodes in the DUT) | Isolated: a terminal on the RV chassis does nothing. Terminals shorted together: reads 0, SHORT |
 | S+, S- (jacks and XH-4 pins 2, 3) | 10k 0.6 W, BAV199; 2k2 0.6 W in series with K1 / K2 | 30 V: 2.4 mA each | - | Sense clips on the wrong DUT ends with 2-wire selected, on a live circuit: K1 / K2 pass at most 14 mA through the 2k2. S+ / S- swapped in 4-wire: status "sense reversed", magnitude still right. Force and sense swapped (F+ ↔ S+): still a correct 4-wire reading | As above |
-| 12 V tabs, RS485 | Series standard (D80, MAX3485 block) | Series standard | D80 blocks | A / B swapped: no comms, no damage | Series standard |
+| 12 V tabs, RS485 | Series standard (D80, RS485 module in U4) | Series standard | D80 blocks | A / B swapped: no comms, no damage | Series standard |
 | Buzzer, LEDs | On the board only | - | - | - | - |
 
 Out of scope, recorded: mains or anything above about 58 V on the
@@ -435,7 +435,7 @@ ISO7741's Pico-side pins. GP7 and GP12-15 are spare.
 
 ## Own consumption
 
-At 5 V: Pico 25 mA, MAX3485 1 mA, buzzer 31 mA, LEDs 5 mA, isolated
+At 5 V: Pico 25 mA, RS485 module 1 mA, buzzer 31 mA, LEDs 5 mA, isolated
 supply about 40 mA (15 mA at 9.3 V at 77 %, plus the NME0509's own loss) =
 about 100 mA, so about 50 mA from 12 V through the R-78E. The relays take
 48 mA straight from V+ with all four on: about 100 mA from 12 V in all. The silkscreen says **max 0.1 A, fuse 1 A** (like dc3).

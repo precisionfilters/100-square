@@ -47,7 +47,6 @@ fps["U6"].Reference().SetTextAngleDegrees(90)
 
 # --- RS485 + 5 V block (shared with io16 / tc4) ---
 RS485_BACK = (70.0, 87.0)        # bottom right: no pads there
-RS485_10K_LABELS = False          # the backlight link resistors sit there
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 
 # --- notes on the back ---

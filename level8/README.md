@@ -28,7 +28,7 @@ yet, and nothing has been built.
 | Connector | What |
 |---|---|
 | J1 PROBES (right edge, standard PROBE bank) | pins 1, 3 = common probe; 5, 7 ... 19 = probes 1-8; even pins GND. Same pinout as level4, so its probe cable fits |
-| J6, J7 RS485 (JST-XH 3-pin) | 1 = A, 2 = B, 3 = GND, daisy-chained; TERM and BIAS jumpers as on the other Pico boards |
+| J6, J7 RS485 (JST-XH 3-pin) | 1 = A, 2 = B, 3 = GND, daisy-chained; U4 takes the plug-in RS485 module, with its TERM and BIAS jumpers, as on the other Pico boards |
 | J5 +12 V / J50 GND | series-standard 6.35 mm tabs, reverse-polarity protected (D80). **12 V current: 0.1 A max, fuse at 1 A** |
 
 ## How a probe is read
@@ -70,7 +70,7 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (MAX3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | 74HC4051 + socket | $0.90 |
 | 2 resistor networks | $1.50 |
 | 20-pin box header | $0.60 |

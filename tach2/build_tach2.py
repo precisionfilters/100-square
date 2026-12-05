@@ -214,7 +214,7 @@ PARTS += [
     ("H4", HOLE, "M3", (W - 4.0, H - 4.0), 0, {}),
 ]
 
-# RS485 transceiver, bus connectors, 12 V input and the 5 V supply (shared block)
+# RS485 module socket, bus connectors, 12 V input and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router

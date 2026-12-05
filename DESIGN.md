@@ -83,33 +83,44 @@ V+ --|>|-- VIN --[R-78E]-- +5V --|>|-- VSYS (Pico pin 39)
 ### Hardware
 
 ```
-Pico GPIO TX --> DI  ┐
-Pico GPIO RX <-- RO  ├ MAX3485 (3.3 V) ─ A ──┬── J6 pin 1 ── J7 pin 1 ── (to the next board)
-Pico GPIO DE --> DE  │                  B ──┼── J6 pin 2 ── J7 pin 2
-             └-> RE# ┘                     GND ─ J6 pin 3 ── J7 pin 3
+                     ┌──────── RS485 module (in U4) ────────┐
+Pico GPIO TX --> DI  ┐                                       │
+Pico GPIO RX <-- RO  ├ SP3485 (3.3 V) ─ A ──┬─ SM712 ─┬──────┼── J6 pin 1 ── J7 pin 1 ── (to the next board)
+Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴──────┼── J6 pin 2 ── J7 pin 2
+             └-> RE# ┘  + TERM, BIAS, pull-up / pull-down    │   GND ─ J6 pin 3 ── J7 pin 3
+                     └───────────────────────────────────────┘
 ```
 
+- **The RS485 module.** The whole RS485 circuit is on a small plug-in board
+  (`rs485mod/`) in the main board's U4 DIP-8 socket, in the standard 8-pin
+  transceiver pinout. The main board has only the socket and J6 / J7. A
+  transceiver killed by a wiring fault is a module swap, and an RS485 design
+  fix is a new module rather than nine re-spun boards. Its parts (module
+  references): U1 SP3485EN, D1 SM712, C1 100n, R1-R5, JP1 TERM, JP2 BIAS.
 - **One transceiver, half-duplex.** DE (driver enable) and RE# (receiver
   enable, active low) are tied together. High means transmit; low means
-  receive. **R74 (10k)** pulls DE low, so a board that is booting, resetting
-  or crashed only ever listens and can't jam the bus.
-- **R75 (10k)** pulls RO up. While the transceiver transmits, its receiver
-  output floats, and R75 keeps the Pico's RX line idle-high instead of
+  receive. **R4 (10k)** on the module pulls DE low, so a board that is
+  booting, resetting or crashed (or a module plugged into a board with no
+  firmware) only ever listens and can't jam the bus.
+- **R5 (10k)** pulls RO up. While the transceiver transmits, its receiver
+  output floats, and R5 keeps the Pico's RX line idle-high instead of
   picking up noise.
+- **D1 SM712** clamps A and B to the RS485 common-mode range (-7 / +12 V)
+  against surges and static on the bus cable.
 - **J6 and J7 are the same bus**, wired straight through. The cable comes in
   on one and leaves on the other.
-- **Termination (JP1, R71 120 ohm):** RS485 is a transmission line. A 120 ohm
-  resistor across A-B at **each physical end** of the cable absorbs
-  reflections. Fit JP1 on the first and last board only. At 19200 baud on an
-  RV-length bus, reflections barely matter, but termination is cheap.
-- **Bias (JP2, R72/R73 390 ohm):** when nobody transmits, the bus floats and
-  receivers could see noise as data. Pulling A up and B down holds the idle
-  bus at a defined "1" (A above B). With both ends terminated (60 ohm across
-  A-B), the idle voltage is
+- **Termination (module JP1, R1 120 ohm):** RS485 is a transmission line. A
+  120 ohm resistor across A-B at **each physical end** of the cable absorbs
+  reflections. Fit TERM on the first and last board only. At 19200 baud on
+  an RV-length bus, reflections barely matter, but termination is cheap.
+- **Bias (module JP2, R2/R3 390 ohm):** when nobody transmits, the bus floats
+  and receivers could see noise as data. Pulling A up and B down holds the
+  idle bus at a defined "1" (A above B). With both ends terminated (60 ohm
+  across A-B), the idle voltage is
 
       Vab = 3.3 V x 60 / (390 + 60 + 390) = 0.24 V
 
-  which is above the 0.2 V a receiver needs. Fit both JP2 jumpers on
+  which is above the 0.2 V a receiver needs. Fit both BIAS shunts on
   **exactly one** board per bus (or none, if the PC's adapter already
   biases). Bias on several boards just loads the bus.
 - **Cable:** A and B on a twisted pair, and always run the GND wire. The bus
@@ -277,7 +288,8 @@ before it goes into the RV.
 
 **Every Pico board, in addition:**
 - the RS485 JST-XH connectors (J6, J7)
-- the TERM and BIAS pins (JP1, JP2)
+- the RS485 module socket (U4). Coat the module on its own: mask its plug
+  pins and its TERM and BIAS pins
 - the Pico's USB socket and BOOTSEL button (if it's soldered on); if it's
   socketed, its header sockets
 
@@ -333,21 +345,21 @@ between USB and 12 V; either can be present alone or both together.
 
 ### RS485 (J6 / J7: 1 A, 2 B, 3 GND)
 
-MAX3485 (MAX3485CPA+, DIP-8): A and B take -7.5 to +12.5 V absolute (-7 to
-+12 V working); the driver is current-limited and shuts down when hot. The
-series first used the SP3485 (±15 V absolute), but it is no longer made in
-DIP; the user chose the through-hole MAX3485 over a surface-mount SP3485
-(2026-12-04). R71 (TERM) and R72 / R73 (BIAS) are
-1/4 W.
+On the RS485 module: SP3485EN, A and B -7 to +12 V working (±15 V
+absolute); the driver is current-limited and shuts down when hot. D1 SM712
+starts to conduct above about 13 V on A or B (or below about -7.5 V). R1
+(TERM) and R2 / R3 (BIAS) are 0805. The module replaced the series' earlier
+on-board MAX3485 (DIP-8) and its resistors and jumpers (2026-12-05): a
+cheaper transceiver, a TVS on the bus, and one part to swap.
 
 | Case | Result |
 |---|---|
-| N1, this board off, the bus live | The unpowered MAX3485 stays high-impedance; nothing is harmed. If this board carries the BIAS jumpers, R72 (390R from A to 3V3) passes a few mA from the bus into its dead 3V3 rail: harmless, but the bus has no idle bias while the board is off. Put BIAS on a board that is powered whenever the bus is used |
+| N1, this board off, the bus live | The unpowered SP3485 stays high-impedance; nothing is harmed. If this board's module carries the BIAS jumpers, R2 (390R from A to 3V3) passes a few mA from the bus into its dead 3V3 rail: harmless, but the bus has no idle bias while the board is off. Put BIAS on a board that is powered whenever the bus is used |
 | N2 | see 12 V input |
 | N3, A and B swapped | No communication; nothing is harmed |
 | N3, a cable with pin 1 and pin 3 swapped | One board's A or B lands on the other's GND: the driver current-limits, the bus is down, nothing is harmed |
 | N4, A or B shorted to GND | The same: bus down, driver current-limited |
-| Known, out of scope | 12-14.6 V on A or B (a 12 V wire shorted onto the bus): **the MAX3485 can fail** (+12.5 V absolute; a surface-mount SP3485EN, ±15 V, would survive), and with BIAS fitted R72 / R73 overheat (0.33 / 0.55 W) and R72 pushes about 29 mA into 3V3. Keep 12 V wiring away from the bus cable; the chip is in a socket, so a failed one is a plug-in swap |
+| Known, out of scope | 12-14.6 V on A or B (a 12 V wire shorted onto the bus): the SP3485 is inside its ±15 V rating, but D1 SM712 conducts from about 13 V and, fed from the battery, can overheat and fail (usually short, which holds the bus down); with BIAS fitted R2 / R3 overheat (0.33 / 0.55 W) and R2 pushes about 29 mA into 3V3. Keep 12 V wiring away from the bus cable; the module is in a socket, so a damaged one is a plug-in swap |
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)
 

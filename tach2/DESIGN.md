@@ -277,7 +277,7 @@ voltage.
 
 ## Own consumption
 
-At 5 V: Pico 25 mA, MAX3485 1 mA, LM2903 1 mA, MCP6024 0.5 mA, LEDs 3 mA,
+At 5 V: Pico 25 mA, RS485 module 1 mA, LM2903 1 mA, MCP6024 0.5 mA, LEDs 3 mA,
 VB divider 0.2 mA = about 30 mA (15 mA from 12 V). Worst case adds both
 sensor supplies at 100 mA (from 12 V directly, or 5 V through the R-78E),
 both PU12 and both OUT PU pull-ups (24 mA): about **0.25 A from 12 V**.

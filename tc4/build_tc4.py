@@ -168,11 +168,7 @@ for n in range(1, 5):
         (f"C{50 + n}", CD3, "10n", c5[:2], c5[2], {"1": f"TN{n}", "2": f"TP{n}"}),
         (f"C{60 + n}", CD3, "100n", c6[:2], c6[2], {"1": "3V3", "2": "GND"}),
     ]
-# RS485 jumpers and resistors: off the bottom strip (TC4's plug room), between
-# the IN rows, U4 and the bus connectors' finger room
-RS485_POS = {"R72": (78.0, 62.7, 90), "R73": (81.3, 62.7, 90),
-             "JP2": (84.0, 67.8, 0), "JP1": (84.0, 75.5, 90), "R71": (75.6, 67.0, 0)}
-# RS485 transceiver, bus connectors and the 5 V supply (shared block)
+# RS485 module socket, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router

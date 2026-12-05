@@ -36,13 +36,7 @@ R21 R22 R23 R24,4,1k,1/4 W axial mounted upright,LED resistors (1.3 mA from 3.3 
 J1 J2,2,Cliff S16N-2PC red (FCR7370R),"4 mm shrouded socket, PCB mount, right-angle",S+ and F+ (bottom edge; or Schuetzinger SWEB 8094)
 J3 J4,2,Cliff S16N-2PC black (FCR7370B),"4 mm shrouded socket, PCB mount, right-angle",F- and S-
 J8,1,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Terminals in parallel with the sockets: 1 = F+  2 = S+  3 = S-  4 = F-"
-U4,1,MAX3485CPA+ (Analog Devices; 3.3 V RS485 transceiver),DIP-8 + 8-pin socket,"Series RS485 block. Replaces the SP3485, no longer made in DIP; same pinout (RO RE DE DI GND A B VCC). MAX3485EPA+ is the -40 to +85 C version"
-R71,1,120R,1/4 W axial mounted upright,TERM resistor (via JP1)
-R72 R73,2,390R,1/4 W axial mounted upright,BIAS resistors (via JP2)
-R74 R75,2,10k,1/4 W axial mounted upright,DE pull-down / RO pull-up
-C71,1,100n,Ceramic disc 2.5 mm pitch,U4 decoupling
-JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit at the two ends of the bus
-JP2,1,2x2 pin header + 2 jumpers,2.54 mm,BIAS: fit both on one board per bus
+U4,1,RS485 module (rs485mod),8-pin DIP socket (machined),"Series RS485 block: socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
 J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
 U5,1,R-78E5.0-0.5 (Recom),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (series standard)
 D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad

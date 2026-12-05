@@ -137,8 +137,6 @@ PARTS = [
     ("R12", RH, "1.1M HV", (43.62, ROW2), 180, {"1": "L2A", "2": "VS2"}),
     ("R13", RH, "10k 0.1%", (35.0, 79.0), 90, {"1": "VS2", "2": "N"}),
     ("U3", DWE16, "AMC3330", (AMC_X[1], YB), 90, amc(2)),
-    # ---------------- RS485 pull-ups moved clear of the isolation gap ----------------
-    # (see the RS485 block below)
     # ---------------- ADC, reference, CT inputs (right) ----------------
     ("U6", DIP16, "MCP3208", MCP, 180,
      {"1": "V1P", "2": "V1N", "3": "V2P", "4": "V2N", "5": "ICT1", "6": "ICT2", "7": "VSUPD",
@@ -196,10 +194,8 @@ for n, y in LED_ROWS.items():
         (f"D{n}", LED3, "LED", (24.0, y), 0, {"1": "GND", "2": f"LDA{n}"}),
     ]
 
-# RS485 transceiver, bus connectors and the 5 V supply (shared block)
+# RS485 module socket, bus connectors and the 5 V supply (shared block)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
-_moved = {"R75": (58.6, 57.3), "R74": (58.6, 61.0)}     # out of the isolation gap
-PARTS = [(r, f, v, _moved.get(r, xy), rot, pads) for r, f, v, xy, rot, pads in PARTS]
 
 # ---------------------------------------------------------------- placement + router
 exec(open(os.path.join(HERE, "..", "lib", "pcb_router.py")).read())
@@ -252,7 +248,7 @@ ROUTE_ORDER += RS485_LOCAL_NETS
 for n in LED_ROWS:
     ROUTE_ORDER += [f"LDA{n}", f"LED{n}"]
 ROUTE_ORDER += ["V+"]
-ROUTE_ORDER += RS485_LONG_NETS + ["GND@pico", "3V3", "GND"]
+ROUTE_ORDER += ["3V3"] + RS485_LONG_NETS + ["GND@pico", "GND"]   # 3V3 before the RS485 lines wall in U6 pin 16
 ROUTE_ORDER = list(dict.fromkeys(ROUTE_ORDER))
 assert set(ROUTE_ORDER) | {"GND@pico"} >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 AMC_GND = [[("U2", "15"), ("C6", "2")], [("U3", "15"), ("C16", "2")],

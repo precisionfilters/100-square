@@ -68,8 +68,9 @@ with IoBoard() as board:
 ## RS485 / Modbus RTU
 
 Default **address 1, 19200 baud, 8N1**, changed from USB (`M 5 9600`) or over
-Modbus (holding registers 100/101) and kept in flash. Wiring, termination and
-bias jumpers are exactly as on the IO16 board - see `../io16/README.md`.
+Modbus (holding registers 100/101) and kept in flash. Wiring, and the
+termination and bias jumpers on the RS485 module in U4, are exactly as on the
+IO16 board - see `../io16/README.md`.
 
 | Table | Address | What |
 |---|---|---|
@@ -116,8 +117,8 @@ settings), except outputs are 8 bits and there are 8 inputs, plus:
 - **12 V current: 1.15 A max, fuse at 2 A** (the output bank at 1 A, the 8
   output LEDs, and up to 0.1 A for the Pico, converters and RS485). D80
   blocks a reversed supply for the whole board, output bank included.
-- Resistor math for the input threshold and LEDs, and the RS485 bias math, are
-  on the back of the board (same as the IO16 board).
+- Resistor math for the input threshold, the LEDs and the RS485 bias is on
+  the back of the board (same as the IO16 board).
 
 Not yet built or tested. The firmware's thermocouple decoding, Modbus
 handling and PIO serial timing are tested on a PC (simulated hardware), not on
@@ -129,7 +130,7 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (MAX3485, JST-XH, jumpers), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | ULN2803A + socket | $1.30 |
 | 4 x MAX31855KASA+ | $26 |
 | 4 x Omega PCC-SMP-K sockets | $40 |

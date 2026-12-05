@@ -1,0 +1,150 @@
+# Order 1: planning notes
+
+A place to collect thoughts for the first order: which boards, how many,
+where from, and what has to be true before the files go out. Add notes
+freely; turn them into decisions in the "Decided" list as they settle.
+
+## Decided
+
+- **Boards:** **ui2** (UI board), **bat1** (LiFePO4 battery monitor),
+  **io16**, **relay4**, **tow7**, and the **RS485 module** (`../../rs485mod/`)
+  for the three that talk on the bus.
+- **RS485:** the series is committed to the plug-in RS485 module
+  (2026-12-05): the Pico boards have only its socket (U4), the module
+  carries the transceiver (SP3485EN), TERM, BIAS and an SM712 TVS. A
+  problem with the module means a new module, not new main boards.
+- **Quantity:** 5 PCBs of each (JLCPCB's minimum), parts for **one of each**
+  to start. RS485 module: single boards, not a panel (the price is about
+  the same); 10 if JLC's quote for 10 is no more than for 5, else 5. Parts
+  for three modules (ui2, bat1, io16).
+- **PCBs:** JLCPCB.
+- **Assembly:** none: bare boards, everything hand-soldered here,
+  including the surface-mount parts: bat1's U3 (the MCP3421 shunt ADC,
+  SOT-23-6) and the RS485 module's (SOIC-8, SOT-23, 0805s), all on
+  hand-solder pads. JLC assembly was planned for it, but the
+  quote forced Standard PCBA and took bat1's order to about $65: not worth
+  it for one 6-pin chip. No pick-and-place files: everything is placed by
+  hand.
+- **Parts:** DigiKey, including bat1's MCP3421A0T-E/CH; relay4's four T9A
+  power relays are **already on hand**: leave them out of the cart.
+- **Picos:** original Pico (not Pico W, not Pico 2). Three: ui2, bat1, io16.
+- **3D prints (JLC3DP, CBY resin):** a mounting frame (`../../mount/`) for
+  ui2, bat1, io16 and relay4, and the **tow7 enclosure** (base and lid,
+  `../../tow7/enclosure/`); tow7 mounts on the box's own studs, so it
+  needs no frame.
+- **Bench gear:** already on hand.
+
+## The five boards
+
+Together they cover most of the series' shared circuits: the 12 V input,
+the Pico, RS485 (ui2, bat1, io16 on one bus with square_test), OUT-SINK
+banks (ui2, bat1, io16, and relay4 driven from one), the IN bank (io16),
+IN-SW (ui2), and tow7's 15 A tabs and breakers.
+
+| Board | Before ordering | Off-board parts | Bring-up needs | Notes |
+|---|---|---|---|---|
+| ui2 | ready (firmware builds) | Newhaven NHD-0420DZ-FSW-FBW 20x4 LCD, 16-way ribbon + IDC socket, 2 PEC11R encoders; LEDs and buttons for the banks | check encoder direction, the 74AHCT541's 5 V levels at J11 | |
+| bat1 | ready (firmware builds) | 200 A / 75 mV shunt, 2 A fuse + holder, 3 sense fuses; 2 x 10k B3950 NTCs | calibration on the real battery (`../../bat1/README.md`) | U3 (MCP3421, SOT-23-6) is hand-soldered |
+| io16 | ready (firmware builds) | ribbon cables for the banks | | drives relay4 |
+| relay4 | ready (no firmware) | ribbon from io16 | | **two boards per 8-channel bank**: board A takes OUT1-4, board B (on A's THRU) OUT5-8. One is enough to test |
+| RS485 module | ready (no firmware); pick the plug pins | - | build one first and run it on the bench bus (square_test) before building the other two | plugs into U4 on ui2, bat1, io16 |
+| tow7 | ready (no firmware) | 1 x 20 A and 2 x 10 A ATO auto-reset breakers, 20 insulated 1/4" receptacles, 12 AWG wire; for the box: 2 M25 cable glands (or PG16 / 1" grommets), 4 M3 thread-forming board screws, 6 M3 lid screws (length to check), 4 M5 / #10 mounting screws | check one 1287-ST tab in its holes on the first board | wiring board: no Pico, no RS485; goes in its own 3D-printed box (237 x 125.5 x 70 mm) |
+
+## Where each board stands
+
+From `../../CHECKLIST.md` (rows 20-24). The firmware of every board below
+builds with the real Pico SDK (2026-12-05); the .uf2 files come from
+`<board>/firmware/build/` (see each board's README to rebuild). Nothing in the series has been built
+yet; the gerbers and BOMs exist for every board.
+
+| Board | Firmware | Before ordering, per CHECKLIST | Notes |
+|---|---|---|---|
+| io16 | 2.1, host-tested, builds | ready | |
+| tc4 | 2.2, host-tested, builds | ready | |
+| ui2 | 2.0, host-tested, builds | ready | LCD bought separately |
+| level8 | 1.0, host-tested, builds | ready | |
+| bat1 | 1.1, host-tested, builds | ready | 200 A / 75 mV shunt bought separately |
+| relay4 | none needed | ready | |
+| tow7 | none needed | ready | check one 1287-ST tab in its holes on the first board; 3D-printed box |
+| ac2 | 1.1, host-tested, builds | ready | mains: bring-up without mains first |
+| dc3 | 1.0, host-tested, builds | ready | |
+| ohm1 | not written | firmware, tests, TESTING.md, parts review | |
+| tach2 | not written | firmware, tests, parts review | |
+| psu1 | none needed | re-check the parts in DESIGN.md section 8 | LRS-200-15 (or smaller, see `../../psu1/README.md`) bought separately |
+
+## To do before ordering
+
+- **DigiKey cart:** made, `digikey_cart.csv` (see below). Upload it and
+  sort out the lines marked CHECK.
+- **Things DigiKey won't have:** buy from an auto-parts or hardware store
+  (list below).
+
+## DigiKey cart
+
+`digikey_cart.csv`: one of each board (ui2, bat1, io16, relay4, tow7) and
+three RS485 modules, merged from the BOMs, plus spares, and the cable parts
+for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
+(on hand).
+
+- **Upload:** DigiKey's BOM Manager (myLists, "Upload a list"): map
+  `Quantity`, `Manufacturer` and `Manufacturer Part Number`; the other
+  columns are notes. Lines DigiKey can't match, or that are out of stock,
+  get flagged there.
+- **Columns:** `Need` is what the five boards use (cable parts: an
+  estimate); `Quantity` is what to buy, rounded up for spares and price
+  breaks: one spare of each chip and socket, generous on the resistors,
+  capacitors, LEDs and crimps. `Customer Reference` says which board uses
+  how many.
+- **Lines marked CHECK** (7): the amber, blue and white 5 mm LEDs for tow7
+  (any 5 mm LED of that colour works), the 16-way IDC socket, the ribbon
+  cable (buy by the foot), and the RS485 module's plug pins (round machined
+  male pins that mate with the Mill-Max 110-44 socket: part still to pick,
+  so its part number is TBD and DigiKey won't match it). The 1u capacitor shows a long lead time
+  on some DigiKey sites: any 1u 50 V X7R radial with 2.54 mm leads will do.
+- **Picos:** 3, no spare (the spare count is still an open question).
+- **Part changes from the BOMs:** none in value; the ULN2803A is ST's (TI's
+  DIP version is obsolete).
+- **RS485:** no MAX3485s and no main-board RS485 resistors, capacitor or
+  jumpers any more; the module's parts instead (SP3485EN, SM712, 0805
+  resistors and capacitor, the jumper headers and shunts, the plug pins).
+
+## Bought elsewhere (auto parts / hardware)
+
+| What | Qty | For |
+|---|---|---|
+| ATO blade fuse 2 A + inline holder | 3 | ui2, bat1, relay4 (relay4 only if its J5 is fed) |
+| ATO blade fuse 4 A + inline holder | 1 | io16 |
+| ATO Type I auto-reset breaker 20 A / 10 A | 1 / 2 | tow7 F1 / F2, F3 |
+| Fully insulated 1/4" (6.35 mm) female receptacles | 20 + 8 (16-14 AWG for the 12 V inputs) | tow7 tabs; relay4 loads; every board's J5 / J50 |
+| 12 AWG GXL/TXL wire | as needed | tow7 |
+| 200 A / 75 mV shunt | 1 | bat1 |
+| 0.5-1 A inline fuses | 3 | bat1 shunt sense wires |
+| 10k B3950 NTC with ring lug | 2 | bat1 |
+| M3 x 10 thread-forming screws (pan head) | 16 + 4 | board to mounting frame (4 frames); tow7 board to box |
+| M3 lid screws for the tow7 box | 6 | length still to check |
+| #8 washer-head wood screws, 1/2" | 16 | mounting frames to plywood (if panel-mounted) |
+| M25 cable glands (or PG16 / 1" grommets) | 2 | tow7 box |
+| M5 / #10 screws | 4 | tow7 box to the trailer |
+| Crimp tools: JST XH (SXH contacts), insulated 1/4" receptacles, IDC press | - | if not already on hand |
+
+## Open questions
+
+- PCB options: board colour, HASL (lead-free) or ENIG (the main README
+  says ENIG if you can, bat1 at least: it resists corrosion better). 1.6 mm,
+  2 layers, 1 oz copper for all five.
+- How many spare Picos?
+- RS485 module plug pins: which part (see the CHECK line in the cart).
+
+## For a later order with assembly
+
+- JLC's quote for bat1 with assembly forced **Standard** PCBA (not
+  Economic) and came to about $65 for 5 boards. Before trying again, find
+  what forced Standard: board colour, surface finish, or C29454 being a
+  "Standard only" part in JLC's library.
+- JLC assembly needs a BOM and a placement (CPL) file per board, with an
+  LCSC part number for every part; the repo makes neither. bat1's U3 is
+  MCP3421A0T-E/CH, LCSC C29454.
+
+## Notes
+
+-
