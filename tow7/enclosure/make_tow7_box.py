@@ -1,17 +1,19 @@
 """Basic 3D-printable box for the tow7 board: base + flat lid, as STL files
-for an online quote. Sized for JLC3DP 9600 resin (SLA: stiff but brittle,
-softens near 55-60 C), so it avoids sharp inside corners and thin bosses.
+for an online quote. Sized for JLC3DP CBY resin (SLA, tougher and less
+brittle than 9600: 12-20 % elongation, heat deflection 72-80 C), and still
+avoids sharp inside corners and thin bosses.
 
     python make_tow7_box.py          -> tow7_box_base.stl, tow7_box_lid.stl
 
 Base: 237 mm left to right (twice the snug width: room for the cables between
 each entry and the board), 3 mm walls and floor, 4 mm 45-degree fillets where
-the walls meet the floor, the board centred on four 9 mm studs at its M3 holes
+the walls meet the floor, the board centred on four 9 mm studs, 12 mm tall with a 3 mm 45-degree fillet at
+the foot, at its M3 holes
 (2.7 mm pilot holes for M3 thread-forming screws), one 25.5 mm cable entry in
 the left wall and one in the right (M25 cable gland, or a PG16 / 1" grommet),
 six 9 mm lid-screw posts (four corners and the middle of each long wall, so
 the lid holds the long walls' top edges), and two ribbed mounting ears on each
-long side (5.5 mm holes for M5 / #10 screws).
+end wall, either side of the cable entry (5.5 mm holes for M5 / #10 screws).
 Lid: 3.5 mm plate with 3.4 mm clearance holes and a locating lip all round.
 
 No CAD package needed: the solids are made with a small BSP CSG (a port of
@@ -34,8 +36,10 @@ FILLET = 4.0               # 45-degree fillet along the inside of the wall / flo
 GAP_Y = 10.0               # board edge to the long walls (room for the middle lid posts)
 OUTER_X = 237.0            # left to right (the cable-entry walls)
 OUTER_Y = PCB + 2 * GAP_Y + 2 * WALL
-STUD_H = 6.0               # board underside above the floor
+STUD_H = 12.0              # board underside above the floor
 STUD_D = 9.0
+STUD_FILLET = 3.0          # 45-degree cone round the foot of each stud (the box mounts sideways:
+                           # the studs then carry the board as cantilevers)
 PILOT_D = 2.7              # M3 thread-forming screw in resin (or epoxy in a 4 mm brass insert: drill out)
 PCB_T = 1.6
 HEADROOM = 50.0            # board top to lid: receptacles on 14 mm tabs, wire bends, ATO breakers
@@ -46,9 +50,9 @@ POST_PILOT_DEPTH = 12.0
 LID_T = 3.5
 LID_HOLE_D = 3.4
 LIP_W, LIP_H, LIP_CLEAR = 1.5, 4.0, 0.4
-EAR_W, EAR_L, EAR_T = 22.0, 14.0, 6.0     # mounting ears on the long sides
+EAR_W, EAR_L, EAR_T = 22.0, 14.0, 6.0     # mounting ears on the end (cable-entry) walls
 EAR_HOLE_D = 5.5
-EAR_X = 35.0               # ear centres in from each end
+EAR_Y = 20.0               # ear centres in from the long sides (clear of the M25 gland's nut)
 RIB_T, RIB_H = 3.0, 10.0   # a rib at each end of an ear (clear of the screw head)
 
 INNER_X, INNER_Y = OUTER_X - 2 * WALL, OUTER_Y - 2 * WALL
@@ -59,7 +63,7 @@ STUDS = [(BOARD_X0 + a, BOARD_Y0 + b) for a in (PCB_HOLE, PCB - PCB_HOLE) for b 
 POST_C = WALL + POST_R - 0.5       # sunk 0.5 mm into the walls (a tangent post makes a non-manifold edge)
 POSTS = ([(a, b) for a in (POST_C, OUTER_X - POST_C) for b in (POST_C, OUTER_Y - POST_C)]
          + [(OUTER_X / 2, POST_C), (OUTER_X / 2, OUTER_Y - POST_C)])
-EARS = [(x, side) for x in (EAR_X, OUTER_X - EAR_X) for side in (0, 1)]
+EARS = [(y, side) for y in (EAR_Y, OUTER_Y - EAR_Y) for side in (0, 1)]
 BOARD_TOP = FLOOR + STUD_H + PCB_T
 # ------------------------------------------------------------------ CSG (BSP trees)
 EPS = 1e-5
@@ -235,6 +239,18 @@ def prism(axis, ring, a0, a1):
     return Solid(polys)
 
 
+def cone_z(cx, cy, r0, r1, z0, z1, n=24):
+    """Frustum along z: radius r0 at z0, r1 at z1."""
+    ring = [(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)) for k in range(n)]
+    lo = [(cx + r0 * c, cy + r0 * s, z0) for c, s in ring]
+    hi = [(cx + r1 * c, cy + r1 * s, z1) for c, s in ring]
+    polys = [Polygon(lo[::-1]), Polygon(hi)]
+    for k in range(n):
+        j = (k + 1) % n
+        polys.append(Polygon([lo[k], lo[j], hi[j], hi[k]]))
+    return Solid(polys)
+
+
 def cyl(axis, cx, cy, r, a0, a1, n=32):
     """Cylinder along axis 'z' (centre cx, cy in x, y) or 'x' (centre cx, cy in y, z), from a0 to a1."""
     ring = [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
@@ -351,22 +367,24 @@ def make_base():
         s = s + cyl("z", x, y, POST_R, FLOOR - 0.5, H)
     for x, y in STUDS:
         s = s + cyl("z", x, y, STUD_D / 2, FLOOR - 0.5, FLOOR + STUD_H, 24)
+        r, f = STUD_D / 2, STUD_FILLET          # 45 degrees: sunk 0.5 mm into the floor, ends 0.3 mm inside the stud
+        s = s + cone_z(x, y, r + f + 0.5, r - 0.3, FLOOR - 0.5, FLOOR + f + 0.3)
     # mounting ears: flush with the bottom, a rib at each end
-    for x, side in EARS:
+    for y, side in EARS:
         sgn = -1 if side == 0 else 1
-        y_wall = 0.0 if side == 0 else OUTER_Y
-        y_in, y_out = y_wall - sgn * 0.5, y_wall + sgn * EAR_L
-        s = s + box(x - EAR_W / 2, min(y_in, y_out), 0, x + EAR_W / 2, max(y_in, y_out), EAR_T)
-        rib = [(y_in, EAR_T - 0.5), (y_in, EAR_T + RIB_H), (y_out - sgn * 2.0, EAR_T - 0.5)]
-        for xa in (x - EAR_W / 2, x + EAR_W / 2 - RIB_T):
-            s = s + prism("x", rib, xa, xa + RIB_T)
+        x_wall = 0.0 if side == 0 else OUTER_X
+        x_in, x_out = x_wall - sgn * 0.5, x_wall + sgn * EAR_L
+        s = s + box(min(x_in, x_out), y - EAR_W / 2, 0, max(x_in, x_out), y + EAR_W / 2, EAR_T)
+        rib = [(EAR_T - 0.5, x_in), (EAR_T + RIB_H, x_in), (EAR_T - 0.5, x_out - sgn * 2.0)]   # (z, x)
+        for ya in (y - EAR_W / 2, y + EAR_W / 2 - RIB_T):
+            s = s + prism("y", rib, ya, ya + RIB_T)
     holes = []
     for x, y in STUDS:
         holes.append(cyl("z", x, y, PILOT_D / 2, FLOOR + 1.0, FLOOR + STUD_H + 1, 16))
     for x, y in POSTS:
         holes.append(cyl("z", x, y, PILOT_D / 2, H - POST_PILOT_DEPTH, H + 1, 16))
-    for x, side in EARS:
-        y = -EAR_L / 2 if side == 0 else OUTER_Y + EAR_L / 2
+    for y, side in EARS:
+        x = -EAR_L / 2 if side == 0 else OUTER_X + EAR_L / 2
         holes.append(cyl("z", x, y, EAR_HOLE_D / 2, -1, EAR_T + 1, 24))
     zc = BOARD_TOP + GLAND_Z
     holes.append(cyl("x", OUTER_Y / 2, zc, GLAND_D / 2, -1, WALL + 1, 48))                    # left entry
