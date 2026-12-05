@@ -71,8 +71,10 @@ The board runs fine with nothing on J3 / J4. **Pull JP1.**
 - A battery can be added later: connect it, then refit JP1 if it should be
   charged.
 - The cost is the AC switch's drop: about 0.12 V and 1.8 W at 15 A. If a
-  battery will never be fitted, the LRS-200-15 with an inline 15 A fuse does
-  the same job; the board adds only the breaker socket, LEDs and tabs.
+  battery will never be fitted, a Mean Well supply with an inline 15 A fuse
+  does the same job; the board adds only the breaker socket, LEDs and tabs.
+  Then use the 12 V model, the LRS-200-12 (17 A, trims 10.2-13.8 V; set
+  about 13.5 V): the 15 V model was only chosen to charge a battery.
 
 Battery or not, keep the supply's V ADJ above about 14.4 V. Below the
 14.19 V AC-OK threshold, the AC switch never closes.
@@ -97,6 +99,44 @@ Battery or not, keep the supply's V ADJ above about 14.4 V. Below the
 - **Optional:** the power lanes have no solder mask on top. A bare 12 AWG
   copper wire soldered along a lane adds copper, but the lanes don't need it
   at 15 A (they run 4-5 °C warm).
+
+## Supply options (Mean Well LRS, 15 V models)
+
+Any 15 V model in Mean Well's LRS family works with this board unchanged:
+every one trims from 13.5 to 18 V, so V ADJ reaches 14.9 V, and all are
+fanless, 30 mm tall, with screw terminals and hiccup-mode overload
+protection. Pick by the load. Figures are from Mean Well's datasheets
+(2026-12).
+
+| Model | 15 V rating | Load on AC (charger running, 0.8 A) | F1 in the ATO socket | AC input | Size (mm) |
+|---|---|---|---|---|---|
+| **LRS-200-15** (default) | 14 A, 210 W | 13.2 A | 15 A breaker | 115 / 230 V switch | 215 x 115 x 30 |
+| LRS-150-15 | 10 A, 150 W | 9.2 A | 10 A breaker | 115 / 230 V switch | 159 x 97 x 30 |
+| LRS-150F-15 | 10 A, 150 W | 9.2 A | 10 A breaker | 85-264 VAC, no switch | 159 x 97 x 30 |
+| LRS-100-15 | 7 A, 105 W | 6.2 A | 5 A breaker or 7.5 A fuse | 85-264 VAC, no switch | 129 x 97 x 30 |
+| LRS-75-15 | 5 A, 75 W | 4.2 A | 5 A breaker | 85-264 VAC, no switch | 99 x 97 x 30 |
+| LRS-50-15 | 3.4 A, 51 W | 2.6 A | 3 A fuse | 85-264 VAC, no switch | 99 x 82 x 30 |
+| LRS-35-15 | 2.4 A, 36 W | 1.6 A | 2 A fuse | 85-264 VAC, no switch | 99 x 82 x 30 |
+
+- **F1 no bigger than the supply's rating.** On battery, F1 is the only
+  limit. Sized to the supply, it stops a load from running on the battery
+  that the supply couldn't carry once AC is back. The socket takes a plain
+  ATO fuse as well as an auto-reset breaker.
+- **Keep the load under the "Load on AC" column.** The charger takes up to
+  0.8 A from the supply after an outage. Past the supply's rating it goes
+  into hiccup: the board sees AC drop out and runs from the battery until
+  the supply recovers. On the LRS-35 / 50 the charger is a big share of the
+  supply; pull JP1 if the battery has a charger of its own.
+- **AC input:** the LRS-150F and smaller run on 85-264 VAC with no selector,
+  so skip the "set to 115 V" step for them. The inlet's T6.3 A fuse suits
+  all of them.
+- **Mounting:** the hole pattern changes with the size: check it against the
+  enclosure. Give each the same free air as the LRS-200.
+- **Not the LRS-350-15** (23.2 A, with a fan): more than the board's 15 A
+  tabs and breaker.
+- **No battery at all?** Use the 12 V model instead (LRS-xx-12, trims
+  10.2-13.8 V; set about 13.5 V) with an inline fuse, and leave this board
+  out: see [Without a battery](#without-a-battery).
 
 ## Ratings
 

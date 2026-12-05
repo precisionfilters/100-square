@@ -323,9 +323,10 @@ spec. The heatsinks are there for margin.
 
 ## 10. Choices (agreed at review)
 
-1. **Supply:** LRS-200-15 (14 A on AC). The board is the same for the
-   LRS-150-15 (10 A) if you want the smaller, cheaper one; use a 10 A
-   breaker then.
+1. **Supply:** LRS-200-15 (14 A on AC). The board is the same for every
+   smaller 15 V LRS model (LRS-35-15 to LRS-150-15, all trim to 14.9 V);
+   size F1 to the supply's rating. The list, with the load each allows
+   while the charger runs, is in the README ("Supply options").
 2. **Output on AC 14.9 V**, as before (the supply's trimmer).
 3. **Battery:** a 4S LiFePO4 pack with its own BMS rated 20 A or more, about
    3 Ah for 10 minutes at 15 A, with a 20 A fuse at the pack. Or the RV

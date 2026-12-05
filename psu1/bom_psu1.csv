@@ -47,7 +47,7 @@ JP1,1,"1x02 pin header, 2.54 mm",PinHeader_1x02_P2.54mm_Vertical,CHARGE (with a 
 -,1,"2.54 mm jumper shunt",,For JP1
 H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions
 PCB,1,100-square PSU1 v1,"99.5 x 99.5 mm, 2 layers, 1.6 mm FR4, 1 oz copper, HASL",
-Off board,1,Mean Well LRS-200-15,"15 V 14 A, fanless enclosed supply","Set to 115 V; V ADJ to 14.9 V. Active (2026-12-04)"
+Off board,1,Mean Well LRS-200-15,"15 V 14 A, fanless enclosed supply","Set to 115 V; V ADJ to 14.9 V. Active (2026-12-04). Smaller loads: LRS-150-15 / 150F-15 (10 A), 100-15 (7 A), 75-15 (5 A), 50-15 (3.4 A), 35-15 (2.4 A); size F1 to match (README, Supply options)"
 Off board,1,"IEC C14 inlet, fused, with switch","panel mount, 5 x 20 mm fuse drawer",On the enclosure
 Off board,1,T6.3 A 250 V time-lag fuse,"5 x 20 mm, ceramic",In the inlet
 Off board,1,20 A ATO fuse + inline ATO holder,"12 AWG holder","In the battery's + lead, at the battery (required)"
