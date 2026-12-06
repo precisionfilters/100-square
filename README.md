@@ -6,7 +6,7 @@ Every board has the same outline and M3 holes, the same 20-pin ribbon-cable
 bank pinout, 12 V input in the same spot (tabs, or pin 4 of the 4-pin RS485 bus connector on the light Pico boards; reverse-polarity protected),
 and (Pico boards) the
 same RS485 Modbus port. The rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
-tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
+tow7 (a wiring board), psu1 and lps1 (supplies) share only the outline and holes.
 
 ## Boards
 
@@ -25,6 +25,7 @@ tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
 | [ohm1/](ohm1/) | Resistance meter: 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated, short buzzer and OPEN / SHORT / LIVE / 4W lights, 4 mm sockets, RS485 Modbus + USB | Layout; no firmware yet; not built |
 | [tach2/](tach2/) | Two tach / pulse inputs: frequency, RPM, duty, pulse totals, 0.1 Hz-100 kHz, +/-60 V, DIP-switched conditioning (pull-ups, filters, hysteresis, single-ended / differential), sensor power, a pulse output per channel, RS485 Modbus + USB | Layout; no firmware yet; not built |
 | [psu1/](psu1/) | PSU1: 15 A backup supply for the 12 V system: off-board Mean Well LRS-200-15 (120 VAC in), battery takeover with no gap, 13.8 V float charger, battery cut-off at 11.6 V, 15 A auto-reset breaker, 7 LEDs (no Pico) | Layout; not built |
+| [lps1/](lps1/) | LPS1: linear 12 V / 9 V / 5 V supply, 3 A, for the CNC machine: off-board 120 V toroid, LM338 on an off-board heatsink, voltage by jumpers, crowbar, three fused outputs, one 0 V-to-earth bond (no Pico) | Layout; not built |
 | [rs485mod/](rs485mod/) | RS485 module: the RS485 port of every Pico board (THVD2410 +-70 V transceiver, TERM / BIAS jumpers, SM24CANB TVS; v2) on a 23 x 16 mm plug-in for the boards' U4 socket | Layout; not built |
 
 Earlier designs are in [archive/](archive/).
@@ -129,19 +130,20 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [ohm1](ohm1/README.md) | about $86 | test leads, about $12 | reed relays ($16), 4 mm sockets ($16) |
 | [tach2](tach2/README.md) | about $40 | - | series core |
 | [psu1](psu1/README.md) | about $52 | supply, inlet, fuses: $45-60 (+ battery) | MOSFETs + heatsinks ($15) |
+| [lps1](lps1/README.md) | about $37 | toroid, inlet, heatsink: $65-100 | snap-in capacitors ($8) |
 | [rs485mod](rs485mod/README.md) | about $6 (its PCB: the parts are in each Pico board's series core) | - | one per Pico board: order 10 PCBs if the price is the same as 5 |
-| **One of each** | **about $590** | **about $220** | |
+| **One of each** | **about $630** | **about $300** | |
 
 What one of each board actually costs you:
 
-- **PCBs:** every design is its own order, so 13 x $30 = **$390** (the RS485
+- **PCBs:** every design is its own order, so 14 x $30 = **$420** (the RS485
   module included). That buys 5 of each, not one. Later copies cost only
   their parts.
-- **Parts:** about $510 without the PCBs.
-- **Off board:** about $220 (no battery).
+- **Parts:** about $540 without the PCBs.
+- **Off board:** about $300 (no battery).
 - **Shared:** a USB-RS485 adapter (about $10) and the bank ribbon cables
   (about $3 each).
-- **Total: about $1,130-1,180 plus shipping.**
+- **Total: about $1,270-1,320 plus shipping.**
 
 Buying for all the boards at once brings the parts down by roughly 10-15 %.
 Nine boards share the Pico, the RS485 module, the 5 V module and JST-XH parts, and the

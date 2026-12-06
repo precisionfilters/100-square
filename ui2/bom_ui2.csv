@@ -9,7 +9,7 @@ R1 R2,2,10k,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL); 2k2-10k all wo
 R3,1,10k,1/4 W axial mounted upright,U3 RESET pull-up
 J1 J2,2,20-pin (2x10) shrouded box header,2.54 mm vertical,J1 LED1-8 (OUT-SINK: 1+3 = V+ 12 V; 5-19 odd = LED1-8; evens GND) / J2 BTN1-8 (IN-SW: 1+3 n/c; 5-19 odd = button to GND; evens GND)
 J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V, J50 = GND. 16-14 AWG insulated 1/4"" receptacles on the wires"
-D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop); band (cathode) down on the square pad under the silk circle"
 J11,1,16-pin (2x8) shrouded box header,2.54 mm vertical,"Display, pin n = LCD pin n (pin 1 = GND). Keyed: the cable goes on one way only"
 (cable),1,16-way 1.27 mm ribbon + 2x8 IDC socket (keyed),under 30 cm,"IDC socket at the board end, the other end soldered into the display's 16 holes in order (red stripe = pin 1). Crimp with the same tool as the 20-pin bank cables"
 (display),1,Newhaven NHD-0420DZ-FSW-FBW,20x4 character LCD module,"Off-board. 5 V, ST7066U controller, white side backlight with on-module resistor (about 30-40 mA). Any 5 V HD44780-type 16x2 / 20x2 / 16x4 with the standard 1x16 pin row also works: set holding 7. Not the FL-YBW (280-336 mA backlight)"
@@ -25,7 +25,8 @@ R31-R36,6,10k,1/4 W axial mounted upright,Encoder pull-ups (A / B / switch)
 R41-R46,6,10k,1/4 W axial mounted upright,Encoder series resistors
 C31-C36,6,10n,Ceramic disc 2.5 mm pitch,Encoder filter caps
 U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (THVD2410, module v2), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM24CANB TVS on A/B. Build the module from its own BOM"
-J6 J7,2,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Bus in / out: 1 = A  2 = B  3 = GND  4 = +12 V, straight through. This board keeps its 12 V tabs (it draws too much for the bus) and only passes pin 4 on. Cable side: XHP-4 housing + SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded (A twisted with B, +12 V with GND)"
+F81,1,Bourns MF-R040,"Radial PTC, 0.40 A hold (0.25 A at 60 C), 5.1 mm leads; 7.4 x 3.1 mm, 13.7 mm tall: a dab of RTV against a neighbour holds it","Board GND -> the bus cable's GND (J6 / J7 pin 3, passed straight through). The RS485 reference needs no current; if the J50 GND wire comes off, the load current trips F81 instead of running over the bus cable"
+J6 J7,2,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Bus in / out: 1 = A  2 = B  3 = GND  4 = +12 V, straight through. This board keeps its 12 V tabs (it draws too much for the bus) and only passes pins 3 and 4 on (its GND joins pin 3 through F81). Cable side: XHP-4 housing + SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded (A twisted with B, +12 V with GND)"
 U5,1,R-78E5.0-0.5 (Recom) or TSR 0.5-2450 (Traco),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (the series module): backlight + display + U6 + Pico (about 0.2 A worst case)
 D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
 D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad

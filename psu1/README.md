@@ -20,7 +20,7 @@ How it works, the thresholds, heat and protection: [DESIGN.md](DESIGN.md).
 |---|---|
 | `psu1_gerbers.zip` | Upload to JLCPCB / PCBWay: 2 layers, 1.6 mm, 1 oz copper, HASL (the bare lanes get tinned) |
 | `psu1.kicad_pcb` | Board, opens in KiCad 10 |
-| `psu1_schematic.pdf`, `psu1.kicad_sch` | One-page schematic (A2), generated from the board by `../lib/make_schematic.py` |
+| `psu1_schematic.pdf`, `psu1.kicad_sch` | One-page schematic (A1), generated from the board by `../lib/make_schematic.py` |
 | `DESIGN.md` | Circuit, thresholds, copper, heat, protection, parts lifecycle |
 | `TESTING.md` | Bring-up on bench supplies, then the 15 A load test |
 | `build_psu1.py`, `silk_psu1.py` | Regenerate the board with KiCad's Python (`bash ../tools/rebuild.sh psu1`) |

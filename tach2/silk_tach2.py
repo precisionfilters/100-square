@@ -9,9 +9,8 @@ silk("2 x tach / pulse in, pulse out", 22.0, 4.7, 0.8)
 for _k, _t in enumerate(("RS485 Modbus", "inputs +/-60 V", "wiring: see back")):
     silk(_t, 82.5, 2.6 + 1.6 * _k, 0.8)
 
-# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply ---
-silk("12V IN: J6 / J7 pin 4", 16.0, 7.4, 0.8)
-silk("max 0.25 A, F80 PTC 0.4 A", 16.0, 9.0, 0.8)
+# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply;
+#     max current and PTC are in the back RS485 notes (lib/pico_rs485_silk.py) ---
 for _r in ("F80", "D80"):
     fps[_r].Reference().SetVisible(False)
     for item in list(fps[_r].GraphicalItems()):

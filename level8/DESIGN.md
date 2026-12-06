@@ -126,8 +126,9 @@ not Y0-Y7 in sequence. The firmware uses this table:
 
 Only the Pico, the transceiver and the power LED (4.4 mA, if fitted): under
 0.1 A from 12 V. The 12 V comes from pin 4 of the bus connectors J6 / J7
-(no tabs) through F80 (MF-R025, 0.25 A hold, 0.5 A trip) and D80 (1N5822)
-to V+. The bus cable is fused once at its start (3 A, the XH contacts'
-rating), too big to protect a board; F80 trips on a fault here and leaves
-the rest of the chain running. The bus connector itself is described in
+(no tabs) through F80 (MF-R025, 0.25 A hold, 0.16 A at 60 C) and D80
+(1N5822) to V+. The bus cable is fused once at its start (3 A, the XH
+contacts' rating), too big to protect a board; F80 trips on an overload here
+and leaves the rest of the chain running (a hard short can blow the chain's
+fuse too). The bus connector itself is described in
 [../tank5/DESIGN.md](../tank5/DESIGN.md) (the first board with it).

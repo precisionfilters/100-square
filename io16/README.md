@@ -94,10 +94,10 @@ GND wire too. The transceiver and the TERM and BIAS jumpers are on the RS485
 module plugged into U4 (`../rs485mod/`). Fit the **TERM** jumper (120 R
 across A-B) only on the modules of the two boards at the physical ends of
 the cable. Fit both **BIAS** jumpers (2k7 pull-up on A, pull-down on B,
-along the header's rows) on one module per bus, and only when a PC adapter
-is on the bus: the modules' THVD2410s are fail-safe and need none. Switch
-off the adapter's own termination; with the modules' AC termination the
-idle bus then sits at 1-2 V across A-B.
+along the header's rows) on one module per bus, on a board that is on
+whenever the bus is used: it holds the idle bus at 2-3 V across A-B, so
+noise between frames can't read as data. Switch off a PC adapter's own
+termination.
 
 ## USB serial protocol (any language or a terminal)
 
@@ -182,7 +182,12 @@ D80 blocks a reversed supply for the whole board, output banks included
   passed from J6 to J7** for the bus-fed boards further on (level8, tank5,
   ac2, dc3, ohm1, tach2); nothing on this board uses it.
 - Make the **J50 GND wire the heavier, shorter one**, so the output banks'
-  return current mostly stays off the bus cable's thin GND wire.
+  return current has a good path: 16 AWG or heavier, to the same ground
+  point as the bus feed's GND. Bus pin 3 is passed straight from J6 to J7
+  and joins this board's GND only through **F81** (MF-R040 PTC), so little
+  load current takes the bus cable's GND; if J50 comes off, F81 trips and
+  the board stops instead of running its load current over the 22 AWG
+  wire. The RS485 reference needs no current, so the bus keeps working.
 - **Bus cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG
   stranded, **A twisted with B** and **+12 V twisted with GND**. Don't use
   solid Cat5: it crimps poorly. A shield is optional; connect it at one end
@@ -204,7 +209,7 @@ edge; pin 1 is marked.
   logic doesn't saturate reliably above that), and keep each bank of 8 to
   about 1 A total
   (ULN2803A heat, and ribbon-cable wires are only good for about 1 A each).
-- **Inputs:** INn reads on above ~2.5 V, up to 24 V. Input ground = GND.
+- **Inputs:** INn reads on above about 3.9 V, up to 24 V. Input ground = GND.
 - Board GND is the PC's USB ground and the RS485 GND; nothing is isolated.
 
 Not yet built or tested. The firmware's Modbus handling and its PIO serial
@@ -234,5 +239,5 @@ The 12 V input, RS485, USB, the OUT-SINK banks (J1, J3) and the IN bank (J2) are
 | J1 / J3 OUT1-16 | ULN2803A, flyback diodes to V+; V+ pins behind D80 | N1-N4: nothing is harmed. **Known limit:** a shorted load, or 12 V on an output while it is on, burns the ULN2803A |
 | J2 IN1-7 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail (plus 1.2 mA in the 10k load). N2: a reversed 14.6 V on an input passes about 1.5 mA through the 10k load, harmless. N3 / N4: wrong reading only |
 | J2 pins 1, 3, 19 | not connected | anything |
-| J6 / J7 +12 V (pin 4) | Passed J6 -> J7 only; not connected on this board | N1-N4: nothing on this board. The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
+| J6 / J7 +12 V (pin 4) and GND (pin 3) | Pin 4 passed J6 -> J7 only, not connected on this board; pin 3 passed J6 -> J7, joined to this board's GND through F81 (MF-R040 PTC) | N1, N2, N4: nothing on this board. J50 off: F81 trips, the board stops, the bus keeps working. N3, a bus cable with pins 3 and 4 swapped: the chain's 12 V lands on pin 3, and F81 (to this board's GND, which J50 ties to the supply negative) trips; a hard short can blow the chain's 3 A fuse as well. Nothing else is harmed (`../DESIGN.md` section 10). The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

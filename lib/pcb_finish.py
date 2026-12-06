@@ -41,6 +41,9 @@ print("removed stubs:", stubs)
 # tie together and no scrap of pour is left as an island.
 _FULL = [(0.3, 0.3), (W - 0.3, 0.3), (W - 0.3, H - 0.3), (0.3, H - 0.3)]
 GROUND_POURS = globals().get("GROUND_POURS", {"GND": [_FULL]})
+# optional: rectangles (x1, y1, x2, y2) kept free of stitching vias, e.g.
+# under blocks of silkscreen notes so the text stays readable
+STITCH_KEEPOUT = globals().get("STITCH_KEEPOUT", [])
 n_stitch = 0
 STITCH = []
 for _pn in GROUND_POURS:
@@ -49,6 +52,8 @@ for _pn in GROUND_POURS:
         for xx in np.arange(6.0, W - 5.0, 4.0):
             i, j = int(round(xx / G)), int(round(yy / G))
             if vblk_g[j, i]:
+                continue
+            if any(x1 - 0.6 <= xx <= x2 + 0.6 and y1 - 0.6 <= yy <= y2 + 0.6 for x1, y1, x2, y2 in STITCH_KEEPOUT):
                 continue
             STITCH.append(add_via(_pn, i * G, j * G))
             n_stitch += 1

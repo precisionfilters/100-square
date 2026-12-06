@@ -72,10 +72,11 @@ Common step C7 for the 12 V input (on J6 pin 4) and RS485, then:
     seconds (the supply's current falls to tens of mA), Q1 survives. Take it
     off: OUT1 works again within a minute.
 19. **Bus:** two boards chained by one 4-pin cable, 12 V into the first:
-    both power up and answer on Modbus. Trip F80: supply limited to 1 A,
-    short V+ (D80's cathode, the band) to GND for 10 s: F80 cuts this
-    board, 12 V stays on J7 pin 4 for the next board; remove the short and
-    the board restarts within a minute.
+    both power up and answer on Modbus. Trip F80: supply limited to 2 A, short
+    V+ (D80's cathode, the band) to GND for up to 60 s. Until F80 trips the
+    supply sits at its limit and the next board browns out; once F80 is hot
+    and has cut this board, 12 V is back on J7 pin 4 for the next board.
+    Remove the short: this board restarts within a minute.
 20. Known limits, don't test: PU12 on with more than about 16 V on SIG+
     (the 2k2 overheats at 60 V); more than 30 V on an output.
 

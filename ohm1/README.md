@@ -54,15 +54,18 @@ J8 (JST-XH 4, left edge): 1 F+  2 S+  3 S-  4 F-   (in parallel with the sockets
 
 One 4-pin JST-XH carries the RS485 pair, GND and 12 V; J6 / J7 are wired
 straight through (1 = A, 2 = B, 3 = GND, 4 = +12 V), so one cable runs
-board to board. The board takes its 12 V from pin 4 through F80 (MF-R025 PTC,
-0.25 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
+board to board. The board takes its 12 V from pin 4 through F80 (MF-R040 PTC,
+0.40 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
 [../tank5/README.md](../tank5/README.md#bus-connector) (tank5 was the first
 board with it).
 
 - Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH
-  contacts' rating). A fault on this board trips F80, not the chain.
+  contacts' rating), a time-delay (slow-blow) fuse or a breaker. An
+  overload on this board trips F80, not the chain; a hard short right at
+  the board can blow the chain's fuse as well, and a short on pin 4 itself
+  always does.
 - Add up the bus-fed boards' maximum currents on one chain (this one
-  0.1 A): under 3 A.
+  0.15 A): under 3 A.
 - Unplugging a board's cable cuts RS485 and 12 V to every board beyond it.
 - **Cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded,
   **A twisted with B** and **+12 V twisted with GND**. Don't use solid Cat5:
@@ -80,7 +83,7 @@ alone.
 |---|---|---|
 | J1 / J2 / J3 / J4 | S+ / F+ / F- / S- | Cliff S16N-2PC 4 mm sockets, right-angle (red, red, black, black) |
 | J8 | Terminals in parallel | 1 = F+, 2 = S+, 3 = S-, 4 = F- (JST-XH 4) |
-| J6 / J7 | Bus (JST-XH 4-pin, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V; this board runs from pin 4 (max 0.1 A; F80 0.25 A PTC is its fuse) |
+| J6 / J7 | Bus (JST-XH 4-pin, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V; this board runs from pin 4 (max 0.15 A; F80 0.40 A PTC is its fuse) |
 
 ## Surface-mount parts
 
@@ -94,8 +97,8 @@ under a lens. Everything else is through-hole.
 
 | GPIO | Use |
 |---|---|
-| GP2, GP3, GP4, GP5 | Relays K1, K4, K3, K2 (ULN2003A) |
-| GP6 | Buzzer PWM (ULN2003A) |
+| GP2, GP3, GP4, GP5 | Relays K1, K4, K3, K2 (TBD62003APG) |
+| GP6 | Buzzer PWM (TBD62003APG) |
 | GP8, GP9, GP10, GP11 | SPI1 MISO, CS, SCK, MOSI to the ADS1220 through the ISO7741 |
 | GP16, GP17, GP18 | RS485 DE, RX, TX |
 | GP19, GP20, GP21, GP22 | LEDs SHORT, OPEN, LIVE, 4W |
@@ -113,7 +116,7 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 | ADS1220 | $5 |
 | ISO7741 isolator | $4.50 |
 | NME0509SC isolated DC/DC | $8 |
-| 2 x LP2950, MCP6022, ULN2003A + sockets | $4.20 |
+| 2 x LP2950, MCP6022, TBD62003APG + sockets | $4.20 |
 | 4 reed relays | $16 |
 | Precision and fusible resistors | $4.50 |
 | 4 x Cliff 4 mm sockets | $16 |
@@ -136,7 +139,7 @@ wires swapped within a connector, N4 a driven wire shorted to GND) are
 |---|---|---|
 | F+, F- (J2, J3, J8 1 / 4) | 330R 2 W flameproof each; BAV199 to AVDD / AGND; 5V6 Zener holds AVDD | 30 V across them, board on or off: 34 mA, 0.39 W in each 330R, reads LIVE. Swapped: same reading. A terminal on the chassis: nothing (isolated) |
 | S+, S- (J1, J4, J8 2 / 3) | 10k each; BAV199; 2k2 in series with K1 / K2 | 30 V: 2.4 mA. Sense clips wrong with 2-wire selected on a live circuit: 14 mA at most through the 2k2. S+ / S- swapped in 4-wire: "sense reversed", magnitude still right |
-| J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2, 12 V reversed on pin 4: D80 blocks (and D81). N4, short on this board: F80 trips; the rest of the chain keeps running |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.40 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or a cable with pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path (a grounded sensor, a laptop on USB) shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 (V+ or its loads) trips F80 and the rest of the chain keeps running; a hard short may blow the chain's fuse too, and a short on pin 4 or its track to F80 always does |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |
 | J8, a bus cable plugged in by mistake (out of scope: wrong connector) | | Also 4-pin XH. The bus's +12 V reaches F- through the 330R (inside its 30 V rating), A / B / GND reach F+ / S+ / S-: nothing is harmed, readings are wrong |
 | Known limits | | Relays need the bus drop at this board under 0.7 V when hot (DESIGN.md, "Why 12 V coils"). Mains, or more than about 58 V, opens the 330R and can destroy the clamps and the ADS1220 (silk: "30 V DC MAX", "NOT FOR MAINS") |

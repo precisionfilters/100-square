@@ -4,9 +4,9 @@ D1,1,SM24CANB-02HTG (Littelfuse; bidirectional TVS pair),SOT-23 (hand-solder pad
 C1,1,100n,0805 X7R 50 V,"U1 decoupling, under U1"
 R5,1,10k,0805,RO pull-up: idle-high RX while U1 transmits
 R4,1,10k,0805,DE pull-down: receive while the Pico boots
-R1,1,120,0805 1 %,Bus termination (switched by JP1), in series with C2
+R1,1,120,0805 1 %,"Bus termination (switched by JP1), in series with C2"
 C2,1,100n,0805 X7R 50 V,"AC termination with R1: passes the edges, no DC through R1 (12 V on the bus drives no current). 50 V rating matters"
-R2 R3,2,2k7,0805 1 %,"Bus bias A to 3V3 / B to GND (switched by JP2), for a PC adapter on the bus: 1-2 V idle with AC termination. 79 mW with 14.6 V on the bus (0805: 125 mW)"
+R2 R3,2,2k7,0805 1 %,"Bus bias A to 3V3 / B to GND (switched by JP2): one board per bus, one that is always on when the bus is used. 2-3 V idle with AC termination. 79 mW with 14.6 V on the bus (0805: 125 mW)"
 JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus. Trim the tails flush underneath
-JP2,1,2x2 pin header + 2 jumpers,2.54 mm,"BIAS: fit both on one board per bus, along the rows (pins 1-2 and 3-4, the bars on the silkscreen): across them reverses the bias. Trim the tails flush underneath"
+JP2,1,2x2 pin header + 2 jumpers,2.54 mm,"BIAS: fit both on one always-on board per bus, along the rows (pins 1-2 and 3-4, the bars on the silkscreen): across them reverses the bias. Trim the tails flush underneath"
 J1,2,1x4 male pin header 2.54 mm (cut from a 1x40 strip),"2 pieces of 4, 7.62 mm apart (DIP-8), square 0.64 mm pins, 1.0 mm holes","The plug: under the module, plastic against its underside, long pins pointing down into the main board's U4 (two 1x4 female headers). Cut from a single-row strip (e.g. Sullins PRPC040SAAN-RC): a 2x40 strip won't split into rows"

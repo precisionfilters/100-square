@@ -218,7 +218,8 @@ PARTS += [
 # 4-pin bus connectors (12 V + RS485, series 2026-12-06): 12 V from pin 4
 # through F80 (PTC) and D80; no 12 V tabs
 BUS_POWER = True
-BUS_PTC = "MF-R040"
+BUS_PTC = "MF-R050"
+BUS_MAX = "0.25"            # A from 12 V, printed on the back
 BUS_POWER_POS = {"F80": (78.972, 92.0, 90), "D80": (85.272, 92.0, 90)}   # bottom right, by J7
 PWR_LED_AT = (70.0, 88.0)        # power LED (optional fit)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())

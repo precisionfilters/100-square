@@ -15,12 +15,16 @@
 #       covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm, less a notch at
 #       x > 17.0, y < -0.4: U4's courtyard is that outline, so DRC keeps
 #       every other part out from under it.
-#   J6, J7  JST-XH 3-pin, wired straight through: 1 = A, 2 = B, 3 = GND
-#       With BUS_POWER = True (trial on tank5, 2026-12-06): JST-XH 4-pin, 4 =
-#       +12 V as well, so one cable daisy-chains power and the bus; the tabs
-#       go and F80 (PTC, per board) feeds D80 from the bus's 12 V.  The board
+#   J6, J7  JST-XH, wired straight through: 1 = A, 2 = B, 3 = GND, and with
+#       BUS_POWER set (series standard since 2026-12-06) 4-pin, 4 = +12 V, so
+#       one cable daisy-chains power and the bus.  BUS_POWER = True: the tabs
+#       go and F80 (PTC, per board) feeds D80 from the bus's 12 V.
+#       BUS_POWER = "thru": pins 3 and 4 only J6 -> J7, the tabs stay; the
+#       board's GND joins pin 3 through F81 (PTC, at GND_PTC_POS).  BUS_POWER
+#       False (3-pin) is kept for old boards only.  The board
 #       sets BUS_POWER_POS = {"F80": (x, y, rot), "D80": (x, y, rot)} and
-#       BUS_PTC = its PTC's part number.  4 pins, not 5: two 5-pin housings
+#       BUS_PTC = its PTC's part number (hold at 60 C at least 1.25 x the
+#       board's maximum, BUS_MAX, both printed on the back).  4 pins, not 5: two 5-pin housings
 #       with their finger room don't fit between the IN header and the
 #       corner standoff.
 #       With BUS_POWER = "thru" (boards that draw too much for the bus's 3 A:
@@ -69,7 +73,11 @@ if BUS_POWER:
     # pull room, J7 3 mm below J6, its finger room just above the standoff
     J6_Y, J7_Y = 60.7, 77.2
     JST4 = ("Connector_JST", "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical")
-    _BUS = (JST4, {"1": "RS_A", "2": "RS_B", "3": "GND", "4": "+12V_BUS"})
+    # a pass-through board keeps its tabs: pin 3 is passed on too (GND_BUS),
+    # and the board's GND joins it only through F81, so a board whose J50 GND
+    # wire comes off can't send its load current down the bus cable
+    _BUS = (JST4, {"1": "RS_A", "2": "RS_B", "3": "GND_BUS" if BUS_POWER == "thru" else "GND",
+                   "4": "+12V_BUS"})
 else:
     _BUS = (JST3, {"1": "RS_A", "2": "RS_B", "3": "GND"})
 
@@ -124,7 +132,9 @@ if BUS_FEED:
     # per board, so a fault here trips this board, not the chain's fuse
     # radial PTC: Bourns MF-R025 / MF-R040 bodies are 7.4 x 3.1 mm, 12.7-13.7 mm
     # tall, 5.1 mm leads (datasheet); the 7.5 x 4.4 mm disc outline covers them
-    PTC5 = ("Capacitor_THT", "C_Disc_D7.5mm_W4.4mm_P5.00mm")
+    # MF-R050 is 7.9 x 3.1 mm, 13.7 mm tall: the 8.0 x 5.0 mm outline
+    PTC5 = ("Capacitor_THT", "C_Disc_D8.0mm_W5.0mm_P5.00mm" if BUS_PTC == "MF-R050"
+            else "C_Disc_D7.5mm_W4.4mm_P5.00mm")
     _f, _d = BUS_POWER_POS["F80"], BUS_POWER_POS["D80"]
     PARTS += [
         ("F80", PTC5, BUS_PTC, _f[:2], _f[2], {"1": "+12V_BUS", "2": "+12V_IN"}),
@@ -136,6 +146,14 @@ else:
         ("J5", QC_TAB, "+12V IN", (17.0, TAB_Y), 0, {"1": "+12V_IN"}),
         ("D80", D201V, "1N5822", (31.4, 16.0), 90, {"1": "V+", "2": "+12V_IN"}),
     ]
+    if BUS_POWER == "thru":
+        # board GND -> F81 PTC -> the bus cable's GND (J6 / J7 pin 3). The
+        # RS485 reference needs no current; with J50 off, the load current
+        # trips F81 instead of running over the 22 AWG wire and XH contacts.
+        # The board sets GND_PTC_POS = (x, y, rot); MF-R040 like the bus-fed F80s
+        _g = GND_PTC_POS
+        PARTS += [("F81", ("Capacitor_THT", "C_Disc_D7.5mm_W4.4mm_P5.00mm"), "MF-R040",
+                   _g[:2], _g[2], {"1": "GND", "2": "GND_BUS"})]
 
 if "PWR_LED_AT" in globals() or "PWR_LED_POS" in globals():
     _x, _y = globals().get("PWR_LED_AT", (0, 0))
@@ -150,5 +168,5 @@ if "PWR_LED_AT" in globals() or "PWR_LED_POS" in globals():
 else:
     PWR_LED = None
 
-RS485_LOCAL_NETS = (["+12V_BUS"] if BUS_POWER else []) + (["PWRLED"] if PWR_LED else []) + ["+12V_IN", "RS_A", "RS_B", "VIN", "+5V", "VSYS"]
+RS485_LOCAL_NETS = (["+12V_BUS"] if BUS_POWER else []) + (["GND_BUS"] if BUS_POWER == "thru" else []) + (["PWRLED"] if PWR_LED else []) + ["+12V_IN", "RS_A", "RS_B", "VIN", "+5V", "VSYS"]
 RS485_LONG_NETS = ["RX485", "TX485", "DE485"]

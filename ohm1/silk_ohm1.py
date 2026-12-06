@@ -15,13 +15,12 @@ for ref in ("D5", "D6"):
         if item.GetClass() in ("PCB_TEXT", "FP_TEXT") and item.GetText() in ("A", "K"):
             fps[ref].Remove(item)
 
-# title: top left, above the 12 V tabs
+# title: top left
 silk("100-square OHM1 v1", 22.0, 2.4, 1.2)
 silk("Resistance meter 2W / 4W, isolated", 22.0, 4.7, 0.8)
 
-# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply ---
-silk("12V IN: J6 / J7 pin 4", 16.0, 7.4, 0.8)
-silk("max 0.1 A, F80 PTC 0.25 A", 16.0, 9.0, 0.8)
+# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply;
+#     max current and PTC are in the back RS485 notes (lib/pico_rs485_silk.py) ---
 for _r in ("F80", "D80"):
     fps[_r].Reference().SetVisible(False)
     for item in list(fps[_r].GraphicalItems()):

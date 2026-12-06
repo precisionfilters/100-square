@@ -15,6 +15,7 @@ Shared theory: [../DESIGN.md](../DESIGN.md).
                                                      │
  J6/J7 bus (1 A, 2 B, 3 GND) <── U4 RS485 module <── GP27 TX, GP28 RX, GP16 DE
  J6/J7 pin 4 (+12 V): J6 <──> J7 only, not used on this board
+ J6/J7 pin 3 (bus GND): J6 <──> J7, board GND ── F81 PTC ── pin 3
  J5 12 V ──> D80 ──> V+ (bank pins 1,3) and D81 -> U5 R-78E -> D82 -> VSYS        USB ──> Pico
  V+ ──> R90 2k2 ──> D90 PWR (optional)
 ```

@@ -19,8 +19,8 @@ D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator
 D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
 C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input
 C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
-F80,1,Bourns MF-R025,"Radial PTC, 0.25 A hold, 5.1 mm leads",This board's fuse on the bus's 12 V (board max 0.1 A)
-D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: F80 -> V+ (about 0.45 V drop)"
+F80,1,Bourns MF-R025,"Radial PTC, 0.25 A hold (0.16 A at 60 C), 5.1 mm leads; 7.4 x 3.1 mm, 12.7 mm tall: a dab of RTV against a neighbour holds it",This board's fuse on the bus's 12 V (board max 0.1 A)
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: F80 -> V+ (about 0.45 V drop); band (cathode) down on the square pad under the silk circle"
 Bus fuse,1,3 A blade fuse,Inline holder,"Off-board, once, where the bus cable's 12 V starts (the XH contacts' 3 A), shared by the chain; this board's own fuse is F80"
 Channel fuses,3,sized for the wire (15 A for 14 AWG),Off-board,One at the source end of each channel's IN wire
 Sense fuses,2 per external shunt,0.5-1 A inline fuse,Off-board,At the shunt end of each sense wire when a channel uses an external shunt

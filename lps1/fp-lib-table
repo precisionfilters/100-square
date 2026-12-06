@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "rv_series")(type "KiCad")(uri "${KIPRJMOD}/../lib/rv_series.pretty")(options "")(descr "100-square series footprints"))
+)

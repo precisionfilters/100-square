@@ -14,6 +14,7 @@ RS485 and power circuits are the series' shared ones
  J1 OUT1-8 <── U2 ULN2803A <── GP15..GP8
  J6/J7 bus (1 A, 2 B, 3 GND) <── U4 RS485 module <── GP27 TX, GP28 RX, GP7 DE
  J6/J7 pin 4 (+12 V): J6 <──> J7 only, not used on this board
+ J6/J7 pin 3 (bus GND): J6 <──> J7, board GND ── F81 PTC ── pin 3
  J5 12 V ──> D80 ──> V+ and D81 -> U5 R-78E -> D82 -> VSYS                   USB ──> Pico
  V+ ──> R90 2k2 ──> D90 PWR (optional)
 ```
@@ -109,8 +110,10 @@ conversion takes about 100 ms, and a read returns the latest one.
 
 **Why the tabs stay.** The bus's pin 4 carries 3 A for a whole chain; tc4
 may draw 1.15 A, so it keeps J5 / J50 and only passes pin 4 from J6 to J7.
-Make the J50 wire the heavier, shorter one, so the bank's return current
-mostly stays off the bus cable's 22 AWG GND wire.
+Pin 3 (the bus GND) is passed through too and joins tc4's GND only through
+F81 (MF-R040 PTC): the bank's return current takes the J50 wire (make it
+the heavier, shorter one), and if J50 comes off, F81 trips instead of
+loading the bus cable's 22 AWG GND wire.
 
 ## Firmware behaviour
 

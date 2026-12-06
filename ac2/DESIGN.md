@@ -112,11 +112,11 @@ CT tip ── R21 10k ──┬── ICT1 ── U6 CH4
   reaches the board, not from USB alone.
 - AMC3330 DIAG to GP6 / GP7 with 10k pull-ups.
 - Supply: 12 V from pin 4 of the 4-pin bus connectors J6 / J7 (no tabs),
-  through F80 (MF-R025 PTC, 0.25 A hold) and D80 1N5822 to V+, then the
+  through F80 (MF-R040 PTC, 0.40 A hold) and D80 1N5822 to V+, then the
   R-78E5.0-0.5 switcher; the two AMC3330s draw up to 82 mA from 3.3 V.
   12 V draw about 60 mA; silk says 0.15 A max. The bus cable is fused once
-  at its start (3 A); F80 trips on a fault on this board and the rest of the
-  chain keeps running.
+  at its start (3 A); F80 (0.25 A at 60 C) trips on an overload on this
+  board and the rest of the chain keeps running.
 - RS485: shared block; U4 takes the plug-in RS485 module, which carries the
   transceiver, its pull-up / pull-down and the TERM and BIAS jumpers.
 

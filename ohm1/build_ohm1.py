@@ -4,7 +4,7 @@ a Raspberry Pi Pico. The measuring side is isolated from the board's GND.
 See DESIGN.md for the circuit.
 
 Pico side (GND):
-  - U10 ULN2003A drives the 12 V reed relay coils K1-K4 (from V+) (GP6-9) and the buzzer
+  - U10 TBD62003APG (DMOS, ULN2003A pinout) drives the 12 V reed relay coils K1-K4 (from V+) (GP6-9) and the buzzer
     BZ1 (GP10, through 33R from +5V); LEDs SHORT / OPEN / LIVE / 4W on
     GP19-22 through 1k
   - SPI1 to the isolator: GP12 MISO, GP13 CS, GP14 SCK, GP15 MOSI
@@ -83,7 +83,7 @@ HOLE = ("MountingHole", "MountingHole_3.2mm_M3")
 # boundary (only the parts that cross it have pads closer).
 GAP = 3.0
 XB = 29.7            # left column's edge: between U9's pins 2 and 3
-YT = 31.0            # top of the left column (ULN2003A above)
+YT = 31.0            # top of the left column (U10 driver above)
 YB = 57.0            # top of the bottom region (Pico above)
 YU = 53.7            # ... except left of the Pico, just below U9's pins: room
                      # for the nets coming down the left column to turn right
@@ -120,7 +120,7 @@ PARTS = [
     # pins 9-14 sit on the relay pin columns (9 over the coils' V+ pins 3,
     # 11 over the pin-5 column), so the coil tracks drop straight into the
     # tongue (see "coil wiring" below); channels 1 and 2 are spare
-    ("U10", DIP16, "ULN2003A", (KX + 5.08 + 7 * 2.54, 21.0), 270,
+    ("U10", DIP16, "TBD62003APG", (KX + 5.08 + 7 * 2.54, 21.0), 270,
      {"1": "GND", "2": "GND", "3": "BUZD", "4": "K2D", "5": "K3D", "6": "K4D", "7": "K1D", "8": "GND",
       "9": "V+", "10": "K1C", "11": "K4C", "12": "K3C", "13": "K2C", "14": "BUZC"}),
     ("BZ1", BUZZER, "CEM-1206S", (78.0, 34.0), 0, {"1": "BZP", "2": "BUZC"}),
@@ -213,7 +213,8 @@ for n, y in LED_ROWS.items():
 # 4-pin bus connectors (12 V + RS485, series 2026-12-06): 12 V from pin 4
 # through F80 (PTC) and D80; no 12 V tabs
 BUS_POWER = True
-BUS_PTC = "MF-R025"
+BUS_PTC = "MF-R040"
+BUS_MAX = "0.15"            # A from 12 V, printed on the back
 BUS_POWER_POS = {"F80": (83.544, 22.352, 90), "D80": (89.844, 22.352, 90)}   # top right (the back notes fill the right edge below)
 PWR_LED_AT = (89.662, 29.972)       # power LED (optional fit), below D80
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())

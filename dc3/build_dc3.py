@@ -157,6 +157,7 @@ SHUNT_PAD = {"CH1_IN": ("R1", "2"), "CH1_OUT": ("R1", "1"), "CH2_IN": ("R2", "2"
 # through F80 (PTC) and D80; no 12 V tabs
 BUS_POWER = True
 BUS_PTC = "MF-R025"
+BUS_MAX = "0.1"            # A from 12 V, printed on the back
 BUS_POWER_POS = {"F80": (78.972, 92.0, 90), "D80": (85.272, 92.0, 90)}   # bottom right, by J7
 PWR_LED_AT = (70.0, 88.0)        # power LED (optional fit)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())

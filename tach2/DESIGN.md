@@ -41,7 +41,7 @@ same; everything below is per channel unless it says otherwise.
  N ── 100k / 150k ── GND: the same load on N, so both sides divide alike
  J1/J2 pin 1 PWR ── MF-R010 (100 mA) ── jumper: V+ (12 V) or +5 V
  J3 OUT1/OUT2 ── MF-R010 ── BC337 (base 1k from a GPIO); jumper OUT PU: 2k2 to V+
- J6/J7 pin 4 +12V_BUS ── F80 MF-R040 (0.40 A) ── D80 1N5822 ── V+ ── 2k2 R90 ── D90 PWR (optional)
+ J6/J7 pin 4 +12V_BUS ── F80 MF-R050 (0.50 A) ── D80 1N5822 ── V+ ── 2k2 R90 ── D90 PWR (optional)
 ```
 
 ## The input chain
@@ -266,10 +266,10 @@ rating).
 
 | Connection | Protection | N1 board off, live | N2 12 V reversed | N3 swapped | N4 short to GND |
 |---|---|---|---|---|---|
-| SIG+, SIG- (J1/J2 pins 2, 3) | 100k, BAT46 to GND and +5 V | 0.55 mA per wire into the unpowered 5 V rail (2.2 mA worst case: not enough to start the Pico); nothing hot | D80 blocks | SIG+ / SIG- swapped: a VR sensor reads the same frequency (the edge moves a little); a single-ended signal with SE on and swapped reads nothing | Reads no signal. With PU12 on: 6 mA through the 2k2 |
-| PWR (pin 1) | MF-R010 100 mA | - | D80 blocks | PWR and GND swapped (plug reversed): the PTC trips. PWR on SIG+: 100k limits it | PTC trips, resets afterwards |
+| SIG+, SIG- (J1/J2 pins 2, 3) | 100k, BAT46 to GND and +5 V | 0.55 mA per wire into the unpowered 5 V rail (2.2 mA worst case: not enough to start the Pico); nothing hot | D80 blocks; a sensor grounded to the chassis then carries the reversed chain's current until its 3 A fuse blows (`../DESIGN.md` section 10) | SIG+ / SIG- swapped: a VR sensor reads the same frequency (the edge moves a little); a single-ended signal with SE on and swapped reads nothing | Reads no signal. With PU12 on: 6 mA through the 2k2 |
+| PWR (pin 1) | MF-R010 100 mA | - | D80 blocks; a sensor grounded to the chassis then carries the reversed chain's current until its 3 A fuse blows (`../DESIGN.md` section 10) | PWR and GND swapped (plug reversed): the PTC trips. PWR on SIG+: 100k limits it | PTC trips, resets afterwards |
 | OUT1, OUT2 (J3) | MF-R010 in the collector; BC337 45 V | Load voltage on an off transistor: nothing flows | - | OUT1 / OUT2 swapped: the wrong gauge moves | Off: nothing. On: it is already sinking. 12 V straight onto an output that's on (out of scope): the PTC trips |
-| Bus J6 / J7 (12 V on pin 4, RS485) | F80 PTC 0.40 A, D80, RS485 module v2 | This board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board | D80 blocks a reversed pin 4 | A / B swapped: no comms. A mis-crimp with 12 V on A or B: the bus stops while it lasts, nothing harmed (module v2) | A short on this board trips F80; the rest of the chain keeps running |
+| Bus J6 / J7 (12 V on pin 4, RS485) | F80 PTC 0.50 A, D80, RS485 module v2 | This board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board | D80 blocks a reversed pin 4 (other ground paths: `../DESIGN.md` section 10) | A / B swapped: no comms. A mis-crimp with 12 V on A or B: the bus stops while it lasts, nothing harmed (module v2) | An overload on this board trips F80; the rest of the chain keeps running (a short on pin 4 before F80 blows the chain's fuse) |
 
 Out of scope, recorded: with PU12 on, more than about 16 V on SIG+ drives
 current back into V+ through the 2k2 (24 V: 5 mA, harmless; 60 V: 22 mA and
@@ -284,9 +284,10 @@ VB divider 0.2 mA = about 30 mA (15 mA from 12 V). The power LED D90 (silk
 sensor supplies at 100 mA (from 12 V directly, or 5 V through the R-78E),
 both PU12 and both OUT PU pull-ups (24 mA): about **0.25 A from 12 V**.
 Silkscreen: **max 0.25 A**. The 12 V comes from pin 4 of the bus connectors
-(no tabs) through F80 (MF-R040, 0.40 A hold: the 0.25 A maximum needs more
-than tank5's MF-R025) and D80 1N5822 to V+; a fault here trips F80 and the
-rest of the chain keeps running.
+(no tabs) through F80 (MF-R050, 0.50 A hold, 0.32 A at 60 C: 1.25 x the
+0.25 A maximum in a hot bay; 7.9 mm wide, so the 8.0 x 5.0 mm outline) and
+D80 1N5822 to V+; an overload here trips F80 and the rest of the chain
+keeps running.
 
 ## Connectors
 

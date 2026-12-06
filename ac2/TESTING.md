@@ -72,10 +72,11 @@ risk.
    100 mA): no current (D80 blocks), and the isolation of step A3 still
    reads open afterwards.
 7. **Bus:** two boards chained by one 4-pin cable, 12 V into the first: both
-   power up and answer on Modbus. Trip F80: supply limited to 1 A, short V+
-   (D80's cathode, the band) to GND for 10 s: F80 cuts this board, 12 V
-   stays on J7 pin 4 for the next board; remove the short and the board
-   restarts within a minute.
+   power up and answer on Modbus. Trip F80: supply limited to 2 A, short V+
+   (D80's cathode, the band) to GND for up to 60 s. Until F80 trips the supply
+   sits at its limit and the next board browns out; once F80 is hot and has
+   cut this board, 12 V is back on J7 pin 4 for the next board. Remove the
+   short: this board restarts within a minute.
 8. Don't use a current-output CT with no burden (SCT-013-000): that is the
    known limit.
 

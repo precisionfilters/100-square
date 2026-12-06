@@ -12,8 +12,9 @@ It runs from the series' **bus connector**: 12 V and RS485 on one 4-pin
 JST-XH, daisy-chained (no 12 V tabs). tank5 was the first board with it; it
 is now the standard on every Pico board. See "Bus connector" below.
 
-**Status: board layout only.** The PCB passes DRC; the firmware is not written
-yet, and nothing has been built.
+**Status: board layout and firmware.** The PCB passes DRC; the firmware
+(1.0, below) builds with the Pico SDK and passes its host tests on simulated
+hardware. Nothing has been built yet.
 
 ## Files
 
@@ -37,7 +38,7 @@ yet, and nothing has been built.
 | J3 SENSOR 1, J4 SENSOR 2 (JST-XH 3-pin, bottom edge) | 1 = 5 V, 2 = signal (0.5-4.5 V), 3 = GND |
 | J8 AUX (JST-XH 3-pin) | the same; a spare input (propane sender with R32 fitted, temperature, a third pressure sensor) |
 | J9 PUMP (JST-XH 2-pin) | 1 = 12 V while the water pump runs, 2 = GND (optional: hold the fresh reading while pumping) |
-| J6, J7 BUS (JST-XH **4-pin**, right edge) | 1 = A, 2 = B, 3 = GND, **4 = +12 V**, straight through (daisy chain). **12 V current: 0.15 A max**; F80 (0.25 A PTC) is this board's fuse |
+| J6, J7 BUS (JST-XH **4-pin**, right edge) | 1 = A, 2 = B, 3 = GND, **4 = +12 V**, straight through (daisy chain). **12 V current: 0.15 A max**; F80 (0.40 A PTC) is this board's fuse |
 
 **Power LED.** D90 (silk "PWR", 3 mm, optional fit) with R90 2k2 from V+,
 about 4.4 mA: on when 12 V reaches the board from the bus, not from USB
@@ -72,8 +73,9 @@ Pico boards have it: level8, tank5, ac2, dc3, ohm1 and tach2 run from pin 4
 bus, keep their 12 V tabs and only pass pin 4 from J6 to J7.
 
 - Fuse the 12 V **once, where the bus cable starts**: 3 A (the XH contacts'
-  rating, 22 AWG). Each board then has its own PTC (F80 here), so a fault on
-  one board trips that board, not the chain.
+  rating, 22 AWG), a time-delay fuse or a breaker. Each board then has its
+  own PTC (F80 here), so an overload on one board trips that board, not the
+  chain; a hard short right at a board can blow the chain's fuse as well.
 - Add up the bus-fed boards' maximum currents on one chain: under 3 A.
 - Unplugging a board's cable cuts power and RS485 to every board beyond it.
 - A board that is off (F80 tripped) still passes the bus and 12 V through.
@@ -123,11 +125,61 @@ sensors' 5 V** (each divided by 3: 20k over 10k).
 
 ## Firmware
 
-Not written yet. Planned, from level8's: probe drive and synchronous
-sampling for 16 channels grouped into tanks; MCP3424 at 18 bits; SCL3300
-angles; fresh tanks as gallons from a fill table, corrected for tilt and the
-sensor's position in the tank, held while driving or pumping; Modbus map as
-a new board type in `../lib/firmware/REGISTERS.md`.
+`firmware/main.c` (Pico SDK, C; build with `firmware/CMakeLists.txt`, or
+`bash ../tools/build_firmware.sh tank5`). Board type 10. The Modbus register
+map is in
+[`../lib/firmware/REGISTERS.md`](../lib/firmware/REGISTERS.md#tank5-board-type-10-firmware-10).
+`python firmware/check_pins.py` checks every firmware pin, both switch
+tables and the MCP3424 channels against `build_tank5.py`.
+
+- **Probes:** level8's AC drive and synchronous sampling, both banks at once
+  (ADC0 and ADC2 on every tick; 272 ms for all 16). Each probe has a
+  threshold and belongs to tank 1, 2, 3 or none (holding 16-31, default
+  J1 probes 1-4 tank 1, 5-8 tank 2, J2 tank 3); within a tank the
+  lowest-numbered probe is the bottom. Per tank: level (wet probes from the
+  bottom without a gap) and probe-order faults. Probes in no tank aren't
+  sampled.
+- **Fresh tanks:** the MCP3424 converts S5V, SENSOR 1, SENSOR 2 and AUX in
+  turn at 18 bits (about 1.07 s a round); each sensor is read as SIG / S5V,
+  so the 5 V supply cancels. Head at the sensor -> depth at the tank's
+  centre, corrected for pitch and roll and the sensor's position (holding
+  +3 / +4 of the tank's block: mm from the centre of the tank floor), then
+  volume from a fill table of up to 10 points. Held while the RV moves (and
+  10 s after), and while the pump runs if asked (holding 44).
+- **Tilt:** the SCL3300 is started per Murata's sequence (SW reset, mode,
+  angle outputs, settle, STATUS x3, WHOAMI = C1h), then read every 20 ms;
+  every frame's CRC and return status are checked, and a sensor that resets
+  or reports an error is started again. Mode 4 (default) needs the board
+  within 10 degrees of flat: mounted on edge, set mode 1 (holding 43) and
+  the two horizontal axes (holding 35, 36).
+- **Status LED (GP25):** 1 Hz blink running; 5 Hz the MCP3424 or the SCL3300
+  isn't answering.
+
+Setting up in the RV: mount the board, park the RV level and send `ZERO T`;
+drain each fresh tank and send `ZERO 1` / `ZERO 2`; enter each sensor's
+position (holding 50 / 51 and 76 / 77); then fill a known amount at a time,
+sending `CAL n i v` at each step (n tank, i point 1-10, v volume x 10).
+
+USB serial commands (any terminal, lines ending in CR or LF):
+
+| Command | Does |
+|---|---|
+| `R?` | Raw swing of probes 1-16 (for setting thresholds) |
+| `S?` | Probes: wet, changing, fault bits (hex), level of tanks 1-3 |
+| `W?` | Fresh tanks: volume, percent, depth, head at the sensor, ratio, status |
+| `A?` | MCP3424: volts at S5V, SENSOR 1 / 2 and AUX, raw codes |
+| `X?` | Tilt: pitch, roll, the three angles, temperature, STATUS, motion |
+| `G?` / `G p t` | Tank of each probe / put probe p in tank t (0 = none) |
+| `T?` / `T n v` | Thresholds / probe n's (0 = all) to v |
+| `ZERO T` | Learn the tilt zero (RV parked level) |
+| `ZERO n` | Fresh tank n is empty: zero its sensor |
+| `CAL n i v` | Fresh tank n: fill-table point i is volume v (0.1 units) at the depth now |
+| `SAVE`, `SET a v`, `GET a`, `E 0/1`, `M a [baud]`, `M?`, `P`, `V?`, `?` | As on the other boards |
+
+The host test `../lib/firmware/hosttest/test_tank5.c` runs the real
+firmware against a simulated MCP3424, SCL3300 and probe front end, with a
+model tank for the tilt correction. Not done yet: a tank5 tab in
+`../tools/square_test` and a virtual board.
 
 ## Protection
 
@@ -140,5 +192,5 @@ The 12 V input, RS485, USB are the series' shared circuits; their results are in
 | J3 / J4 / J8 5 V (pin 1) | F1 PTC 0.1 A from +5V | N4 (cable short): F1 trips, the Pico's 5 V stays up; resets when cleared. N1: nothing live |
 | J3 / J4 / J8 signal (pin 2) | 20k into U6 (10k to GND) | N3, 5 V on the signal pin: 1.67 V at U6, inside its range. N1, a sensor powered from elsewhere while the board is off: under 0.25 mA into U6's input diodes. N4: reads 0 |
 | J9 PUMP | R22 47k, D1 3.3 V Zener, C12 | As io16's inputs. N1: about 0.25 mA into the dead rail. N3, reversed: D1 conducts forward (about -0.7 V at GP22, 0.25 mA through 47k): wrong reading only |
-| J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2 reversed: D80 blocks (and D81). N4, short on this board: F80 trips; the chain keeps running. Wire in the wrong slot: see below |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.40 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or a cable with pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path (a grounded sensor, a laptop on USB) shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 (V+ or its loads) trips F80 and the rest of the chain keeps running; a hard short may blow the chain's fuse too, and a short on pin 4 or its track to F80 always does. Wire in the wrong slot: see below |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2; a v1 module, SP3485 / SM712, would lose its TVS and bias resistors: use v2 on this bus) |

@@ -54,13 +54,16 @@ J3 OUT (JST-XH 3, right edge):          1 OUT1  2 OUT2  3 GND
 
 One 4-pin JST-XH carries the RS485 pair, GND and 12 V; J6 / J7 are wired
 straight through (1 = A, 2 = B, 3 = GND, 4 = +12 V), so one cable runs
-board to board. The board takes its 12 V from pin 4 through F80 (MF-R040 PTC,
-0.40 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
+board to board. The board takes its 12 V from pin 4 through F80 (MF-R050 PTC,
+0.50 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
 [../tank5/README.md](../tank5/README.md#bus-connector) (tank5 was the first
 board with it).
 
 - Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH
-  contacts' rating). A fault on this board trips F80, not the chain.
+  contacts' rating), a time-delay (slow-blow) fuse or a breaker. An
+  overload on this board trips F80, not the chain; a hard short right at
+  the board can blow the chain's fuse as well, and a short on pin 4 itself
+  always does.
 - Add up the bus-fed boards' maximum currents on one chain (this one
   0.25 A): under 3 A.
 - Unplugging a board's cable cuts RS485 and 12 V to every board beyond it.
@@ -107,7 +110,7 @@ input, -7.4 V to +7.4 V. The math is on the silkscreen:
 | J3 | Pulse outputs | 1 = OUT1, 2 = OUT2, 3 = GND (JST-XH 3) |
 | JP3 / JP4 | CH1 / CH2 sensor power | 12V or 5V (as the silkscreen) |
 | JP5 / JP6 | OUT1 / OUT2 pull-up | fit for a 0 / 12 V output |
-| J6 / J7 | Bus (JST-XH 4-pin, right edge, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V; this board runs from pin 4 (max 0.25 A; F80 0.40 A PTC is its fuse) |
+| J6 / J7 | Bus (JST-XH 4-pin, right edge, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V; this board runs from pin 4 (max 0.25 A; F80 0.50 A PTC is its fuse) |
 
 ## Pico pin map
 
@@ -155,9 +158,9 @@ wires swapped within a connector, N4 a driven wire shorted to GND) are
 | SIG+, SIG- (J1 / J2 pins 2, 3) | 100k each; BAT46 to GND and +5 V | +/-60 V, board on or off: 0.6 mA per wire, nothing hot. Swapped: a VR sensor reads the same; a single-wire signal swapped with SE on reads nothing. Shorted: no signal (6 mA with PU12 on) |
 | PWR (J1 / J2 pin 1) | MF-R010 PTC, 100 mA | Shorted or plugged in reversed: the PTC trips and resets afterwards |
 | OUT1, OUT2 (J3) | MF-R010 in the collector; BC337 45 V | Swapped: the wrong gauge moves. 12 V straight onto an output that's on: the PTC trips |
-| J6 / J7 +12 V (pin 4) | F80 PTC 0.40 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2, 12 V reversed on pin 4: D80 blocks (and D81). N4, short on this board: F80 trips; the rest of the chain keeps running |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.50 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or a cable with pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path (a grounded sensor, a laptop on USB) shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 (V+ or its loads) trips F80 and the rest of the chain keeps running; a hard short may blow the chain's fuse too, and a short on pin 4 or its track to F80 always does |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |
-| J1 / J2, a bus cable plugged in by mistake (out of scope: wrong connector) | | Also 4-pin XH. The bus's +12 V lands on pin 4 = this board's GND: a dead short across the chain's 12 V, so the bus's 3 A fuse blows (every bus-fed board loses power); A lands on PWR (the RS485 modules take it), B and GND on SIG+ / SIG-. Label the cables |
+| J1 / J2, a bus cable plugged in by mistake (out of scope: wrong connector) | | Also 4-pin XH. The bus's +12 V lands on pin 4 = this board's GND. If tach2's own J6 / J7 are also on the bus, or a sensor is grounded to the chassis, that is a dead short across the chain's 12 V and the bus's 3 A fuse blows (every bus-fed board loses power); otherwise tach2's GND just floats up to 12 V and nothing flows (but tach2 has no power); A lands on PWR (the RS485 modules take it), B and GND on SIG+ / SIG-. Label the cables |
 | Known limits | | PU12 on with more than about 16 V on SIG+ (60 V burns the 2k2); more than 30 V on an output |
 
 ## Firmware

@@ -80,8 +80,9 @@ About 60 mA from 12 V: the Pico (about 25 mA at 5 V through the R-78E), the
 RS485 module, and the three INA228s (0.7 mA each); the power LED D90 (silk
 "PWR", optional fit, R90 2k2 from V+) adds 4.4 mA. The silkscreen says max
 0.1 A. The 12 V comes from pin 4 of the 4-pin bus connectors J6 / J7 (no
-tabs) through F80 (MF-R025 PTC, 0.25 A hold) and D80 1N5822 to V+: a fault
-on this board trips F80 and the rest of the chain keeps running.
+tabs) through F80 (MF-R025 PTC, 0.25 A hold, 0.16 A at 60 C) and D80 1N5822
+to V+: an overload on this board trips F80 and the rest of the chain keeps
+running.
 
 ## Layout
 

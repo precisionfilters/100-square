@@ -223,6 +223,7 @@ PSU_SILK = {"1u": (60.9, 8.2), "4001": (64.6, 8.2), "Pico 5V": (78.04, 3.2),
 # too much for the bus's 3 A, so it keeps its 12 V tabs and only passes
 # pin 4 on from J6 to J7
 BUS_POWER = "thru"
+GND_PTC_POS = (84.582, 93.472, 0)   # F81: board GND -> bus GND (J6 / J7 pin 3)
 PWR_LED_AT = (80.772, 12.7)       # power LED (optional fit), under the 5 V supply
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
@@ -312,8 +313,8 @@ assert set(ROUTE_ORDER) | set(HAND_ROUTED) >= set(pad_info), set(pad_info) - set
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18, 23, 28, 33, 38)]   # all joined early
 # the bus 12 V first: wide, along the right edge
-WID["+12V_BUS"] = 1.5
-ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
+WID["+12V_BUS"] = WID["GND_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "GND_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "GND_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     if nn == "+5V@main":
         route_net("+5V", only=[(r, n) for r, n, *_ in pad_info["+5V"]

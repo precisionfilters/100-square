@@ -64,9 +64,10 @@ supply").
     to pin 7 (GND): no lower than -0.5 V. Put the supply right: `SCAN` still finds
     all three INA228s and CH1 reads normally.
 16. **Bus:** two boards chained by one 4-pin cable, 12 V into the first:
-    both power up and answer on Modbus. Trip F80: supply limited to 1 A,
-    short V+ (D80's cathode, the band) to GND for 10 s: F80 cuts this
-    board, 12 V stays on J7 pin 4 for the next board; remove the short and
-    the board restarts within a minute.
+    both power up and answer on Modbus. Trip F80: supply limited to 2 A, short
+    V+ (D80's cathode, the band) to GND for up to 60 s. Until F80 trips the
+    supply sits at its limit and the next board browns out; once F80 is hot
+    and has cut this board, 12 V is back on J7 pin 4 for the next board.
+    Remove the short: this board restarts within a minute.
 17. Don't put more than 85 V on a channel, or join a separate negative
     more than 0.3 V below the board's GND, J6 pin 3 (the known limits).

@@ -30,12 +30,13 @@ On the module (everything the main board's RS485 block has, plus the TVS):
     R5  10k RO pull-up, R4 10k DE pull-down (receive while the Pico boots)
     JP1 TERM: R1 120R + C2 100n across A-B (the two ends of the bus): AC
         termination, no DC through R1
-    JP2 BIAS: R2 2k7 A -> 3V3, R3 2k7 B -> GND (one node per bus, only for
-        a PC adapter: the THVD2410s are fail-safe).
+    JP2 BIAS: R2 2k7 A -> 3V3, R3 2k7 B -> GND (one node per bus, one that
+        is on whenever the bus is used: an AC-terminated idle bus is
+        otherwise unloaded, and noise crosses the +-40-200 mV thresholds).
         Shunts go along the rows (pins 1-2 and 3-4; the silkscreen line
         between the rows marks them). 3V3 and GND are on the diagonal, so a
         shunt turned 90 degrees can't short them, but it reverses the bias.
-        Idle Vab 1-2 V (AC termination: only the receivers load it)
+        Idle Vab 2-3 V (AC termination: only the receivers load it)
 
 Size: 23.4 x 16.2 mm, with a 5.0 x 1.0 mm notch out of the top-right corner.
 The plug's pin 1 sits 1.4 mm in from the top-left corner, so on the main

@@ -82,8 +82,9 @@ the main board. Turned round, it puts 3V3 on TX485 and GND on RX485. BIAS
 shunts go along the rows (the two bars beside the header), not across.
 
 Unpowered, module fitted:
-- [ ] TERM jumper fitted: A to B (J6 pins 1-2) reads about 120 ohm.
-      Removed: several kohm or more.
+- [ ] TERM is AC (R1 120 ohm in series with C2 100n), so an ohmmeter from
+      A to B (J6 pins 1-2) starts low and climbs as C2 charges, TERM fitted
+      or not. Check R1 across its own pads on the module: about 120 ohm.
 
 Powered, nothing connected to J6/J7:
 
@@ -91,14 +92,15 @@ Powered, nothing connected to J6/J7:
 |---|---|
 | None | About 0 V, floating |
 | BIAS only | About 3.2 V |
-| BIAS + TERM | About 1.5 V (TERM is AC: no DC load) |
-| BIAS + TERM, plus the far end terminated | About 1-2 V, falling a little with each receiver on the bus |
-| BIAS, shunts turned across the rows (wrong) | Negative: about -1.5 V |
+| BIAS + TERM | The same, about 3.2 V (TERM is AC: no DC load) |
+| BIAS on the bus with other boards and a PC adapter | 2-3 V, falling a little with each receiver on the bus |
+| BIAS, shunts turned across the rows (wrong) | Negative: about -3 V (the bus reads 0 and nothing gets through) |
 
 Talk to it:
-- [ ] Wire the USB-RS485 adapter: A to pin 1, B to pin 2, GND to pin 3. Fit
-      TERM at the board end of the cable. Fit BIAS on the board, unless the
-      adapter has its own bias.
+- [ ] Wire the USB-RS485 adapter: A to pin 1, B to pin 2, GND to pin 3,
+      nothing on pin 4 (+12 V on the 4-pin bus). Fit TERM at the board end
+      of the cable and switch off the adapter's own 120 ohm if it has one.
+      Fit BIAS on the board.
 - [ ] Read the firmware version, at default address 1 and 19200 baud:
 
 ```python
@@ -179,6 +181,14 @@ program polling the board under test once a second.
 - [ ] **N4, A shorted to GND** (J6 pin 1 to pin 3) for 10 s: the bus stops;
       the module's transceiver stays cool. Remove the short: everything answers, and only
       the bad-CRC counters have moved. Repeat with B (pin 2 to pin 3).
+- [ ] **12 V on A** (once per module design, on one board; not with a PC
+      adapter on the bus): 14.6 V from a bench supply limited to 1 A onto
+      J6 pin 1 (its negative to pin 3), while this board transmits
+      continuously (poll it fast). Watch its 3V3 (Pico pin 36) with a meter:
+      it must stay at 3.3 V. The THVD2410 current-limits and may cycle in
+      thermal shutdown (warm, not too hot to touch). Remove the 12 V: the bus
+      answers again. Repeat on B. If 3V3 rises, stop: the transceiver is
+      feeding the bus into the Pico's 3V3, and the module needs a clamp.
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)
 

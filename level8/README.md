@@ -39,7 +39,10 @@ V+. Details: [../tank5/README.md](../tank5/README.md#bus-connector) (tank5
 was the first board with it).
 
 - Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH
-  contacts' rating). A fault on this board trips F80, not the chain.
+  contacts' rating), a time-delay (slow-blow) fuse or a breaker. An
+  overload on this board trips F80, not the chain; a hard short right at
+  the board can blow the chain's fuse as well, and a short on pin 4 itself
+  always does.
 - Add up the bus-fed boards' maximum currents on one chain (this one
   0.1 A): under 3 A.
 - Unplugging a board's cable cuts RS485 and 12 V to every board beyond it.
@@ -112,5 +115,5 @@ The 12 V input, RS485, USB are the series' shared circuits; their results are in
 | J1 COM (pins 1, 3) | C3 1u 50 V DC block, R3 1k to GP27 | N1: the probes are driven by this board only, so nothing is live. N3, COM swapped with a probe: readings wrong. N4, COM on grounded metal: reads dry, 3.3 mA peaks. **Known, N2 installed:** if the tank's liquid touches grounded metal, the board's GND jumping by 14.6 V steps through C3 into GP27 (about 11 mA for 1 ms, past the RP2040's rating). A plastic tank with plastic fittings sees nothing |
 | J1 probes 1-8 | C 100n, 100k to VMID, 10k to the 74HC4051, then GP26 | N1: nothing live. N3: wrong levels read. N4: reads wet or dry. N2 installed, as COM but about 1.2 mA |
 | J1 GND (even pins) | GND | Not used by the probes |
-| J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2, 12 V reversed on pin 4: D80 blocks (and D81). N4, short on this board: F80 trips; the rest of the chain keeps running |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or a cable with pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path (a grounded sensor, a laptop on USB) shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 (V+ or its loads) trips F80 and the rest of the chain keeps running; a hard short may blow the chain's fuse too, and a short on pin 4 or its track to F80 always does |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

@@ -40,8 +40,10 @@ The light Pico boards (level8, tank5, ac2, dc3, ohm1, tach2: 0.1-0.25 A)
 take 12 V from **pin 4 of the 4-pin bus connector** instead (no tabs):
 pin 4 -> F80 PTC -> D80 -> V+. One cable then carries RS485 and power, board
 to board. The bus cable's 12 V is fused once where it starts (3 A, the XH
-contacts' rating), and each board's PTC trips on a fault on that board
-without taking down the chain. The banked boards would use up that 3 A on
+contacts' rating; time-delay), and each board's PTC trips on an overload on
+that board without taking down the chain. PTCs are sized for a hot bay
+(hold at 60 C at least 1.25 x the board's maximum): MF-R025 on level8 and
+dc3, MF-R040 on tank5, ac2 and ohm1, MF-R050 on tach2. The banked boards would use up that 3 A on
 their own, so they keep their tabs and only pass pin 4 on (BOARD_SERIES.md
 section 4).
 
@@ -100,9 +102,10 @@ V+ --|>|-- VIN --[R-78E]-- +5V --|>|-- VSYS (Pico pin 39)
 ```
                      ┌──────── RS485 module (in U4) ────────┐
 Pico GPIO TX --> DI  ┐                                       │
-Pico GPIO RX <-- RO  ├ THVD2410 (3.3 V) A ──┬─ SM24  ─┬──────┼── J6 pin 1 ── J7 pin 1 ── (to the next board)
-Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴──────┼── J6 pin 2 ── J7 pin 2
-             └-> RE# ┘  + TERM, BIAS, pull-up / pull-down    │   GND ─ J6 pin 3 ── J7 pin 3
+Pico GPIO RX <-- RO  ├ THVD2410 (3.3 V) A ───────────────────┼── J6 pin 1 ── J7 pin 1 ── (to the next board)
+Pico GPIO DE --> DE  │                 B ────────────────────┼── J6 pin 2 ── J7 pin 2
+             └-> RE# ┘  SM24CANB TVS: A to GND, B to GND     │   GND ─ J6 pin 3 ── J7 pin 3
+                        + TERM, BIAS, pull-up / pull-down    │  +12 V   J6 pin 4 ── J7 pin 4 (bus-fed boards: F80 -> D80 -> V+)
                      └───────────────────────────────────────┘
 ```
 
@@ -126,8 +129,9 @@ Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴───�
 - **U1 THVD2410** (TI): a 3.3 V half-duplex transceiver whose A and B
   survive +-70 V DC, powered or not, with a +-25 V common-mode range, a
   250 mA driver current limit and thermal shutdown. Its receivers are
-  fail-safe: an open, shorted or idle bus reads as a 1, so the modules need
-  no bias. 1/8 unit load, up to 500 kbps.
+  fail-safe: an open, shorted or idle bus reads as a 1. Its thresholds are
+  only +-40-200 mV, though, so an AC-terminated bus still wants BIAS (below).
+  1/8 unit load, up to 500 kbps.
 - **D1 SM24CANB** (Littelfuse SM24CANB-02HTG, SOT-23, pin 3 common) guards A
   and B against surges and static on the bus cable: 24 V stand-off, starts
   to conduct at 26.7 V, clamps at 50 V (inside the THVD2410's 70 V). It
@@ -142,14 +146,17 @@ Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴───�
   drives no current through R1, and an idle bus isn't loaded. At 19200
   baud on an RV-length bus, reflections barely matter anyway.
 - **Bias (module JP2, R2/R3 2k7):** when nobody transmits, the bus floats.
-  The modules' THVD2410s don't care (fail-safe), but a PC's USB adapter on
-  the bus may read the noise as data. Pulling A up and B down holds the idle
-  bus at a defined "1" (A above B). With AC termination the only DC load is
-  the receivers (each THVD2410 about 96k, a 1-unit-load adapter 12k), so
-  2k7 still gives over 1 V idle, and 2k7 survives 14.6 V on the bus (79 mW
-  in an 0805). Fit both shunts on one board per bus, only if a PC adapter is
-  used (and switch off the adapter's own 120 ohm, which would pull the bias
-  under its 0.2 V threshold). The shunts go along JP2's rows (pins 1-2 and
+  With AC termination nothing loads it at low frequency but the receivers
+  (each THVD2410 about 96k, a 1-unit-load adapter 12k), so hum or noise of
+  a few tens of mV between frames can cross a THVD2410's +-40-200 mV
+  thresholds and read as start bits, and a PC's USB adapter reads it as
+  data. Pulling A up and B down holds the idle bus at a defined "1" (A
+  above B), 2-3 V across A-B with 2-10 modules, and 2k7 survives 14.6 V on
+  the bus (79 mW in an 0805). **Fit both shunts on one board per bus, a
+  board that is on whenever the bus is used.** Switch off a PC adapter's
+  own 120 ohm, which would pull the bias to about 70 mV, under its 0.2 V
+  threshold; if it can't be switched off, put the adapter at one end of
+  the bus in place of that end's TERM. The shunts go along JP2's rows (pins 1-2 and
   3-4, the two bars on the silkscreen): turned 90 degrees they reverse the
   bias. (Module v1 had 330 ohm bias and DC termination for its SP3485, which
   needed 0.2 V with both ends terminated.)
@@ -211,7 +218,10 @@ INn (bank) --[47k]--+-- Pico GPIO (internal ~50k pull-down)
   20 ms debounce (settable).
 - **The input load** (10k to GND, 1.2 mA at 12 V) gives a leaky switch or a
   long floating wire a defined low; on its own the input is about 100k to
-  GND. (Until 2026-12-06 an LED + 2k2 did this job and showed the input;
+  GND. It holds a leak of up to about 0.4 mA under the 3.9 V threshold
+  (the LED + 2k2 it replaced took about 1 mA). A 2-wire electronic sensor
+  that leaks more needs 4k7 here (0.85 mA; 2.6 mA at 12 V, 45 mW at
+  14.6 V). (Until 2026-12-06 an LED + 2k2 did this job and showed the input;
   the states now read over Modbus / USB.)
 
 ## 6. OUT-SINK bank: ULN2803A outputs (io16, tc4, ui2)
@@ -366,16 +376,34 @@ D80 (1N5822, 40 V 3 A) in series with J5; the fuse is off the board.
 | Case | Result |
 |---|---|
 | N2, the board on its own | D80 blocks 14.6 V (40 V rating). Nothing runs, nothing is harmed |
-| N2, installed with other boards | J50 lifts this board's GND to +12-14.6 V. Its other ground connections (RS485 pin 3, bank-ribbon GND pins, a USB cable) then carry the reversed supply to the other boards' GND until **this board's 12 V fuse blows**. Keep that fuse at the printed size: the XH contacts take 3 A, a ribbon wire about 1 A (the GND pins are in parallel). Don't have a laptop on USB while testing a reversed feed: its USB ground is in that path. Each board's own connections in this case are in its table |
+| N2, installed with other boards | J50 lifts this board's GND to +12-14.6 V. Its other ground connections (bank-ribbon GND pins, a USB cable; RS485 pin 3 on a bus-fed board, or through F81, which trips, on a pass-through board) then carry the reversed supply to the other boards' GND until **this board's 12 V fuse blows**. Keep that fuse at the printed size: the XH contacts take 3 A, a ribbon wire about 1 A (the GND pins are in parallel). Don't have a laptop on USB while testing a reversed feed: its USB ground is in that path. Each board's own connections in this case are in its table |
 | N3, J5 and J50 swapped | the same as N2 |
 | Known, out of scope | Over 28 V (a 24 V system at 28.8 V charge) exceeds U5's input. There is no load-dump clamp: 12 V systems only |
+
+### Bus 12 V (J6 / J7 pin 4)
+
+Pass-through boards (io16, tc4, ui2, bat1) only join pin 4 from J6 to J7,
+and pin 3 too, with their own GND tied to it through F81 (MF-R040 PTC).
+Bus-fed boards take it through F80 (PTC) and D80 to V+. The chain is fused
+once at its start: 3 A, time-delay (or a breaker).
+
+| Case | Result |
+|---|---|
+| N1, a board off (F80 tripped, or nothing fitted) with the bus live | Pin 4 and A / B still pass to the next board |
+| N2, the chain's feed reversed (pin 4 negative, pin 3 positive) | Each bus-fed board's D80 blocks. But every board's GND then sits at +12 V: a pass-through board's F81 trips (its GND is tied to the supply negative through J50), and a sensor or bank GND tied to the chassis, or a laptop on USB, shorts it until **the chain's fuse blows** (the 12 V input's "N2, installed" case). Nothing on a board is harmed with the fuse at 3 A; no laptop on USB while new bus cables go in |
+| N3, a cable with pins 3 and 4 swapped | The same as N2, for every board beyond the swap |
+| N3, pin 4 swapped with A or B | 12 V on A or B (RS485 table below); the boards beyond the swap lose 12 V, and the bus-fed ones' F80 / D80 hang on the other A or B line, which the drivers current-limit. Nothing is harmed |
+| N4, an overload or short after F80 (V+ or its loads) | F80 trips (seconds at a few times its hold current, well under a second on a hard short) and the rest of the chain keeps running. A hard short close to the chain's start can blow the chain's fuse as well; a time-delay fuse makes that unlikely |
+| N4, a short on pin 4 or its track to F80 | Before the PTC: the chain's fuse blows and every bus-fed board loses power |
+| A pass-through board's J50 GND wire off | Its GND joins the bus cable's GND only through F81 (MF-R040 PTC): the load current trips F81 and the board stops; the bus and the other boards keep working |
+| Known, out of scope | A bus cable in another 4-pin XH on a board (tach2 J1 / J2, ohm1 J8): see those boards' READMEs |
 
 ### 5 V supply and USB
 
 The Pico's own VBUS Schottky and D82 (1N5819) into VSYS share the supply
 between USB and 12 V; either can be present alone or both together.
 
-### RS485 (J6 / J7: 1 A, 2 B, 3 GND)
+### RS485 (J6 / J7: 1 A, 2 B, 3 GND, 4 +12 V)
 
 On the RS485 module (v2, 2026-12-06): THVD2410, A and B +-70 V DC
 absolute, powered or not, +-25 V common mode; the driver is current-limited
@@ -393,8 +421,10 @@ a real case: one wire in the wrong slot of the 4-pin housing.
 | N2 | see 12 V input |
 | N3, A and B swapped | No communication; nothing is harmed |
 | N3, a cable with pin 1 and pin 3 swapped | One board's A or B lands on the other's GND: the driver current-limits, the bus is down, nothing is harmed |
+| N3, a cable with pin 3 and pin 4 swapped (GND and +12 V) | The modules see at most +-18 V common mode: inside +-25 V, nothing is harmed. For the 12 V side see "Bus 12 V" above |
+| N3, a cable with pin 1 or 2 swapped with pin 4, or fitted mirrored | 12 V on A or B (the row below); the boards beyond the swap lose 12 V, and the bus-fed ones' F80 / D80 hang on the other A or B line, which the drivers current-limit. Nothing is harmed |
 | N4, A or B shorted to GND | The same: bus down, driver current-limited (and thermal shutdown) |
-| 12-14.6 V on A or B (a 12 V wire shorted onto the bus, or on the 4-pin bus connector a wire in the wrong slot) | Bus down while it lasts; nothing is harmed. Every THVD2410 on the bus is inside its +-70 V; D1 stays off (26.7 V); no DC through R1 (C2 blocks it); with BIAS fitted, R3 takes 79 mW (B at 14.6 V) or R2 feeds 4 mA into that board's 3V3, which the Pico's own draw absorbs. A node that transmits into it current-limits and, if it goes on, shuts down thermally |
+| 12-14.6 V on A or B (a 12 V wire shorted onto the bus, or on the 4-pin bus connector a wire in the wrong slot) | Bus down while it lasts; nothing is harmed. Every THVD2410 on the bus is inside its +-70 V; D1 stays off (26.7 V); no DC through R1 (C2 blocks it); with BIAS fitted, R3 takes 79 mW (B at 14.6 V) or R2 feeds 4-5 mA into that board's 3V3, which the Pico's own draw absorbs (if that board is off, its dead 3V3 rail takes the 5 mA). A node that transmits into it current-limits and, if it goes on, shuts down thermally (bench-test this: TESTING.md). **Modules only:** a PC's USB adapter (MAX485 class, often -8..+12.5 V on A / B) may not survive it; use a fault-protected adapter, or unplug it from the bus while wiring |
 | Known, out of scope | More than +-70 V on A or B, or a surge beyond the SM24CANB's 500 W: replace the module |
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)

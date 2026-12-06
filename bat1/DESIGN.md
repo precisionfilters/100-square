@@ -19,7 +19,8 @@ battery + sense ──[47k R15]──┬──[10k R16]── GND        ┐
 3V3 ──[10k R18]──┬── NTC2 (J4) ── GND, C17 ── ADC2 GP28 ┘
 GP15..GP8 ── ULN2803A ── J1 OUT1-8 (alarms, disconnect contactor via relay4)
 J5 12 V ── D80 ── V+ ── R90 2k2 ── D90 PWR (optional, not fitted by default)
-J6/J7 bus: 1 A, 2 B, 3 GND to the RS485 module; pin 4 (+12 V) J6 <──> J7 only
+J6/J7 bus: 1 A, 2 B to the RS485 module; pin 4 (+12 V) J6 <──> J7 only;
+pin 3 (bus GND) J6 <──> J7, board GND ── F81 PTC ── pin 3
 ```
 
 ## Current: the shunt and the MCP3421

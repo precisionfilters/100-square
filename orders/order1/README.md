@@ -14,8 +14,8 @@ freely; turn them into decisions in the "Decided" list as they settle.
   carries the transceiver (THVD2410, v2), TERM, BIAS and an SM24CANB TVS. A
   problem with the module means a new module, not new main boards.
 - **Bus connector and LEDs (2026-12-06):** J6 / J7 are 4-pin XH (A, B,
-  GND, +12 V); ui2, bat1 and io16 keep their 12 V tabs and only pass pin 4
-  on, so the bus cables are XHP-4 with 2-pair 22 AWG stranded cable (A
+  GND, +12 V); ui2, bat1 and io16 keep their 12 V tabs and only pass pins
+  3 and 4 on (their GND joins pin 3 through an MF-R040 PTC, F81), so the bus cables are XHP-4 with 2-pair 22 AWG stranded cable (A
   twisted with B, +12 V with GND). io16 and bat1 lost their per-channel
   LEDs and 2k2s (io16's inputs got 10k loads instead); each Pico board has
   an optional power LED (D90 + R90 2k2; not fitted on bat1 by default).

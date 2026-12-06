@@ -21,6 +21,7 @@ described here; its Modbus map is in
  J8, J9 encoders ──> 10k pull-up, 10k + 10n filter ──> GP27, GP26, GP22 / GP21, GP20, GP19
  J6/J7 bus (1 A, 2 B, 3 GND) <── U4 RS485 module <── GP18 TX, GP17 RX, GP16 DE
  J6/J7 pin 4 (+12 V): J6 <──> J7 only, not used on this board
+ J6/J7 pin 3 (bus GND): J6 <──> J7, board GND ── F81 PTC ── pin 3
  J5 12 V ──> D80 ──> V+ (LED bank) and D81 -> U5 R-78E5.0-0.5 -> +5 V (LCD, U6) and D82 -> VSYS
  V+ ──> R90 2k2 ──> D90 PWR (optional)
 ```
@@ -139,9 +140,11 @@ described here; its Modbus map is in
     blade value).
 - **12 V from the tabs, not the bus.** The bus's pin 4 carries 3 A for a
   whole chain, too little for ui2's 1.15 A next to the other boards, so ui2
-  keeps J5 / J50 and only passes pin 4 from J6 to J7. Make the J50 wire the
-  heavier, shorter one, so the LED bank's return current mostly stays off
-  the bus cable's 22 AWG GND wire.
+  keeps J5 / J50 and only passes pin 4 from J6 to J7. Pin 3 (the bus GND)
+  is passed through too and joins ui2's GND only through F81 (MF-R040 PTC):
+  the LED bank's return current takes the J50 wire (make it the heavier,
+  shorter one), and if J50 comes off, F81 trips instead of loading the bus
+  cable's 22 AWG GND wire.
 
 ### Idle draw (estimated, backlight off)
 

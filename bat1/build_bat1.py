@@ -133,6 +133,7 @@ OUT_ROW = {n: J1_Y0 + 5.08 * ((9 - n) + 1) for n in range(1, 9)}   # OUT1 at the
 # too much for the bus's 3 A, so it keeps its 12 V tabs and only passes
 # pin 4 on from J6 to J7
 BUS_POWER = "thru"
+GND_PTC_POS = (81.788, 87.884, 0)   # F81: board GND -> bus GND (J6 / J7 pin 3)
 PWR_LED_AT = (31.242, 21.844)     # power LED: optional, not fitted by default on bat1 (4.4 mA)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
@@ -159,8 +160,8 @@ assert set(ROUTE_ORDER) | {"GND@pico"} >= set(pad_info), set(pad_info) - set(ROU
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18, 23, 28, 33, 38)]
 # the bus 12 V first: wide, along the right edge
-WID["+12V_BUS"] = 1.5
-ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
+WID["+12V_BUS"] = WID["GND_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "GND_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "GND_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     if nn == "GND@pico":
         route_net("GND", only=PICO_GND)

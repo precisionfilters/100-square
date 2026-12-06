@@ -24,12 +24,18 @@ silk("1", RS485_X + 1.6, RS485_Y, 0.8)
 for y0 in (J6_Y, J7_Y):
     for k, txt in enumerate(("A", "B", "G", "12V") if BUS_POWER else ("A", "B", "G")):
         silk(txt, JST_X - 5.1, y0 + 2.5 * k, 0.8)
-silk("RS485 MODBUS", 88.6, (J6_Y + J7_Y) / 2 + 2.5, 0.8, rot=90)
+silk("RS485 MODBUS", 88.2, (J6_Y + J7_Y) / 2 + 2.5, 0.8, rot=90)
 fps["U4"].Reference().SetVisible(False)
 
 # --- 5 V supply (top edge, right of the Pico) ---
 for _txt, _p in PSU_SILK_POS.items():
     silk(_txt, _p[0], _p[1], 0.8, rot=_p[2] if len(_p) > 2 else 0)
+# --- bus GND PTC (pass-through boards) ---
+if BUS_POWER == "thru":
+    _g = GND_PTC_POS
+    _gs = globals().get("GND_PTC_SILK", (_g[0] + 2.5, _g[1] + 3.3) if _g[2] == 0 else (_g[0] + 3.3, _g[1] - 2.5, 90))
+    silk("BUS GND PTC", _gs[0], _gs[1], 0.8, rot=_gs[2] if len(_gs) > 2 else 0)
+    fps["F81"].Reference().SetVisible(False)
 # --- power LED (optional fit) ---
 if PWR_LED:
     _dx, _dy = PWR_LED["D90"][:2]
@@ -52,8 +58,10 @@ for ref in ("D81", "D82"):
 for k, txt in enumerate((
         "RS485 / MODBUS RTU: plug-in module in U4",
         ("J6 J7: 1 = A  2 = B  3 = GND  4 = +12V (daisy chain)" if BUS_FEED
-         else "J6 J7: 1 A 2 B 3 GND 4 +12V passed on (not used here)" if BUS_POWER
+         else "J6 J7: 1 A 2 B 3 GND 4 +12V passed on; 3 via F81" if BUS_POWER
          else "J6 J7: 1 = A  2 = B  3 = GND (daisy chain)"),
-        "TERM and BIAS jumpers: on the module",
-        "BIAS: 2k7 A->3V3 B->GND (PC adapter only)")):
+        *(("TERM, BIAS (2k7, 1 board per bus): module",
+           "12V: max %s A, F80 %s, bus fuse 3 A" % (BUS_MAX, BUS_PTC)) if BUS_FEED
+          else ("TERM and BIAS jumpers: on the module",
+                "BIAS: 2k7 A->3V3 B->GND (1 board per bus)")))):
     silk(txt, RS485_BACK[0], RS485_BACK[1] + 1.55 * k, 0.85 if k == 0 else 0.8, layer=pcbnew.B_SilkS)

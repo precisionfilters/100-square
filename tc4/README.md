@@ -123,7 +123,12 @@ settings), except outputs are 8 bits and there are 8 inputs, plus:
   passed from J6 to J7** for the bus-fed boards further on (level8, tank5,
   ac2, dc3, ohm1, tach2); nothing on this board uses it.
 - Make the **J50 GND wire the heavier, shorter one**, so the output bank's
-  return current mostly stays off the bus cable's thin GND wire.
+  return current has a good path: 16 AWG or heavier, to the same ground
+  point as the bus feed's GND. Bus pin 3 is passed straight from J6 to J7
+  and joins this board's GND only through **F81** (MF-R040 PTC), so little
+  load current takes the bus cable's GND; if J50 comes off, F81 trips and
+  the board stops instead of running its load current over the 22 AWG
+  wire. The RS485 reference needs no current, so the bus keeps working.
 - **Bus cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG
   stranded, **A twisted with B** and **+12 V twisted with GND**. Don't use
   solid Cat5: it crimps poorly. A shield is optional; connect it at one end
@@ -172,5 +177,5 @@ The 12 V input, RS485, USB, the OUT-SINK bank (J1) and the IN bank (J2) are the 
 | J1 OUT1-8 | ULN2803A, flyback diodes to V+ | N1-N4: nothing is harmed. **Known limit:** a shorted load, or 12 V on an output while it is on, burns the ULN2803A |
 | J2 IN1-8 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail (plus 1.2 mA in the 10k load). N2: a reversed 14.6 V on an input passes about 1.5 mA through the 10k load, harmless. N3 / N4: wrong reading only |
 | J11-J14 TC1-4 | 10n across the pair only; the MAX31855K reports open / short faults | N1: a thermocouple is a millivolt source, harmless. N2 with insulated probes: harmless. N3, T+ / T- swapped: reads wrong (backwards from the cold junction). N4, a lead touching ground: SCG fault, no reading. **Known limit:** a grounded-junction probe, or a lead on grounded metal with a ground offset over 0.3 V (or N2 installed: 14.6 V), damages the MAX31855. Use insulated-junction probes |
-| J6 / J7 +12 V (pin 4) | Passed J6 -> J7 only; not connected on this board | N1-N4: nothing on this board. The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
+| J6 / J7 +12 V (pin 4) and GND (pin 3) | Pin 4 passed J6 -> J7 only, not connected on this board; pin 3 passed J6 -> J7, joined to this board's GND through F81 (MF-R040 PTC) | N1, N2, N4: nothing on this board. J50 off: F81 trips, the board stops, the bus keeps working. N3, a bus cable with pins 3 and 4 swapped: the chain's 12 V lands on pin 3, and F81 (to this board's GND, which J50 ties to the supply negative) trips; a hard short can blow the chain's 3 A fuse as well. Nothing else is harmed (`../DESIGN.md` section 10). The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

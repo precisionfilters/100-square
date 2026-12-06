@@ -1,14 +1,13 @@
 # Silkscreen: legends and reference placement (exec'd by build_tank5.py)
 
-# title: top left, above the 12 V tabs; notes: top right, beside the 5 V supply
+# title: top left; notes: top right, beside the 5 V supply
 silk("100-square TANK5 v1", 22.0, 2.4, 1.2)
 silk("3 probe tanks + 2 pressure tanks", 22.0, 4.7, 0.8)
 for _k, _t in enumerate(("Pico RP2040", "RS485 Modbus RTU", "setup: USB/Modbus")):
     silk(_t, 83.0, 2.6 + 1.6 * _k, 0.8)
 
-# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply ---
-silk("12V IN: J6 / J7 pin 4", 15.5, 7.4, 0.8)
-silk("max 0.15 A, F80 PTC 0.25 A", 15.5, 9.0, 0.8)
+# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply;
+#     max current and PTC are in the back RS485 notes (lib/pico_rs485_silk.py) ---
 for _r in ("F80", "D80"):
     fps[_r].Reference().SetVisible(False)
 silk("PTC", BUS_POWER_POS["F80"][0], BUS_POWER_POS["F80"][1] + 2.6, 0.8)

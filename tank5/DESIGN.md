@@ -25,7 +25,7 @@ U7 SCL3300 ── SPI0 GP2-GP5
 J9 PUMP 12 V ─[47k R22]─┬─ GP22
                    3V3 Zener D1 + 100n C12
 
-J6/J7 pin 4 +12V_BUS ─[F80 PTC 0.25 A]─ D80 1N5822 ─ V+ ─ D81 ─ U5 5 V ─ Pico
+J6/J7 pin 4 +12V_BUS ─[F80 PTC 0.40 A]─ D80 1N5822 ─ V+ ─ D81 ─ U5 5 V ─ Pico
                                                V+ ─[2k2 R90]─ D90 PWR (optional)
 ```
 
@@ -120,12 +120,16 @@ Pico board (the high-current ones keep their tabs and only pass pin 4 on).
   need 35 mm of edge; between the IN header's 4 mm pull room and the corner
   standoff there is 34. Two 4-pin housings fit with 1 mm to spare.
 - **Pin order.** A, B, GND as on the old 3-pin bus, so pins 1-3 mean the same;
-  12 V on pin 4, next to GND only: a wire one slot over gives a reversed
-  supply (blocked by D80 and D81) or swaps GND with B (bus doesn't work).
+  12 V on pin 4, next to GND only: a wire one slot over swaps GND with B
+  (bus doesn't work) or gives a reversed supply. D80 blocks that on a board
+  with no other ground; a pass-through board beyond the swap trips its
+  F81, and any other ground path (a grounded sensor, a laptop on USB) shorts
+  the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10).
 - **Per-board PTC.** The chain is fused once at its start (3 A, the XH
-  contacts' rating), too big to protect a board. F80 (MF-R025, 0.25 A hold,
-  0.5 A trip, 1.5 x this board's 0.15 A rounded up) trips on a fault here and
-  leaves the rest of the chain running. D80 stays as on the tab boards.
+  contacts' rating), too big to protect a board. F80 (MF-R040, 0.40 A hold,
+  0.25 A at 60 C: 1.25 x this board's 0.15 A even in a hot bay) trips on an
+  overload here and leaves the rest of the chain running (a hard short can
+  blow the chain's fuse too; use a time-delay one). D80 stays as on the tab boards.
 - **The 12 V pass-through** is a 1.5 mm trace between J6 and J7 pin 4: about
   3 A for a 10 C rise on 1 oz copper, the most the XH contacts carry.
 - **Shared ground.** The boards' 12 V return now shares the GND wire with
@@ -147,4 +151,4 @@ Pico about 25 mA at 5 V, the two muxes and U6 under 1 mA, U7 about 1.2 mA,
 two sensors 10-20 mA, the RS485 module up to 30 mA transmitting into a
 terminated bus: about 80 mA at 5 V, 40-50 mA at 12 V through the R-78E.
 The power LED, if fitted, adds 4.4 mA at 12 V ((12 - 0.4 - 2 V) / 2k2).
-**Max 0.15 A** allows a USB-less start-up surge and margin; F80 0.25 A.
+**Max 0.15 A** allows a USB-less start-up surge and margin; F80 0.40 A (0.25 A at 60 C).

@@ -37,6 +37,7 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 10,Wurth Elektronik,61202021621,"2x10 shrouded box header 2.54 mm, straight",ui2:2 bat1:1 io16:3 relay4:2,8,
 2,Wurth Elektronik,61201621621,"2x8 shrouded box header 2.54 mm, straight (ui2 J11)",ui2:1,1,
 10,JST,B4B-XH-A(LF)(SN),"JST XH 4-pin header, vertical (RS485 + 12 V bus J6 / J7)",ui2:2 bat1:2 io16:2,6,
+5,Bourns,MF-R040,"PTC resettable fuse, radial, 0.40 A hold, 60 V (F81: board GND -> bus GND)",ui2:1 bat1:1 io16:1,3,
 2,JST,B3B-XH-A(LF)(SN),"JST XH 3-pin header, vertical (bat1 shunt input)",bat1:1,1,
 4,JST,B2B-XH-A(LF)(SN),"JST XH 2-pin header, vertical",bat1:2,2,
 4,JST,B5B-XH-A(LF)(SN),"JST XH 5-pin header, vertical",ui2:2,2,

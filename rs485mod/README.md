@@ -15,7 +15,8 @@ module, not nine re-spun boards.
 of the bus-powered 4-pin connector) harms nothing: the THVD2410 takes
 +-70 V, the termination is AC (no DC through R1), the TVS stays off below
 26.7 V and the 2k7 bias resistors take it. The bus stops while the fault
-lasts. v1 (SP3485EN, SM712, 330R bias, DC termination) lost its TVS and
+lasts. That covers the modules; a PC's USB adapter on the bus may not
+survive it (see `../DESIGN.md` section 10). v1 (SP3485EN, SM712, 330R bias, DC termination) lost its TVS and
 bias resistors to that fault.
 
 ## Files
@@ -42,7 +43,7 @@ RS485 design (`../DESIGN.md` section 4) explains the values.
 | R5 | 10k | RO pull-up (RX idle-high while U1 transmits) |
 | R4 | 10k | DE pull-down (a booting board only listens) |
 | JP1, R1, C2 | TERM, 120R + 100n | AC termination: fit on the two boards at the ends of the bus. C2 passes the edges, blocks DC |
-| JP2, R2, R3 | BIAS, 2k7 | A to 3V3, B to GND, for a PC adapter on the bus (the THVD2410s need none): fit both shunts on one board per bus, **along the rows** (pins 1-2 and 3-4: the two bars beside the header). 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them, but they reverse the bias and the idle bus reads as a 0 |
+| JP2, R2, R3 | BIAS, 2k7 | A to 3V3, B to GND: holds the idle bus at 2-3 V (A above B), so noise between frames can't read as data. Fit both shunts on one board per bus, a board that is on whenever the bus is used, **along the rows** (pins 1-2 and 3-4: the two bars beside the header). 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them, but they reverse the bias and the idle bus reads as a 0 |
 | J1 | 2 x 1x4 male pin header | The plug, underneath: two 1x4 pieces of standard square-pin header, cut from a 1x40 strip |
 
 ## Building one

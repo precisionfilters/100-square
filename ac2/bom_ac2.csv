@@ -22,13 +22,13 @@ C21 C22,2,10n 50 V,Ceramic 2.5 mm pitch,CT input filter
 C23,1,10u 16 V,Radial electrolytic 5 mm,VMID
 C24 C25 C26 C82,4,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; 5 V
 C81,1,1u 50 V,Ceramic 2.5 mm pitch,5 V regulator input
-F80,1,Bourns MF-R025,"Radial PTC, 0.25 A hold, 5.1 mm leads",This board's fuse on the bus's 12 V (board max 0.15 A)
-D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: F80 -> V+ (about 0.45 V drop)"
+F80,1,Bourns MF-R040,"Radial PTC, 0.40 A hold (0.25 A at 60 C), 5.1 mm leads; 7.4 x 3.1 mm, 13.7 mm tall: a dab of RTV against a neighbour holds it",This board's fuse on the bus's 12 V (board max 0.15 A)
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: F80 -> V+ (about 0.45 V drop); band (cathode) down on the square pad under the silk circle"
 D81,1,1N4001,DO-41 upright,Regulator input protection
 D82,1,1N5819,DO-41 upright,5 V into VSYS (ORed with USB)
 D1 D2 D3,3,LED 3 mm (high efficiency),LED 3 mm,L1 / L2 / FAULT
 J1 J2 J3,3,Keystone 1287-ST,6.35 mm quick-connect tab,Mains L1 / N / L2: use FULLY INSULATED female receptacles
-J10 J11,2,JST XH B3B-XH-A,3-pin vertical,CT1 / CT2: 1 = CT plug tip / 2 = sleeve / 3 = GND (shield; optional). 3-pin, so a 4-pin bus cable can't be plugged in
+J10 J11,2,JST XH B3B-XH-A,3-pin vertical,"CT1 / CT2: 1 = CT plug tip / 2 = sleeve / 3 = GND (shield; optional). 3-pin, so a 4-pin bus cable can't be plugged in"
 J6 J7,2,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Bus in / out: 1 = A  2 = B  3 = GND  4 = +12 V, straight through; this board runs from pin 4. Cable side: XHP-4 housing + SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded (A twisted with B, +12 V with GND)"
 -,2,SCT-013-050 (YHDC) or other 1 V-output CT,Split-core CT,Off-board; one per leg. Cut off the 3.5 mm plug and crimp an XHP-3 housing: plug tip wire to pin 1
 -,2,1 A fuse + line-rated in-line holder,e.g. 10 x 38 mm midget,Off-board; at the panel end of each hot tap

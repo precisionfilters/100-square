@@ -98,8 +98,10 @@ Compatibility rules:
   silkscreen next to the power terminal and in its README (worst case: every
   output bank at its limit plus logic and LEDs). Fuse the 12 V feed off-board at
   about 1.5 x that maximum, rounded up to a standard blade-fuse value. A
-  bus-fed board's fuse is its F80 PTC (hold current about 1.5 x its
-  maximum); the bus cable is fused once, at its start.
+  bus-fed board's fuse is its F80 PTC, sized for a hot bay: hold current
+  **at 60 C** at least 1.25 x the board's maximum (a PTC holds only about
+  65 % of its rated current at 60 C, 55 % at 70 C). The bus cable is fused
+  once, at its start.
 - **Power LED** on every Pico board (optional fit): D90 3 mm + R90 2k2 from
   V+, about 4.4 mA, on when 12 V reaches the board (tabs or bus), not from
   USB alone; silk "PWR". Not fitted on bat1 by default (battery drain).
@@ -151,7 +153,7 @@ The cases that must be survived, each on its own:
 | # | Case |
 |---|---|
 | N1 | **Board off, inputs live.** The board unpowered (12 V off, its fuse blown, or not yet connected) while its inputs, outputs, sensors, ribbons and RS485 bus are still live from the RV and the other boards |
-| N2 | **12 V reversed** at J5 / J50, on its own or with other boards on the same bus |
+| N2 | **12 V reversed** at J5 / J50, or on the bus cable's pin 4 (pins 3 and 4 swapped: every board beyond it), on its own or with other boards on the same bus |
 | N3 | **Pins swapped within one connector or group**: pin order, RS485 A / B, a sense pair or sensor wires swapped, IN / OUT tabs swapped, an unkeyed cable fitted reversed or one pin over |
 | N4 | **A short to GND** on an output or sensor wire (a chafed wire), where the board drives it |
 
@@ -170,12 +172,13 @@ Boards that talk to a PC or to each other do it over one shared RS485 bus,
 **Modbus RTU**, default **address 1, 19200 baud, 8N1** (address and baud set
 per board and kept in flash). USB stays as a second port where a board has it.
 
-- **Connector:** two **JST XH 3-pin, 2.5 mm, vertical** (B3B-XH-A) on the
+- **Connector:** two **JST XH 4-pin, 2.5 mm, vertical** (B4B-XH-A) on the
   right edge, wired straight through so boards daisy-chain:
-  **1 = A, 2 = B, 3 = GND.** Twisted pair for A/B; always run the GND wire.
-- **Standard position:** pin 1 of the two connectors at **(95.5, 63.0)** and
-  **(95.5, 79.0)**, rotated 270 (pins downward), below the right-edge bank
-  header: 16 mm apart, clear of the corner standoff, with the RS485 module
+  **1 = A, 2 = B, 3 = GND, 4 = +12 V** (see "12 V on the bus connector"
+  below). Twisted pair for A/B; always run the GND wire.
+- **Standard position:** pin 1 of the two connectors at **(95.5, 60.7)** and
+  **(95.5, 77.2)**, rotated 270 (pins downward), below the right-edge bank
+  header: 16.5 mm apart, clear of the corner standoff, with the RS485 module
   kept out of the connectors' finger room.
 - **Transceiver: the RS485 module** (`rs485mod/`, 23.4 x 16.2 mm), a small
   board that plugs into the main board's **U4** (two 1x4 female headers on
@@ -203,18 +206,25 @@ per board and kept in flash). USB stays as a second port where a board has it.
   connect it at one end only.
 - **12 V on the bus connector** (series standard 2026-12-06, first on
   tank5). J6 / J7 are JST-XH **4-pin**: 1 = A, 2 = B, 3 = GND, **4 = +12 V**,
-  straight through, at **(95.5, 60.7)** and **(95.5, 77.2)**. The board script
+  straight through. The board script
   sets `BUS_POWER` before exec'ing `lib/pico_rs485_block.py`:
   - `True` (**bus-fed**: level8, tank5, ac2, dc3, ohm1, tach2): no 12 V tabs;
-    pin 4 -> F80 PTC (`BUS_PTC`, hold about 1.5 x the board's maximum) ->
-    D80 -> V+, placed by `BUS_POWER_POS`. A fault trips that board's PTC,
-    not the chain.
+    pin 4 -> F80 PTC (`BUS_PTC`, hold at 60 C at least 1.25 x `BUS_MAX`,
+    the board's maximum; both are printed in the back RS485 notes) -> D80
+    -> V+, placed by `BUS_POWER_POS`. An overload trips that board's PTC,
+    not the chain; a hard short right at the board can blow the chain's
+    fuse as well, and a short on pin 4 before F80 always does.
   - `"thru"` (**pass-through**: io16, tc4, ui2, bat1, 1.05-2.2 A each): pin 4
     only runs from J6 to J7; the board keeps its 12 V tabs. Make its tab
-    GND wire the heavier, shorter one, so its load current mostly stays off
-    the bus cable's GND.
+    GND wire the heavier, shorter one (16 AWG or heavier, to the bus feed's
+    ground point). Pin 3 (the bus GND) is passed straight from J6 to J7
+    as well (1.5 mm) and joins the board's GND only through **F81**
+    (MF-R040 PTC, placed by `GND_PTC_POS`): the RS485 reference needs no
+    current, little load current takes the bus GND, and with J50 off F81
+    trips instead of loading the 22 AWG wire and XH contacts.
   The bus cable's 12 V is fused once at its start (3 A, the XH contact
-  rating): add up the bus-fed boards' maximums on one chain (0.1-0.25 A
+  rating; a time-delay fuse or a breaker, so a board's PTC gets the first
+  chance at a short): add up the bus-fed boards' maximums on one chain (0.1-0.25 A
   each). 4 pins, not 5: two 5-pin housings with their finger room don't fit
   between the IN header and the corner standoff. A mis-crimp can put 12 V
   on A / B: module v2 (THVD2410, AC termination, 2k7 bias) survives it, the
@@ -222,10 +232,15 @@ per board and kept in flash). USB stays as a second port where a board has it.
 - **Bias:** 2k7 A to 3.3 V and B to GND on the module's **BIAS** jumpers
   (a 2x2 header fitted with two shunts along its rows, marked by two bars on
   the silkscreen; 3V3 and GND sit on the diagonal, so shunts turned 90
-  degrees can't short 3V3, but they reverse the bias). The THVD2410s are
-  fail-safe and need no bias; fit it on one board per bus only when a PC
-  adapter is on the bus (and switch off the adapter's own 120 R). With AC
-  termination the idle bus then sits at 1-2 V across A-B.
+  degrees can't short 3V3, but they reverse the bias, the idle bus reads
+  0 and nothing gets through). **Fit it on one board per bus, a board that
+  is on whenever the bus is used.** The THVD2410s read a dead bus as 1, but
+  their thresholds are only +-40-200 mV and an AC-terminated bus has no DC
+  load at idle, so unbiased, noise between frames can read as start bits.
+  With AC termination the biased idle bus sits at 2-3 V across A-B. A PC
+  adapter: switch off its own 120 R (it would pull the bias to about 70 mV,
+  under its threshold); if it can't be switched off, put the adapter at one
+  end of the bus in place of that end's TERM.
 - **Power:** a board with an RS485 port must run from the 12 V input alone (the
   Pico boards: 1N5822 -> V+ -> 1N4001 -> R-78E5.0-0.5 switcher -> 1N5819 -> VSYS,
   top edge right of the Pico, the module body toward the edge).
@@ -305,15 +320,16 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | `tc4/` | TC4 v2 (I/O + thermocouples): Pico, 1 x OUT-SINK (8), 1 x IN (8), 4 x type-K (MAX31855K under each socket on the board's underside; Omega PCC-SMP sockets, TC1 on the left edge, TC2-TC4 on the bottom edge), no per-channel LEDs, RS485 Modbus + USB (4-pin bus, pin 4 passed through; 12 V tabs) | 1.15 A | 2 A | **Compliant** |
 | `ui2/` | UI board: Pico, 1 x 20x4 HD44780-type display (16x2 / 20x2 / 16x4 by setting) via a 74AHCT541 level buffer, 1 x OUT-SINK (8 LEDs, via MCP23017 + ULN2803A), 1 x IN-SW (8 buttons), 2 rotary encoders, RS485 Modbus + USB (4-pin bus, pin 4 passed through; 12 V tabs) | 1.15 A | 2 A | **Compliant** |
 | `level8/` | RV level sensor, 8 probes + common: Raspberry Pi Pico, 1 x PROBE (8), no per-channel LEDs, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.1 A | F80 PTC 0.25 A | **Compliant** |
-| `tank5/` | Every RV tank on one board: Pico, 2 x PROBE (16 probes, holding tanks), 2 pressure-sensor inputs + AUX into an MCP3424 (fresh tanks), SCL3300 tilt sensor, pump-running input, no LEDs; RS485 Modbus + USB, 12 V from the 4-pin bus (the first bus-fed board) | 0.15 A | F80 PTC 0.25 A on the board; the bus cable fused once (3 A) | **Compliant** |
+| `tank5/` | Every RV tank on one board: Pico, 2 x PROBE (16 probes, holding tanks), 2 pressure-sensor inputs + AUX into an MCP3424 (fresh tanks), SCL3300 tilt sensor, pump-running input, no LEDs; RS485 Modbus + USB, 12 V from the 4-pin bus (the first bus-fed board) | 0.15 A | F80 PTC 0.40 A on the board; the bus cable fused once (3 A) | **Compliant** |
 | `bat1/` | Battery monitor, one 200 A / 75 mV shunt: Pico, MCP3421 shunt ADC, battery voltage, 2 NTC inputs, 1 x OUT-SINK (8 alarm outputs, no LEDs), RS485 Modbus + USB (4-pin bus, pin 4 passed through; 12 V tabs) | 1.05 A (about 10 mA itself) | 2 A | **Compliant** |
 | `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 2 A | **Compliant** |
 | `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, a BRAKE tab for the breakaway switch, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines 15 A each, the tab's rating) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
-| `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.15 A (about 60 mA) | F80 PTC 0.25 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
+| `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.15 A (about 60 mA) | F80 PTC 0.40 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
 | `dc3/` | DC power monitor, 3 channels (one per edge), 0-60 V, 10 A each on the board or an external shunt: Pico, 3 x INA228 on plug-in adapters, 5 mR through-hole shunts, IN / OUT on 1287-ST tabs, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.1 A (about 60 mA) | F80 PTC 0.25 A | **Compliant** (no banks: a measurement board) |
-| `ohm1/` | Resistance meter, 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated measuring side (30 V DC tolerant): Pico, ADS1220 with ratiometric current source and divider ranges, ISO7741 + NME0509, 4 reed relays, short buzzer, 4 mm sockets on the bottom edge + JST-XH, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.1 A (about 70 mA) | F80 PTC 0.25 A | **Compliant** (no banks: a measurement board) |
-| `tach2/` | Two tach / pulse inputs, 0.1 Hz-100 kHz, +/-60 V: Pico, per channel a 100k / 22k differential divider with BAT46 clamps, LM2903 comparator, PWM-set threshold (MCP6024 buffers), 6-way DIP switch (SE, pull-ups, filters, hysteresis), 12 V / 5 V sensor power through a PTC, JST-XH; BC337 pulse output per channel; RS485 Modbus + USB, 12 V from the 4-pin bus | 0.25 A (about 15 mA itself) | F80 PTC 0.40 A | **Compliant** (no banks: a measurement board) |
+| `ohm1/` | Resistance meter, 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated measuring side (30 V DC tolerant): Pico, ADS1220 with ratiometric current source and divider ranges, ISO7741 + NME0509, 4 reed relays, short buzzer, 4 mm sockets on the bottom edge + JST-XH, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.15 A (about 125 mA) | F80 PTC 0.40 A | **Compliant** (no banks: a measurement board) |
+| `tach2/` | Two tach / pulse inputs, 0.1 Hz-100 kHz, +/-60 V: Pico, per channel a 100k / 22k differential divider with BAT46 clamps, LM2903 comparator, PWM-set threshold (MCP6024 buffers), 6-way DIP switch (SE, pull-ups, filters, hysteresis), 12 V / 5 V sensor power through a PTC, JST-XH; BC337 pulse output per channel; RS485 Modbus + USB, 12 V from the 4-pin bus | 0.25 A (about 15 mA itself) | F80 PTC 0.50 A | **Compliant** (no banks: a measurement board) |
 | `psu1/` | PSU1, 15 A backup supply: off-board Mean Well LRS-200-15 (14.9 V), back-to-back IRFB7440 AC switch, battery cut-off and run switch (N-FETs, charge-pump gate drive, LM339 logic), 13.8 V float charger, 15 A ATO auto-reset breaker, 7 LEDs, 1287-ST tabs; no mains on the board | n/a: it is the supply (15 A out) | F1 15 A on the output; 20 A ATO at the battery; T6.3 A at the AC inlet | **Outline and holes only**: no banks, no 12 V input, no RS485 (the supply) |
+| `lps1/` | LPS1, linear 12 V / 9 V / 5 V supply, 3 A (for the CNC machine): off-board 120 V toroid (15 VAC for 12 V), SB560 Schottky bridge, 2 x 10,000 uF, LM338T at the top edge for an off-board heatsink, voltage by two jumper pairs, TL431 + BT151 crowbar across the regulator's input, three ATO-fused outputs, 0 V-to-earth jumper, 2 LEDs, 1287-ST tabs; no mains on the board | n/a: it is a supply (3 A out) | F1 5 A main (the crowbar blows it); F2-F4 per output; T1.6A at the AC inlet | **Outline and holes only**: no banks, no 12 V input, no RS485 (a supply) |
 
 ### Archive (`archive/`, not part of the series)
 

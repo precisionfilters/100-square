@@ -68,13 +68,16 @@ power centre / transfer switch (power OFF)
 
 One 4-pin JST-XH carries the RS485 pair, GND and 12 V; J6 / J7 are wired
 straight through (1 = A, 2 = B, 3 = GND, 4 = +12 V), so one cable runs
-board to board. The board takes its 12 V from pin 4 through F80 (MF-R025 PTC,
-0.25 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
+board to board. The board takes its 12 V from pin 4 through F80 (MF-R040 PTC,
+0.40 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
 [../tank5/README.md](../tank5/README.md#bus-connector) (tank5 was the first
 board with it).
 
 - Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH
-  contacts' rating). A fault on this board trips F80, not the chain.
+  contacts' rating), a time-delay (slow-blow) fuse or a breaker. An
+  overload on this board trips F80, not the chain; a hard short right at
+  the board can blow the chain's fuse as well, and a short on pin 4 itself
+  always does.
 - Add up the bus-fed boards' maximum currents on one chain (this one
   0.15 A): under 3 A.
 - Unplugging a board's cable cuts RS485 and 12 V to every board beyond it.
@@ -134,6 +137,6 @@ The 12 V input, RS485, USB are the series' shared circuits; their results are in
 | Connection | Protection | Results |
 |---|---|---|
 | J1 L1 / J3 L2 / J2 N | 2 x 1.1M (1.6 kV each) into the AMC3330's isolated input; 1 A panel fuse | N1, board off with mains on: the AMC3330's high side is unpowered and 77 µA flows into its input clamp, harmless. N2: the mains side is isolated from the 12 V side. N3, L1 and L2 swapped: legs swapped against the CTs, power and PF wrong. L and N swapped: phase inverted, a false "legs in phase" flag. Known, out of scope: mains on the bus connector or on a CT connector destroys parts |
-| J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2, 12 V reversed on pin 4: D80 blocks (and D81). N4, short on this board: F80 trips; the rest of the chain keeps running |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.40 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or a cable with pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path (a grounded sensor, a laptop on USB) shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 (V+ or its loads) trips F80 and the rest of the chain keeps running; a hard short may blow the chain's fuse too, and a short on pin 4 or its track to F80 always does |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |
 | J10 / J11 CT (1 tip, 2 VMID, 3 GND) | 10k / 15k divider, 10n; voltage-output CT (1 V at rating) with its own burden | N1, board off with load current flowing: under 0.1 mA into the MCP3208. N2: the CT floats. N3, CT backwards on the wire or tip / sleeve swapped: power reads negative and the CT-reversed flag is set. CT1 and CT2 swapped: readings on the wrong leg. N4: a tip on GND reads wrong. **Known limit:** a current-output CT with no burden (SCT-013-000) is not supported and can destroy U6 and R21 |

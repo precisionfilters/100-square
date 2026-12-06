@@ -21,8 +21,8 @@ datasheets (2026-12-03); layout notes under "Layout" at the end.
  Pico GP9 CS    ─────────────────────────►         ─► CS   │  24-bit  ─ AIN1 ← S- (10k)
  Pico GP8 MISO  ◄─────────────────────────  D      ◄─ DOUT/DRDY       ─ AIN2 ← buffer of FP (10k)
                                         │          │                  ─ AIN3 → IDAC1 → 100R → FP → F+
- GP2-5 ─ ULN2003A ─ reed coils K1-K4 ════╪══ contacts                  ─ REFP0 = RT ← FM ← F-;  Rref 1k50 RT → AGND
- GP6 PWM ─ ULN2003A ─ buzzer            │  K1 S+↔F+, K2 S-↔F- (2-wire, each through 2k2)
+ GP2-5 ─ TBD62003A ─ reed coils K1-K4 ═══╪══ contacts                  ─ REFP0 = RT ← FM ← F-;  Rref 1k50 RT → AGND
+ GP6 PWM ─ TBD62003A ─ buzzer            │  K1 S+↔F+, K2 S-↔F- (2-wire, each through 2k2)
  GP19-22 ─ LEDs                          │  K4 AVDD → 9M1 → 1M00 → FP (divider on); K3 shorts the 9M1
  GP16/17/18 RS485 (series block)         │  MCP6022 follower of FP: ADC buffer and guard driver
 ```
@@ -286,19 +286,25 @@ Standex **SIL12-1A72-71Q** (SIL, 1 Form A, 12 V coil 1000 Ω = 12 mA;
 option Q = built-in diode **and** magnetic shield, which matters with four
 reeds 5.7 mm apart; 200 V / 0.5 A / 10 W switching, 250 V across the open
 contact, 10^10 Ω across it (typical), 1 kV DC coil to contact). Coils on
-**V+**, driven by a **ULN2003A** (DIP-16, COM to V+) from GP2-GP5 (table
+**V+**, driven by a **TBD62003APG** (Toshiba; DIP-16, the ULN2003A's
+pinout, COM to V+) from GP2-GP5 (table
 under "Pico pins"; channels 1 and 2 spare, inputs grounded).
 
 Why 12 V coils: pull-in is 8.4 V maximum at 20 °C and rises 0.4 %/°C, so
-9.7 V at 60 °C and 10.1 V at the relay's 70 °C limit. The coil gets V+
-less the ULN2003A's 0.7-0.9 V. Since 2026-12-06 V+ comes from the bus
-cable's pin 4 through F80 (MF-R025: 1.95 ohm new, 3.0 ohm at most after a
-trip, so up to 0.3 V at 0.1 A) and D80 (0.45 V): with 12.05-14.65 V at the
-bus's start, V+ is 11.3-14.2 V less the cable's drop, and the coil
-10.4-13.5 V less that drop. The cable drops about 0.1 V per amp of the
-chain's bus-fed current per metre (out and back, 22 AWG). Keep that under
-0.7 V at ohm1 (pull-in at 60 °C), e.g. 0.85 A (every bus-fed board at its
-maximum) over 8 m; nearer the bus's start is better. The first draft's SIL05-1A72-71D (option D:
+9.7 V at 60 °C and 10.1 V at the relay's 70 °C limit (or with a warm coil).
+Budget from the lowest supply the RV runs on, 11.6 V (psu1 cuts the
+battery there): since 2026-12-06 V+ comes from the bus cable's pin 4
+through F80 (MF-R040: 1.29 ohm at most after a trip, 0.2 V at 0.15 A) and
+D80 (0.45 V), and U10 is a DMOS TBD62003APG (under 3 ohm on: 0.04 V at a
+coil's 12 mA). The coil gets 11.6 - 0.2 - 0.45 - 0.04 = 10.9 V less the
+cable's drop, so **the cable may drop at most 0.8 V to ohm1** (10.1 V
+pull-in). It drops about 0.1 V per amp of the chain's bus-fed current per
+metre (out and back, 22 AWG), plus about 0.02 V per board passed (XH
+contacts), plus a pass-through board's load current sharing the GND wire
+(BOARD_SERIES.md section 4): e.g. 0.85 A (every bus-fed board at its
+maximum) over 6 m. Nearer the bus's start is better. A ULN2003A in U10
+fits the socket but drops 0.7-0.9 V (Darlington), which this budget can't
+spare: use the TBD62003APG. The first draft's SIL05-1A72-71D (option D:
 diode, no shield) got 4.1-4.3 V against a pull-in of 4.06 V at 60 °C: no
 margin.
 Pins: contacts 1 and 7 (the two ends), coil 3 (+) and 5 (−) in the middle,
@@ -375,7 +381,7 @@ burning (a repair, not a fire).
 |---|---|---|---|---|---|
 | F+, F- (jacks and XH-4 pins 1, 4) | 330R 2 W flameproof, BAV199 to the clamped rail | Up to 30 V DC: 34 mA into the 5V6 Zener (back-powering the ADS1220 to about 5.7 V, inside its rating; the 1N5819 keeps it out of the LDO); nothing hot. Up to 50 V: 330R at 1.4 W | Isolated side not involved | F+ / F- swapped: same reading (current direction only matters for diodes in the DUT) | Isolated: a terminal on the RV chassis does nothing. Terminals shorted together: reads 0, SHORT |
 | S+, S- (jacks and XH-4 pins 2, 3) | 10k 0.6 W, BAV199; 2k2 0.6 W in series with K1 / K2 | 30 V: 2.4 mA each | - | Sense clips on the wrong DUT ends with 2-wire selected, on a live circuit: K1 / K2 pass at most 14 mA through the 2k2. S+ / S- swapped in 4-wire: status "sense reversed", magnitude still right. Force and sense swapped (F+ ↔ S+): still a correct 4-wire reading | As above |
-| Bus J6 / J7 (12 V on pin 4, RS485) | F80 PTC 0.25 A, D80, RS485 module v2 in U4 | This board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board | D80 blocks a reversed pin 4 | A / B swapped: no comms, no damage. A mis-crimp with 12 V on A or B: the bus stops while it lasts, nothing harmed (module v2) | A short on this board trips F80; the rest of the chain keeps running |
+| Bus J6 / J7 (12 V on pin 4, RS485) | F80 PTC 0.40 A, D80, RS485 module v2 in U4 | This board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board | D80 blocks a reversed pin 4 (other ground paths: `../DESIGN.md` section 10) | A / B swapped: no comms, no damage. A mis-crimp with 12 V on A or B: the bus stops while it lasts, nothing harmed (module v2) | An overload on this board trips F80; the rest of the chain keeps running (a short on pin 4 before F80 blows the chain's fuse) |
 | Buzzer, LEDs | On the board only | - | - | - | - |
 
 Out of scope, recorded: mains or anything above about 58 V on the
@@ -387,9 +393,9 @@ jacks.
 
 - **Buzzer:** Same Sky **CEM-1206S** (12 mm magnetic transducer, externally
   driven, 5 V, 2.4 kHz, 47 Ω, 45 mA max, 9.5 mm tall, pins 6.5 mm apart),
-  from 5 V through 33R to ULN2003A channel 3 (62 mA peak, about 31 mA at
+  from 5 V through 33R to TBD62003APG channel 3 (62 mA peak, about 31 mA at
   50 % duty), driven by PWM on GP6 at holding 5's pitch (default
-  2400 Hz) with duty = volume (holding 4, 0 = mute). The ULN's COM diode
+  2400 Hz) with duty = volume (holding 4, 0 = mute). The driver's COM diode
   clamps its kick.
 - **Power LED** D90 (silk "PWR", 3 mm, optional fit) with R90 2k2 from V+,
   about 4.4 mA: on when 12 V reaches the board, not from USB alone.
@@ -421,13 +427,13 @@ jacks.
 - The 4-pin bus connectors J6 / J7 (JST-XH B4B-XH-A: 1 A, 2 B, 3 GND,
   4 +12 V, straight through) at the series positions, pin 1 at (95.5, 60.7)
   and (95.5, 77.2). No 12 V tabs: the board runs from pin 4 through F80
-  (MF-R025 PTC, 0.25 A hold, above the RS485 module by J6) and D80.
+  (MF-R040 PTC, 0.40 A hold, above the RS485 module by J6) and D80.
 
 ## Pico pins
 
 | GP | Use |
 |---|---|
-| 2 | K1 via ULN2003A channel 7 |
+| 2 | K1 via TBD62003APG channel 7 |
 | 3 | K4 via channel 6 |
 | 4 | K3 via channel 5 |
 | 5 | K2 via channel 4 |
@@ -440,18 +446,20 @@ jacks.
 | 16, 17, 18 | RS485 DE, RX, TX (series block) |
 | 25 | Pico LED: blinks per reading |
 
-The order comes from the layout: GP2-6 sit beside the ULN2003A's inputs in
+The order comes from the layout: GP2-6 sit beside the TBD62003APG's inputs in
 the order those run (so the tracks don't cross), and GP8-11 beside the
 ISO7741's Pico-side pins. GP7 and GP12-15 are spare.
 
 ## Own consumption
 
-At 5 V: Pico 25 mA, RS485 module 1 mA, buzzer 31 mA, LEDs 5 mA, isolated
-supply about 40 mA (15 mA at 9.3 V at 77 %, plus the NME0509's own loss) =
-about 100 mA, so about 50 mA from 12 V through the R-78E. The relays take
-48 mA straight from V+ with all four on: about 100 mA from 12 V in all, plus
-4.4 mA for the power LED if fitted. The silkscreen says **max 0.1 A** (like
-dc3); F80 (MF-R025, 0.25 A hold) is the board's fuse on the bus's 12 V.
+At 5 V: Pico 25 mA, RS485 module up to 30 mA (transmitting into a
+terminated bus; 1 mA listening), buzzer 31 mA, LEDs 5 mA, isolated supply
+about 40 mA (15 mA at 9.3 V at 77 %, plus the NME0509's own loss) = about
+130 mA, so about 75 mA from 12 V through the R-78E (D81 in front, about
+80 %). The relays take 48 mA straight from V+ with all four on: about
+125 mA from 12 V in all, plus 4.4 mA for the power LED if fitted. The
+silkscreen says **max 0.15 A**; F80 (MF-R040, 0.40 A hold, 0.25 A at 60 C)
+is the board's fuse on the bus's 12 V.
 
 ## Draft Modbus map (board type 8)
 
@@ -524,7 +532,7 @@ No choices are open.
 Built by `build_ohm1.py` (placement, routing, pours, silk), 0 DRC
 violations / 0 unconnected, isolation gap checked, connector room checked.
 
-- **Pico side** (top and right): the Pico, the RS485 block, the ULN2003A
+- **Pico side** (top and right): the Pico, the RS485 block, the TBD62003APG
   driving the relay coils and the buzzer, the four lights.
 - **Isolated side** (left and bottom): the relays K4 K3 K1 K2 down the left
   edge, the ISO7741 and NME0509 astride the gap, the LDOs below them, the

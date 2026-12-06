@@ -192,7 +192,7 @@ def pick_symbol(ref, value, fpname):
         return "74xx", "74AHCT541"
     if "74HC4051" in v:
         return "74xx", "74HC4051"
-    if "3485" in v or v == "RS485MOD":
+    if "3485" in v or "THVD24" in v or v == "RS485MOD":
         # MAX3485 and SP3485 share the pinout and KiCad's parent symbol; the
         # library's MAX3485 entry has an empty footprint field, which trips
         # ERC's lib_symbol_mismatch once flattened, so draw it with SP3485CP's
@@ -225,12 +225,22 @@ def pick_symbol(ref, value, fpname):
     for d in ("1N4001", "1N5819", "1N5822", "1N4148"):
         if d in v:
             return "Diode", d
+    if v.startswith("SB5") or v.startswith("SR5"):    # 5 A Schottky, DO-201AD: 1 = K
+        return "Device", "D_Schottky"
     if v in ("3V3",) or "ZENER" in v or v.startswith("BZX"):
         return "Device", "D_Zener"
     if "BAT85" in v:
         return "Diode", "BAT85"
     if "BC337" in v:
         return "Transistor_BJT", "BC337"
+    if "BC327" in v:
+        return "Transistor_BJT", "BC327"
+    if "LM338" in v or "LM317" in v:          # TO-220: 1 ADJ, 2 OUT, 3 IN
+        return "Regulator_Linear", "LM317_TO-220"
+    if "TL431" in v:                          # TO-92: 1 REF, 2 A, 3 K
+        return "Reference_Voltage", "TL431LP"
+    if v.startswith("BT151"):                 # SCR, TO-220: 1 K, 2 A, 3 G
+        return "Device", "Q_SCR_KAG"
     if "LED" in f:
         return "Device", "LED"
     if "R_Array_SIP9" in f:
@@ -241,6 +251,8 @@ def pick_symbol(ref, value, fpname):
         return "Device", "R_Potentiometer_Trim"
     if f.startswith("R_Axial") or f.startswith("R_Bare_Metal"):
         return "Device", "R"
+    if v.startswith("MF-R"):               # Bourns radial PTCs (on a disc-capacitor outline)
+        return "Device", "Polyfuse"
     if f.startswith("C_Disc") or f.startswith("CP_Radial"):
         return "Device", "C"
     if "IDC-Header_2x10" in f:

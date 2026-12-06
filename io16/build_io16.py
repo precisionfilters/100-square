@@ -137,6 +137,7 @@ for n in range(1, 9):
 # too much for the bus's 3 A, so it keeps its 12 V tabs and only passes
 # pin 4 on from J6 to J7
 BUS_POWER = "thru"
+GND_PTC_POS = (84.582, 93.472, 0)   # F81: board GND -> bus GND (J6 / J7 pin 3)
 PWR_LED_AT = (31.242, 21.844)     # power LED (optional fit), below D80
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
@@ -164,8 +165,8 @@ ROUTE_ORDER += ["GND"]
 assert set(ROUTE_ORDER) >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 
 # the bus 12 V first: wide, along the right edge
-WID["+12V_BUS"] = 1.5
-ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
+WID["+12V_BUS"] = WID["GND_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "GND_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "GND_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     route_net(nn)
     print("routed", nn)

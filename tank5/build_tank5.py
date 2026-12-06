@@ -227,7 +227,8 @@ PSU_SILK = {"100n": (83.4, 12.8)}     # beside C82: R3 sits under the default sp
 # JST-XH, daisy-chained; no 12 V tabs. F80 (PTC, 1.5 x the 0.15 A maximum,
 # rounded up) and D80 stand below the RS485 module, beside J7.
 BUS_POWER = True
-BUS_PTC = "MF-R025"
+BUS_PTC = "MF-R040"
+BUS_MAX = "0.15"            # A from 12 V, printed on the back
 BUS_POWER_POS = {"F80": (80.1, 92.7, 90), "D80": (85.6, 92.7, 90)}
 PWR_LED_AT = (73.66, 89.408)      # power LED (optional fit), left of F80
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())

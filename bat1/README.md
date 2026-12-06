@@ -35,8 +35,8 @@ battery −  ── SHUNT ──────────────────
 ```
 
 - **Only the shunt connects to the battery negative post.** Every charger,
-  the inverter, the chassis bond and every board's GND go to the shunt's load
-  side. Anything that bypasses the shunt is invisible, and the state of
+  the inverter, the chassis bond and every board's GND (the bus cable's GND at
+  its 12 V feed point too) go to the shunt's load side. Anything that bypasses the shunt is invisible, and the state of
   charge drifts.
 - **Kelvin sense:** use a separate twisted pair from the shunt's small sense
   screws, not the big bolts, with a 0.5-1 A fuse at the shunt end of each
@@ -53,7 +53,12 @@ battery −  ── SHUNT ──────────────────
   passed from J6 to J7** for the bus-fed boards further on (level8, tank5,
   ac2, dc3, ohm1, tach2); nothing on this board uses it.
 - Make the **J50 GND wire the heavier, shorter one**, so the output bank's
-  return current mostly stays off the bus cable's thin GND wire.
+  return current has a good path: 16 AWG or heavier, to the same ground
+  point as the bus feed's GND. Bus pin 3 is passed straight from J6 to J7
+  and joins this board's GND only through **F81** (MF-R040 PTC), so little
+  load current takes the bus cable's GND; if J50 comes off, F81 trips and
+  the board stops instead of running its load current over the 22 AWG
+  wire. The RS485 reference needs no current, so the bus keeps working.
 - **Bus cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG
   stranded, **A twisted with B** and **+12 V twisted with GND**. Don't use
   solid Cat5: it crimps poorly. A shield is optional; connect it at one end
@@ -77,7 +82,7 @@ battery −  ── SHUNT ──────────────────
 | J2 SHUNT (JST-XH 3) | 1 = shunt battery side, 2 = shunt load side, 3 = battery + |
 | J3, J4 NTC (JST-XH 2) | 10k NTC between pins 1 and 2 |
 | J1 OUT1-8 (20-pin bank, OUT-SINK) | Series pinout: 1,3 = V+, 5-19 = OUT1-8, even = GND. Up to about 300 mA per output |
-| J6, J7 bus (JST-XH 4-pin, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V (pin 4 only passed from J6 to J7; this board runs from its tabs) |
+| J6, J7 bus (JST-XH 4-pin, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V (pins 3 and 4 passed from J6 to J7; this board runs from its tabs, and its GND joins pin 3 through F81) |
 | J5 +12 V / J50 GND | Series-standard 6.35 mm tabs, reverse-polarity protected (D80). **12 V current: about 10 mA for the board itself; 1.05 A max with the output bank fully loaded; fuse at 2 A** |
 
 ## Pico pin map
@@ -130,5 +135,5 @@ The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared cir
 | J2 pins 1, 2 shunt | 10k each + 100n into the MCP3421 (its inputs take 2 mA) | N1: the shunt sits near 0 V, nothing flows. N2 installed: the shunt is 14.6 V below the board's GND, 1.4 mA per input. N3, pins 1 and 2 swapped: the current's sign flips. N4: reads wrong |
 | J2 pin 3 battery + | 47k / 10k into GP26 | N1: about 0.25 mA into the dead rail. N3, pin 3 swapped with pin 1 or 2: 14.6 V through 10k, 1.4 mA into the MCP3421, inside its 2 mA; reads wrong, nothing is harmed. N4: the sense fuse blows |
 | J3 / J4 NTC | 10k pull-up, 100n, straight to GP27 / GP28 | N1 / N2: passive, nothing live. N3: an NTC has no polarity; J3 and J4 swapped swaps the readings. N4: reads a short fault. Known, out of scope: 12 V on an NTC pin destroys the Pico |
-| J6 / J7 +12 V (pin 4) | Passed J6 -> J7 only; not connected on this board | N1-N4: nothing on this board. The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
+| J6 / J7 +12 V (pin 4) and GND (pin 3) | Pin 4 passed J6 -> J7 only, not connected on this board; pin 3 passed J6 -> J7, joined to this board's GND through F81 (MF-R040 PTC) | N1, N2, N4: nothing on this board. J50 off: F81 trips, the board stops, the bus keeps working. N3, a bus cable with pins 3 and 4 swapped: the chain's 12 V lands on pin 3, and F81 (to this board's GND, which J50 ties to the supply negative) trips; a hard short can blow the chain's 3 A fuse as well. Nothing else is harmed (`../DESIGN.md` section 10). The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

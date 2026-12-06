@@ -60,9 +60,11 @@ pin (5, 7 ... 19):
       wet/dry discrete inputs and raw-signal registers match what USB shows.
 - [ ] Two boards chained by one 4-pin cable, 12 V into the first: both power
       up and both answer on Modbus.
-- [ ] Trip F80: supply limited to 1 A, short V+ (D80's cathode, the band) to
-      GND for 10 s. F80 heats and cuts this board; 12 V stays on J7 pin 4 for
-      the next board. Remove the short: this board restarts within a minute.
+- [ ] Trip F80: supply limited to 2 A, short V+ (D80's cathode, the band) to
+      GND for up to 60 s. Until F80 trips the supply sits at its limit and the
+      next board browns out; once F80 is hot and has cut this board, 12 V is
+      back on J7 pin 4 for the next board. Remove the short: this board
+      restarts within a minute.
 
 ## Protection
 
