@@ -11,7 +11,7 @@ D11-D17,7,BZX55C3V3 / BZX79-C3V3 (3.3 V Zener),DO-35 mounted upright,Input clamp
 C11-C17,7,100n,Ceramic disc 2.5 mm pitch,Input filter (5 ms with the 47k)
 R21-R27,7,2k2,1/4 W axial mounted upright,Input LED resistors (~4 mA at 12 V; use 4k7 for 24 V)
 D21-D27,7,3 mm LED,LED_D3.0mm,Input indicators
-U4,1,RS485 module (rs485mod),8-pin DIP socket (machined),"Series RS485 block: socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
+U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
 J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND. Cable side: XHP-3 housing + SXH-001T-P0.6 crimps
 U5,1,R-78E5.0-0.5 (RECOM),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge as on the silkscreen),12 V -> 5 V switching module for the Pico (7805 pinout; series standard). Traco TSR 0.5-2450 also fits
 D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for U5; band = square pad

@@ -6,10 +6,11 @@
 # ../BOARD_SERIES.md, "RS485".
 #
 # RS485 (right edge, below the IN header):
-#   U4  DIP-8 socket for the RS485 plug-in module (../rs485mod/), which
-#       carries the whole transceiver circuit: SP3485 (3.3 V), its pull-up /
-#       pull-down and decoupling, the TERM and BIAS jumpers and an SM712 TVS
-#       on A/B. Standard 8-pin transceiver pinout: 1 RO -> RX485, 2 RE# and
+#   U4  socket for the RS485 plug-in module (../rs485mod/): two 1x4 female
+#       headers (square 0.64 mm pins, 1.0 mm holes) on the DIP-8 pattern.
+#       The module carries the whole transceiver circuit: SP3485 (3.3 V), its
+#       pull-up / pull-down and decoupling, the TERM and BIAS jumpers and an
+#       SM712 TVS on A/B. Standard 8-pin transceiver pinout: 1 RO -> RX485, 2 RE# and
 #       3 DE <- DE485, 4 DI <- TX485, 5 GND, 6 A, 7 B, 8 3V3. The module
 #       covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm, less a notch at
 #       x > 17.0, y < -0.4: U4's courtyard is that outline, so DRC keeps
@@ -33,6 +34,8 @@
 #   blocked for the whole board (output banks included)
 
 DIP8 = ("Package_DIP", "DIP-8_W7.62mm_Socket")      # U4: the RS485 module plugs in
+# U4 is two 1x4 female headers: their square 0.64 mm tails need 1.0 mm holes
+PAD_DRILL = dict(globals().get("PAD_DRILL", {}), U4=1.0)
 JST3 = ("Connector_JST", "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical")
 R78E = ("Converter_DCDC", "Converter_DCDC_RECOM_R-78E-0.5_THT")   # also fits R-78E5.0-1.0
 DO41V = ("Diode_THT", "D_DO-41_SOD81_P2.54mm_Vertical_AnodeUp")

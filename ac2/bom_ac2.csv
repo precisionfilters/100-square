@@ -3,7 +3,7 @@ U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W -
 U2 U3,2,AMC3330DWE (TI),SOIC-16 wide (surface mount - no through-hole version; 1.27 mm pitch; extended hand-solder pads),Reinforced isolated amplifier with integrated DC/DC; one per leg. Pin 1 (high side) toward the mains tabs. Tack one corner then drag-solder with flux
 U6,1,MCP3208-CI/P,DIP-16 + 16-pin socket,12-bit 8-channel SPI ADC
 U7,1,LM4040AIZ-2.5 (TI),TO-92,2.500 V shunt reference (A grade 0.1 %). Flat face toward U6 as on the silkscreen; pin 1 (NC) at the bottom
-U4,1,RS485 module (rs485mod),8-pin DIP socket (machined),"Series RS485 block: socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
+U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
 U5,1,RECOM R-78E5.0-0.5,SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),12 V to 5 V switcher (series standard; two AMC3330s draw up to 82 mA)
 R1 R2 R11 R12,4,1.1M 1 % high voltage (Vishay VR25 or similar; 1.6 kV),Axial 0207 horizontal 7.62 mm,Mains voltage dividers. Use HV-rated parts here
 R3 R13,2,10k 0.1 % 25 ppm,Axial 0207 horizontal 7.62 mm,Divider sense resistors (set the voltage gain)

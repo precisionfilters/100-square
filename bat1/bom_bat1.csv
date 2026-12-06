@@ -18,7 +18,7 @@ R1-R8,8,2k2,1/4 W axial mounted upright,Output LED resistors from V+
 D1-D8,8,3 mm LED,LED_D3.0mm,Output indicators; flat side / short lead = cathode (square pad)
 J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (left edge, top): J5 = +12 V from the battery (through F1), J50 = GND to the LOAD side of the shunt. 16-14 AWG insulated 1/4"" receptacles on the wires"
 D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: +12 V IN -> V+ for the whole board (about 0.45 V drop)"
-U4,1,RS485 module (rs485mod),8-pin DIP socket (machined),"Series RS485 block: socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
+U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
 J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
 U5,1,R-78E5.0-0.5 (Recom),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (series standard): low self-draw (a 7805 would waste about 3x the battery current)
 D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad

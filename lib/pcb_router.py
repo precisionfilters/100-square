@@ -44,6 +44,12 @@ for ref, (lib, name), val, (x, y), rot, pads in PARTS:
         board.Add(fp)
     fps[ref] = fp
 
+# PAD_DRILL (set by the board script): {ref: drill mm} re-drills a part's
+# through-hole pads, e.g. a DIP-8 pattern taking square 0.64 mm header pins.
+for ref, d in globals().get("PAD_DRILL", {}).items():
+    for pad in fps[ref].Pads():
+        pad.SetDrillSize(pcbnew.VECTOR2I(pcbnew.FromMM(d), pcbnew.FromMM(d)))
+
 # Ground pads tie solid into the pour: with this many tracks around, thermal
 # spokes keep landing on isolated scraps of copper (DRC "starved thermal").
 for fp in fps.values():

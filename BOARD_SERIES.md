@@ -161,8 +161,8 @@ per board and kept in flash). USB stays as a second port where a board has it.
   header: 16 mm apart, clear of the corner standoff, with the RS485 module
   kept out of the connectors' finger room.
 - **Transceiver: the RS485 module** (`rs485mod/`, 23.4 x 16.2 mm), a small
-  board that plugs into an 8-pin DIP socket on the main board (**U4**, pin 1
-  at **(64.5, 60.0)**) in the standard 8-pin transceiver pinout: 1 RO, 2 RE#,
+  board that plugs into the main board's **U4** (two 1x4 female headers on
+  the DIP-8 pattern, 1.0 mm holes; pin 1 at **(64.5, 60.0)**) in the standard 8-pin transceiver pinout: 1 RO, 2 RE#,
   3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 3V3. Everything RS485 is on the module:
   the 3.3 V half-duplex SP3485EN (SOIC-8), the DE pull-down (DE + RE# tied,
   so a booting board only listens), the RO pull-up, decoupling, TERM, BIAS

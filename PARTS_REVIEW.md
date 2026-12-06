@@ -90,10 +90,10 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | JST XH B2B-XH-A | 2 | NTC thermistors (bat1); cable side XHP-2 |
 | JST XH B5B-XH-A | 2 | Encoders (ui2); cable side XHP-5 |
 | 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST (12 V input) | 14 | J5 (+12 V) and J50 (GND) on every board except tow7 |
-| Pin header strip, 2.54 mm | - | 1x2 TERM and 2x2 BIAS, on each RS485 module: cut from one 2x40 strip |
-| RS485 module plug | 8 pins per module | Round machined male pins, two rows of 4 at 7.62 mm, into the main board's machined U4 socket (square header pins would spoil it). Part to choose |
+| Pin header strip, 2.54 mm | - | On each RS485 module: 1x2 TERM and 2x2 BIAS cut from one 2x40 strip; the plug, 2 x 1x4, cut from a 1x40 strip (a 2x40 won't split into rows) |
+| RS485 module socket (U4) | 2 per Pico board | 1x4 female header, 2.54 mm, 8.5 mm tall (e.g. Sullins PPPC041LFBN-RC), two on the DIP-8 pattern in 1.0 mm holes; the module's plug is standard square-pin header. A DIP-8 transceiver still plugs in |
 | Jumper shunts, 2.54 mm | - | 3 per RS485 module (TERM + 2 x BIAS) |
-| DIP sockets | 8-pin **machined** x7 (U4, the RS485 module socket: e.g. Mill-Max 110-44-308-41-001000; one per Pico board, 9 with ohm1 and tach2), 16-pin x1, 18-pin x5, 28-pin x1 | U4 must be a machined (round-contact) socket to take the module's round pins |
+| DIP sockets | 8-pin x2 (ohm1 U6, tach2 U2), 16-pin x1, 18-pin x5, 28-pin x1 | U4 (the RS485 module) uses female headers, not a DIP socket |
 | T9A relay (T9AS1D22-12) | 4 | relay4 only |
 | Omega PCC-SMP-K socket | 4 | tc4 only |
 | 200 A / 75 mV shunt | 1 | bat1, off-board in the battery negative |
@@ -151,7 +151,7 @@ the channels. See `dc3/bom_dc3.csv`.
 | 3V3 Zener | 15 | 25 |
 | 1N4001 / 1N5819 | 9 / 5 | 25 / 10 |
 | 2x10 shrouded header | 11 | 20 |
-| RS485 module, per module | SP3485EN, SM712; 0805: 2 x 10k, 2 x 330 1 %, 120 1 %, 100n; 1x2 + 2x2 header, 3 shunts, 8 machined pins | one set per Pico board, plus spares |
+| RS485 module, per module | SP3485EN, SM712; 0805: 2 x 10k, 2 x 330 1 %, 120 1 %, 100n; 1x2 + 2x2 header, 3 shunts, 2 x 1x4 male header (the plug) | one set per Pico board, plus spares |
 
 Order one or two spares of each IC, and of the sockets.
 

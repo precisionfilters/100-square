@@ -13,6 +13,13 @@ freely; turn them into decisions in the "Decided" list as they settle.
   (2026-12-05): the Pico boards have only its socket (U4), the module
   carries the transceiver (SP3485EN), TERM, BIAS and an SM712 TVS. A
   problem with the module means a new module, not new main boards.
+- **Module plug (2026-12-05):** standard header, not machined pins: U4 on
+  the main boards is two 1x4 female headers (Sullins PPPC041LFBN-RC) on the
+  DIP-8 pattern, and the module's plug is two 1x4 pieces of square-pin male
+  header cut from a 1x40 strip (Sullins PRPC040SAAN-RC). Both in 1.0 mm
+  holes. The machined socket would have needed round-pin strips at about
+  $9.50 each; this is a few dollars in all. The module stands about 21 mm
+  tall instead of 17.
 - **Quantity:** 5 PCBs of each (JLCPCB's minimum), parts for **one of each**
   to start. RS485 module: single boards, not a panel (the price is about
   the same); 10 if JLC's quote for 10 is no more than for 5, else 5. Parts
@@ -47,7 +54,7 @@ IN-SW (ui2), and tow7's 15 A tabs and breakers.
 | bat1 | ready (firmware builds) | 200 A / 75 mV shunt, 2 A fuse + holder, 3 sense fuses; 2 x 10k B3950 NTCs | calibration on the real battery (`../../bat1/README.md`) | U3 (MCP3421, SOT-23-6) is hand-soldered |
 | io16 | ready (firmware builds) | ribbon cables for the banks | | drives relay4 |
 | relay4 | ready (no firmware) | ribbon from io16 | | **two boards per 8-channel bank**: board A takes OUT1-4, board B (on A's THRU) OUT5-8. One is enough to test |
-| RS485 module | ready (no firmware); pick the plug pins | - | build one first and run it on the bench bus (square_test) before building the other two | plugs into U4 on ui2, bat1, io16 |
+| RS485 module | ready (no firmware); plug: 2 x 1x4 cut from a 1x40 header | - | build one first and run it on the bench bus (square_test) before building the other two | plugs into U4 on ui2, bat1, io16 |
 | tow7 | ready (no firmware) | 1 x 20 A and 2 x 10 A ATO auto-reset breakers, 20 insulated 1/4" receptacles, 12 AWG wire; for the box: 2 M25 cable glands (or PG16 / 1" grommets), 4 M3 thread-forming board screws, 6 M3 lid screws (length to check), 4 M5 / #10 mounting screws | check one 1287-ST tab in its holes on the first board | wiring board: no Pico, no RS485; goes in its own 3D-printed box (237 x 125.5 x 70 mm) |
 
 ## Where each board stands
@@ -95,19 +102,20 @@ for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
   breaks: one spare of each chip and socket, generous on the resistors,
   capacitors, LEDs and crimps. `Customer Reference` says which board uses
   how many.
-- **Lines marked CHECK** (7): the amber (yellow diffused), blue and white
-  5 mm LEDs for tow7 (any 5 mm LED of that colour works; the first picks
-  were orange and clear-lens parts), the 16-way IDC socket, the ribbon
-  cable (buy by the foot), and the RS485 module's plug pins (round machined
-  male pins that mate with the Mill-Max 110-44 socket: part still to pick,
-  so its part number is TBD and DigiKey won't match it). The 1u capacitor shows a long lead time
-  on some DigiKey sites: any 1u 50 V X7R radial with 2.54 mm leads will do.
+- **Lines marked CHECK** (4): the white 5 mm LED for tow7 (clear lens;
+  any 5 mm white works), the 16-way IDC socket and the ribbon cable (buy by
+  the foot). The tow7 yellow (amber) and blue LEDs are diffused Kingbright
+  parts, checked. The 1u capacitor shows a long lead time on some DigiKey
+  sites: any 1u 50 V X7R radial with 2.54 mm leads will do.
+- **RS485 module socket and plug:** 2 x 1x4 female header per main board
+  (U4), and one 1x40 male strip cut into 1x4 pieces for the plugs (24 pins
+  for three modules).
 - **Picos:** 3, no spare (the spare count is still an open question).
 - **Part changes from the BOMs:** none in value; the ULN2803A is ST's (TI's
   DIP version is obsolete).
 - **RS485:** no MAX3485s and no main-board RS485 resistors, capacitor or
   jumpers any more; the module's parts instead (SP3485EN, SM712, 0805
-  resistors and capacitor, the jumper headers and shunts, the plug pins).
+  resistors and capacitor, the jumper headers and shunts, the plug header).
   The bias resistors are 330R 1 % (was 390R: too little margin, see
   `../../DESIGN.md` section 4). The 2x40 header covers TERM too: a 2-pin
   piece cut across the two rows is a 1x2.
@@ -140,7 +148,6 @@ for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
   says ENIG if you can, bat1 at least: it resists corrosion better). 1.6 mm,
   2 layers, 1 oz copper for all five.
 - How many spare Picos?
-- RS485 module plug pins: which part (see the CHECK line in the cart).
 
 ## For a later order with assembly
 

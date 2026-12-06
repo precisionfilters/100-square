@@ -2,8 +2,9 @@
 
 The RS485 port of every Pico board (io16, tc4, ui2, level8, bat1, ac2, dc3,
 ohm1, tach2), on a small board of its own that plugs into the main board's
-8-pin DIP socket, U4. The main boards carry only the socket and the two bus
-connectors (J6, J7); everything else is here.
+U4: two 1x4 female headers on the DIP-8 pattern. The main boards carry
+only that socket and the two bus connectors (J6, J7); everything else is
+here.
 
 Why a module: the transceiver is the part a wiring fault kills, so it is a
 plug-in swap; a surface-mount SP3485 costs a fraction of a DIP transceiver;
@@ -35,15 +36,17 @@ RS485 design (`../DESIGN.md` section 4) explains the values.
 | R4 | 10k | DE pull-down (a booting board only listens) |
 | JP1, R1 | TERM, 120R | Termination: fit on the two boards at the ends of the bus |
 | JP2, R2, R3 | BIAS, 330R 1 % | A to 3V3, B to GND: fit both shunts on one board per bus, **along the rows** (pins 1-2 and 3-4: the two bars beside the header). 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them, but they reverse the bias and the idle bus reads as a 0 |
-| J1 | 8 round machined pins | The plug, underneath |
+| J1 | 2 x 1x4 male pin header | The plug, underneath: two 1x4 pieces of standard square-pin header, cut from a 1x40 strip |
 
 ## Building one
 
 - Every part is on top. U1 and D1 first (hand-solder pads), then the
   0805s, then the two jumper headers.
-- The plug: 8 round machined male pins, soldered in from underneath, pins
-  pointing down. Square header pins spoil the main board's machined socket.
-  A spare DIP-8 socket holds them straight while you solder.
+- The plug: two 1x4 pieces of standard male pin header (square 0.64 mm
+  pins), cut from a single-row 1x40 strip, under the module with their
+  plastic against it, long pins pointing down. Plug both pieces into a
+  main board's U4 (two 1x4 female headers) to hold them 7.62 mm apart and
+  straight, lay the module over their short ends, and solder on top.
 - Trim the jumper headers' tails flush underneath: they sit over the main
   board.
 - Before plugging it in: no bridges on U1, and between pins 5 (GND) and 8
@@ -60,6 +63,6 @@ The module covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm, less a
 5 x 1 mm notch at the top right (tc4's D28 sits there). On the main boards
 U4's courtyard is that outline (`../lib/pico_rs485_silk.py`), so DRC keeps
 every other part out from under the module, and its silkscreen shows where
-it goes. With the jumpers and shunts it stands about 15 mm above the main
-board with loose machined pins, about 17 mm with a pin strip (its insulator
-adds about 2.5 mm).
+it goes. With the jumpers and shunts it stands about 21 mm above the main
+board (8.5 mm female headers, the 2.5 mm plug plastic, the board, and the
+jumpers and shunts on top).

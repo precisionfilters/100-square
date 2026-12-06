@@ -31,8 +31,8 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 50,Kingbright,WP710A10ID,3 mm red diffused LED,bat1:8 io16:23 relay4:4,35,
 2,Kingbright,WP7113ID,5 mm red diffused LED (tow7 +12V AUX),tow7:1,1,
 2,Kingbright,WP7113GD,5 mm green diffused LED (tow7 TAIL),tow7:1,1,
-3,Kingbright,WP7113SYD,"5 mm yellow diffused LED, 590 nm (tow7 turns)",tow7:2,2,"CHECK: the nearest Kingbright diffused part to amber (WP7113SEC is orange, 601 nm, clear); any 5 mm amber or yellow diffused works"
-2,Kingbright,WP7113QBD/D,5 mm blue diffused LED (tow7 BRAKE),tow7:1,1,"CHECK: confirm stock (WP7113QBC/D is the clear-lens, 16 degree version); any 5 mm blue works"
+3,Kingbright,WP7113SYD,"5 mm yellow diffused LED, 590 nm (tow7 turns)",tow7:2,2,"Nearest Kingbright diffused part to amber (WP7113SEC was orange, 601 nm, clear). Any 5 mm amber or yellow diffused works"
+2,Kingbright,WP7113QBD/D,"5 mm blue diffused LED, 30 degrees (tow7 BRAKE)",tow7:1,1,"WP7113QBC/D is the clear-lens, 16 degree version. Any 5 mm blue works"
 2,Kingbright,WP7113QWC/D,"5 mm white LED, clear lens (tow7 REV)",tow7:1,1,"CHECK: clear, not diffused; stock varies between DigiKey sites. Any 5 mm white works, diffused reads best"
 10,Wurth Elektronik,61202021621,"2x10 shrouded box header 2.54 mm, straight",ui2:2 bat1:1 io16:3 relay4:2,8,
 2,Wurth Elektronik,61201621621,"2x8 shrouded box header 2.54 mm, straight (ui2 J11)",ui2:1,1,
@@ -41,8 +41,8 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 4,JST,B5B-XH-A(LF)(SN),"JST XH 5-pin header, vertical",ui2:2,2,
 30,Keystone,1287-ST,6.35 mm PCB quick-connect tab,ui2:2 bat1:2 io16:2 relay4:2 tow7:20,28,
 4,Littelfuse,178.6165.0002,"ATO PCB fuse holder, 30 A (tow7)",tow7:3,3,
-4,Mill-Max,110-44-308-41-001000,DIP-8 socket (U4: takes the RS485 module),ui2:1 bat1:1 io16:1,3,
-8,Mill-Max,TBD,"Round machined male pin strip, 1x4, 2.54 mm (RS485 module plug: 2 per module; a strip's insulator raises the module about 2.5 mm, to about 17 mm)",rs485mod x3 (ui2 bat1 io16),6,"CHECK: pick a round machined male pin that mates with the 110-44 socket (square header pins spoil it)"
+8,Sullins,PPPC041LFBN-RC,"1x4 female header 2.54 mm, gold, 8.5 mm (U4: 2 per board, the RS485 module socket)",ui2:2 bat1:2 io16:2,6,
+1,Sullins,PRPC040SAAN-RC,"1x40 male pin header 2.54 mm, gold (RS485 module plug J1: 2 x 1x4 per module)",rs485mod x3 (ui2 bat1 io16),1,
 5,Mill-Max,110-44-318-41-001000,DIP-18 socket,ui2:1 bat1:1 io16:2,4,
 2,Mill-Max,110-44-320-41-001000,DIP-20 socket,ui2:1,1,
 2,Mill-Max,110-44-328-41-001000,"DIP-28 socket, 300 mil",ui2:1,1,

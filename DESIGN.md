@@ -92,8 +92,9 @@ Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴───�
 ```
 
 - **The RS485 module.** The whole RS485 circuit is on a small plug-in board
-  (`rs485mod/`) in the main board's U4 DIP-8 socket, in the standard 8-pin
-  transceiver pinout. The main board has only the socket and J6 / J7. A
+  (`rs485mod/`) in the main board's U4 (two 1x4 female headers on the
+  DIP-8 pattern; the module's plug is standard square-pin header), in the
+  standard 8-pin transceiver pinout. The main board has only the socket and J6 / J7. A
   transceiver killed by a wiring fault is a module swap, and an RS485 design
   fix is a new module rather than nine re-spun boards. Its parts (module
   references): U1 SP3485EN, D1 SM712, C1 100n, R1-R5, JP1 TERM, JP2 BIAS.

@@ -1,5 +1,6 @@
 """RS485 plug-in module: the whole RS485 circuit of a Pico board on a small
-board that plugs into the main board's 8-pin machined DIP socket, U4.
+board that plugs into the main board's U4: two 1x4 female headers on the
+DIP-8 pattern.
 
 Run with KiCad's bundled Python:
     "%LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe" build_rs485mod.py
@@ -12,7 +13,8 @@ carries an SM712 TVS on the bus lines.
 Plugs into the series RS485 socket (U4, standard 8-pin transceiver pinout):
     1 RO -> RX485   2 RE# -> DE485   3 DE -> DE485   4 DI <- TX485
     5 GND           6 A               7 B             8 3V3
-Underneath: two 1x4 round machined male pin strips on the DIP-8 pattern.
+Underneath: two 1x4 pieces of standard square-pin male header (0.64 mm) on
+the DIP-8 pattern, in 1.0 mm holes.
 
 On the module (everything the main board's RS485 block has, plus the TVS):
     U1  SP3485EN (3.3 V, SOIC-8), the standard transceiver pinout
@@ -99,6 +101,7 @@ PARTS = [
     ("R4", R0805, "10k", (5.2, 6.6), 0, {"1": "DE485", "2": "GND"}),
 ]
 BOTTOM_SIDE = set()
+PAD_DRILL = {"J1": 1.0}                # square 0.64 mm header pins
 
 # ---------------------------------------------------------------- placement + router
 exec(open(os.path.join(HERE, "..", "lib", "pcb_router.py")).read())

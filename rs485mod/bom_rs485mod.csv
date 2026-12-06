@@ -8,4 +8,4 @@ R1,1,120,0805 1 %,Bus termination (switched by JP1)
 R2 R3,2,330,0805 1 %,"Bus bias A to 3V3 / B to GND (switched by JP2): 0.27 V idle with both ends terminated. 1 % matters: 5 % with a low 3V3 leaves no margin over the receivers' 0.2 V"
 JP1,1,1x2 pin header + jumper,2.54 mm,TERM: fit on the two boards at the ends of the bus. Trim the tails flush underneath
 JP2,1,2x2 pin header + 2 jumpers,2.54 mm,"BIAS: fit both on one board per bus, along the rows (pins 1-2 and 3-4, the bars on the silkscreen): across them reverses the bias. Trim the tails flush underneath"
-J1,8,Round machined male pin,"2 rows of 4, 7.62 mm apart (DIP-8)","The plug, soldered in from underneath, pins pointing down into the main board's U4 socket. Round machined pins: square header pins spoil a machined socket. Part to choose"
+J1,2,1x4 male pin header 2.54 mm (cut from a 1x40 strip),"2 pieces of 4, 7.62 mm apart (DIP-8), square 0.64 mm pins, 1.0 mm holes","The plug: under the module, plastic against its underside, long pins pointing down into the main board's U4 (two 1x4 female headers). Cut from a single-row strip (e.g. Sullins PRPC040SAAN-RC): a 2x40 strip won't split into rows"
