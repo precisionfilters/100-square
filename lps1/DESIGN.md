@@ -165,6 +165,11 @@ OUT down with VREG.
 - **Dual-secondary toroids** (2 x 15 V) are common: put the two windings in
   parallel. Check the phasing first: in series they should read 30 V, not
   0 V.
+- **Order 1's transformer: Hammond 1182N15** (120 VA, 15 V at 8 A with the
+  secondaries in parallel). Its primaries are 117 V, so on 120 V mains
+  everything runs about 3 % high: VRAW about 0.6 V more, and U1 up to about
+  31 W at 3 A and high mains (Tj about 108 C at 40 C ambient, still inside
+  125 C). The headroom at low mains improves by the same amount.
 - **Primary:** IEC C14 inlet with a switch and a 5 x 20 mm fuse holder,
   **T1.6A slow-blow** for 100-120 VA at 120 V. A toroid's switch-on surge can
   blow a fast fuse, and occasionally a slow one. If it does, add a

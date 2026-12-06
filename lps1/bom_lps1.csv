@@ -2,7 +2,7 @@ Refs,Qty,Value,Package,Notes
 J1-J9,9,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical, Sturdi-Mount","J1 J2 AC IN (transformer secondary), J3 EARTH, J4 J6 J8 OUT1-3 +, J5 J7 J9 0 V. As tow7 and psu1"
 D1-D4,4,SB560,"DO-201AD, 5 A 60 V Schottky, mounted upright","Bridge. 150 A surge: the first charge of C1 + C2 through a stiff toroid. SR560 or any 5 A 40 V+ Schottky in DO-201AD; a 1N5822 (80 A surge) only on a transformer of 50 VA or less"
 D9,1,1N5822,"DO-201AD, 3 A 40 V Schottky, mounted upright","OUT to 0 V, reversed: holds OUT above -0.5 V if a load drives it negative. Band (cathode) to OUT"
-C1 C2,2,"10,000 uF 35 V snap-in, 105 C","25 mm diameter, 10 mm pin pitch (typically 40-50 mm tall)","Reservoir. Ripple rating 3 A or more each (they share about 6 A RMS at 3 A out). Any maker's general-purpose snap-in that fits 25 mm / 10 mm"
+C1 C2,2,"10,000 uF 35 V snap-in, 105 C","25 mm diameter, 10 mm pin pitch (typically 40-50 mm tall)","Reservoir. Ripple rating 3 A or more each (they share about 6 A RMS at 3 A out). Order 1: Nichicon LGU1V103MELA (the MELB is 30 mm and won't fit). Any 25 mm / 10 mm snap-in"
 R43,1,4k7 0.5 W,"Axial, 0207 size, mounted upright",Bleeder: empties C1 + C2 in a few minutes once the mains is off
 F1,1,Littelfuse 178.6165 (ATO/ATC PCB fuse holder),FuseHolder_Blade_ATO_Littelfuse_FLR_178.6165,Main fuse holder. As tow7 and psu1
 -,1,5 A ATO blade fuse,"ATO/ATC, 32 V","Plugs into F1. A plain fuse, **not** an auto-reset breaker: the crowbar relies on it blowing. Keep spares"
@@ -13,7 +13,7 @@ U1,1,TI LM338T/NOPB,"TO-220, 5 A adjustable regulator","Bolts to an off-board he
 -,1,"Heatsink, about 1 C/W","Extruded, about 100 mm x 60 mm finned, or the machine's metal enclosure wall",Off-board. U1 makes up to about 28 W at 3 A
 C11,1,10 uF 25 V,"Radial electrolytic, 5 mm, 2 mm pitch",ADJ bypass (ripple rejection)
 C12 C14 C31,3,100 nF 50 V,"Ceramic disc or MLCC, 2.5 mm pitch","C12 at U1's input, C14 at its output, C31 on the TL431's REF"
-C13,1,470 uF 25 V,"Radial electrolytic, 8 mm, 3.5 mm pitch, low ESR",Output
+C13,1,470 uF 25 V,"Radial electrolytic, 8 mm, 3.5 mm pitch, low ESR","Output. Order 1: Rubycon 25ZLH470MEFC8X16 (Panasonic's FR 470 uF 25 V is 10 mm: won't fit)"
 D5 D6,2,1N4001,"DO-41, mounted upright","D6: OUT to VREG (U1 protected if its input is shorted); D5: ADJ to OUT (empties C11 into OUT if OUT is shorted). 1N4002-1N4007"
 R11,1,120 1 %,"Axial, 0207 size, mounted upright",U1's OUT to ADJ: sets 10.4 mA through the divider. **Critical with R12-R14**
 R12 R13 R14,3,"360, 390, 270 1 %","Axial, 0207 size, mounted upright","Output divider: 12 V with no jumper, 9 V with JP1, 5 V with JP3. **1 %**: see DESIGN.md"
@@ -31,7 +31,7 @@ D7,1,"3 mm LED, green",LED_D3.0mm,OUT
 D8,1,"3 mm LED, red",LED_D3.0mm,FUSE (lights when F1 has blown)
 JP1-JP5,5,"1x2 pin header, 2.54 mm",PinHeader_1x02_P2.54mm_Vertical,"JP1 + JP2 (9 V), JP3 + JP4 (5 V), JP5 0 V to EARTH. Cut from a strip"
 -,3,"Jumper shunt, 2.54 mm",,"Two for a 9 V or 5 V output, one for JP5 on the one supply that bonds 0 V to earth. Solder a wire link instead of the shunt for a permanent setting"
--,1,"Toroidal transformer, 120 V primary, 100-120 VA","Secondary 15 VAC for 12 V out (12 VAC for 9 V, 9 VAC for 5 V); electrostatic shield preferred","Off-board. Secondary rated 5 A or more. A dual-secondary part (2 x 15 V) with the windings in parallel also works: check the phasing before connecting"
+-,1,"Toroidal transformer, 120 V primary, 100-120 VA","Secondary 15 VAC for 12 V out (12 VAC for 9 V, 9 VAC for 5 V); electrostatic shield preferred","Off-board. Secondary rated 5 A or more. Order 1: Hammond 1182N15 (120 VA, 2 x 117 V primaries and 2 x 15 V secondaries, both pairs in parallel: check the phasing before connecting)"
 -,1,"IEC C14 inlet with switch and fuse holder","Panel mount","Off-board; its earth pin to the chassis and to J3"
 -,1,T1.6A slow-blow fuse,"5 x 20 mm, 250 V",Primary fuse in the inlet
 -,9,"6.35 mm female receptacle, fully insulated","16-14 AWG for the AC and outputs, 18 AWG for EARTH",Off-board

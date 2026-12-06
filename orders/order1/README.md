@@ -7,8 +7,9 @@ freely; turn them into decisions in the "Decided" list as they settle.
 ## Decided
 
 - **Boards:** **ui2** (UI board), **bat1** (LiFePO4 battery monitor),
-  **io16**, **relay4**, **tow7**, and the **RS485 module** (`../../rs485mod/`)
-  for the three that talk on the bus.
+  **io16**, **relay4**, **tow7**, the **RS485 module** (`../../rs485mod/`)
+  for the three that talk on the bus, and **lps1** (the CNC machine's linear
+  supply, added 2026-12-06).
 - **RS485:** the series is committed to the plug-in RS485 module
   (2026-12-05): the Pico boards have only its socket (U4), the module
   carries the transceiver (THVD2410, v2), TERM, BIAS and an SM24CANB TVS. A
@@ -47,12 +48,13 @@ freely; turn them into decisions in the "Decided" list as they settle.
   needs no frame.
 - **Bench gear:** already on hand.
 
-## The five boards
+## The six boards
 
 Together they cover most of the series' shared circuits: the 12 V input,
 the Pico, RS485 (ui2, bat1, io16 on one bus with square_test), OUT-SINK
 banks (ui2, bat1, io16, and relay4 driven from one), the IN bank (io16),
-IN-SW (ui2), and tow7's 15 A tabs and breakers.
+IN-SW (ui2), and tow7's 15 A tabs and breakers. lps1 stands apart: the
+CNC machine's supply.
 
 | Board | Before ordering | Off-board parts | Bring-up needs | Notes |
 |---|---|---|---|---|
@@ -62,6 +64,7 @@ IN-SW (ui2), and tow7's 15 A tabs and breakers.
 | relay4 | ready (no firmware) | ribbon from io16 | | **two boards per 8-channel bank**: board A takes OUT1-4, board B (on A's THRU) OUT5-8. One is enough to test |
 | RS485 module | ready (no firmware); plug: 2 x 1x4 cut from a 1x40 header | - | build one first and run it on the bench bus (square_test) before building the other two | plugs into U4 on ui2, bat1, io16 |
 | tow7 | ready (no firmware) | 1 x 20 A and 2 x 10 A ATO auto-reset breakers, 20 insulated 1/4" receptacles, 12 AWG wire; for the box: 2 M25 cable glands (or PG16 / 1" grommets), 4 M3 thread-forming board screws, 6 M3 lid screws (length to check), 4 M5 / #10 mounting screws | check one 1287-ST tab in its holes on the first board | wiring board: no Pico, no RS485; goes in its own 3D-printed box (237 x 125.5 x 70 mm) |
+| lps1 | ready (no firmware); 10 cart lines marked CHECK, most of them lps1's | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A (in the cart); a heatsink of about 1 C/W, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
 
 ## Where each board stands
 
@@ -84,6 +87,7 @@ yet; the gerbers and BOMs exist for every board.
 | ohm1 | not written | firmware, tests, TESTING.md, parts review | |
 | tach2 | not written | firmware, tests, parts review | |
 | psu1 | none needed | re-check the parts in DESIGN.md section 8 | LRS-200-15 (or smaller, see `../../psu1/README.md`) bought separately |
+| lps1 | none needed | the CHECK lines in the cart; the SCR's I2t against F1 (DESIGN.md section 8) | in order 1; heatsink and blade fuses bought separately |
 
 ## To do before ordering
 
@@ -94,21 +98,24 @@ yet; the gerbers and BOMs exist for every board.
 
 ## DigiKey cart
 
-`digikey_cart.csv`: one of each board (ui2, bat1, io16, relay4, tow7) and
-three RS485 modules, merged from the BOMs, plus spares, and the cable parts
-for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
-(on hand).
+`digikey_cart.csv`: one of each board (ui2, bat1, io16, relay4, tow7,
+lps1) and three RS485 modules, merged from the BOMs, plus spares, and the
+cable parts for wiring them up on the bench. 88 lines. relay4's T9A relays
+are left out (on hand). lps1's off-board transformer, inlet, fuse drawer,
+primary fuse and TO-220 mounting kit are in the cart too.
 
 - **Upload:** DigiKey's BOM Manager (myLists, "Upload a list"): map
   `Quantity`, `Manufacturer` and `Manufacturer Part Number`; the other
   columns are notes. Lines DigiKey can't match, or that are out of stock,
   get flagged there.
-- **Columns:** `Need` is what the five boards use (cable parts: an
+- **Columns:** `Need` is what the six boards use (cable parts: an
   estimate); `Quantity` is what to buy, rounded up for spares and price
   breaks: one spare of each chip and socket, generous on the resistors,
   capacitors, LEDs and crimps. `Customer Reference` says which board uses
   how many.
-- **Lines marked CHECK** (4): the white 5 mm LED for tow7 (clear lens;
+- **Lines marked CHECK** (10): lps1's six (C11, C13 stock, R43, the inlet's
+  fuse drawer, the T1.6A fuse, the TO-220 kit: DigiKey part numbers chosen
+  from search results, not yet seen on the product pages); the white 5 mm LED for tow7 (clear lens;
   any 5 mm white works), the 16-way IDC socket and the ribbon cable (buy by
   the foot). The tow7 yellow (amber) and blue LEDs are diffused Kingbright
   parts, checked. The 1u capacitor shows a long lead time on some DigiKey
@@ -148,13 +155,18 @@ for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
 | #8 washer-head wood screws, 1/2" | 16 | mounting frames to plywood (if panel-mounted) |
 | M25 cable glands (or PG16 / 1" grommets) | 2 | tow7 box |
 | M5 / #10 screws | 4 | tow7 box to the trailer |
+| ATO blade fuse 5 A (plain, **not** a breaker) | 2-3 | lps1 F1, plus spares: the crowbar blows it |
+| ATO blade fuses sized to each load, 1-3 A | 3 + spares | lps1 F2-F4 |
+| Heatsink, about 1 C/W (finned, about 100 x 60 mm), or the machine's aluminium case | 1 | lps1 U1 |
+| Fully insulated 1/4" (6.35 mm) female receptacles, 16-14 AWG | 9 | lps1 tabs |
+| 16 AWG wire (and 18 AWG for EARTH) | as needed | lps1: transformer secondary, outputs |
 | Crimp tools: JST XH (SXH contacts), insulated 1/4" receptacles, IDC press | - | if not already on hand |
 
 ## Open questions
 
 - PCB options: board colour, HASL (lead-free) or ENIG (the main README
   says ENIG if you can, bat1 at least: it resists corrosion better). 1.6 mm,
-  2 layers, 1 oz copper for all five.
+  2 layers, 1 oz copper for all six.
 - How many spare Picos?
 
 ## For a later order with assembly
