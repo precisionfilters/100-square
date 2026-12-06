@@ -29,4 +29,10 @@ dc3's three INA228s are emulated in `ina228_sim.c` (registers, conversions
 at the set averaging, the over-current limit compare and the ALERT line),
 shared by `test_dc3.c` and `vboard_dc3.c`.
 
+tank5's test (`test_tank5.c`, no virtual board yet) emulates the MCP3424
+(one-shot 18-bit conversions of 266.7 ms, power-on config) and the SCL3300
+(32-bit off-frame SPI with CRC and return status, SW reset, modes, STATUS
+flags, WHOAMI, saturation), and checks the tilt correction against a model
+box tank tilted in pitch and roll.
+
 `build/` is generated and can be deleted.

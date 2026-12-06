@@ -17,7 +17,7 @@ endian on the wire. "s16" means a signed 16-bit value (two's complement).
 | Input | 100 | Firmware version, 0x0201 = 2.1 |
 | Input | 101 | Good frames for this node (wraps at 65535) |
 | Input | 102 | Frames with a bad CRC, any address |
-| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1, 6 ac2, 7 dc3 |
+| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1, 6 ac2, 7 dc3, 10 tank5 (8 ohm1, 9 tach2: drafts) |
 
 Function codes: 01, 02, 03, 04, 05, 06, 15, 16. Unknown addresses give
 exception 02, bad values exception 03. Address 0 is broadcast (writes only, no
@@ -290,3 +290,93 @@ Under / over-voltage clear 0.2 V inside the limit. A channel whose INA228
 doesn't answer (or has the wrong device ID, or gives no reading for 3
 readings + 0.5 s) reads 0 with status bit 0 off and is tried again every
 second. A chip that lost its settings is set up again at once.
+
+## tank5 (board type 10, firmware 1.0)
+
+Every tank on one board: 16 conductive probes (J1 = probes 1-8, J2 = 9-16)
+grouped into up to 3 holding tanks, 2 fresh tanks on 0.5-4.5 V pressure
+sensors (J3, J4), a spare input (J8 AUX), an SCL3300 tilt sensor and a
+pump-running input (J9). How it measures: `tank5/firmware/main.c` (header)
+and `tank5/README.md`.
+
+| Table | Address | Meaning |
+|---|---|---|
+| Discrete inputs | 0-15 | Probe 1-16 wet (after hysteresis and slosh delay) |
+| Discrete inputs | 16 | Pump running (J9, 50 ms debounce) |
+| Discrete inputs | 17 | Moving (motion within the last "still time", holding 42) |
+| Input | 0 | Wet bits (bit 0 = probe 1) |
+| Input | 1 | Fault bits: a probe reads wet while one below it in the same tank reads dry, for longer than the slosh delay |
+| Input | 2 | Changing bits: the slosh delay is running |
+| Input | 3-5 | Tank 1-3 level: how many of the tank's probes, from the bottom, are wet without a gap |
+| Input | 6-8 | Tank 1-3: number of probes in the tank |
+| Input | 9 | Status: bit 0 MCP3424 answering, 1 SCL3300 started and answering, 2 moving, 3 pump running, 4 tilted beyond holding 40, 5 S5V (sensor supply) outside 4.5-5.5 V, 6 SCL3300 saturated (shaken hard, or modes 3 / 4 more than 10° off flat) |
+| Input | 10-25 | Raw swing of probe 1-16, ADC counts (0-4095; 0 for a probe in no tank) |
+| Input | 26-33 | Fresh tank 1, the block below |
+| Input | 34-41 | Fresh tank 2 |
+| Input | 42 | AUX (J8) signal, mV at the connector |
+| Input | 43 | AUX / S5V, 0.0001 (0 without a good S5V reading) |
+| Input | 44 | S5V, the sensors' supply, mV |
+| Input | 45 | Pitch, 0.01°, s16: the angle of the axis in holding 35, minus its zero (+ = that axis's + end up) |
+| Input | 46 | Roll, 0.01°, s16: the axis in holding 36 |
+| Input | 47-49 | SCL3300 angle X, Y, Z, 0.01°, s16, before the zero (0.5 s means) |
+| Input | 50 | SCL3300 temperature, 0.1 °C, s16 |
+| Input | 51 | SCL3300 STATUS, last read (bit 9 DIGI1, 8 DIGI2, 7 CLK, 6 SAT, 5 TEMP, 4 PWR, 3 MEM, 2 PD, 1 MODE_CHANGE, 0 PIN_CONTINUITY) |
+| Input | 52 | Motion: the largest peak-to-peak acceleration of any axis in the last 0.5 s, mg |
+| Holding | 0-15 | Threshold for probe 1-16, ADC counts (1-4095, default 300). Wet above the threshold |
+| Holding | 16-31 | Tank of probe 1-16: 0 none, 1-3 (default probes 1-4 tank 1, 5-8 tank 2, 9-16 tank 3). In a tank the lowest-numbered probe is the bottom one. A probe in no tank is not sampled |
+| Holding | 32 | Hysteresis, % of threshold (1-100, default 70) |
+| Holding | 33 | Slosh delay, 0.1 s (0-65535, default 20 = 2 s) |
+| Holding | 34 | Drive frequency, Hz (100-2000, default 1000) |
+| Holding | 35 | Length axis: the SCL3300 axis along the RV, 0 +X, 1 +Y, 2 +Z, 3 -X, 4 -Y, 5 -Z (default 0 = +X) |
+| Holding | 36 | Width axis, the same codes (default 1 = +Y) |
+| Holding | 37-39 | Zero of angle X, Y, Z, 0.01°, s16 (-9000..9000, default 0); command 1 sets them |
+| Holding | 40 | Tilt limit, 0.1° (1-100, default 30 = 3.0°): beyond it, status bit 4 and fresh-tank bit 2 |
+| Holding | 41 | Motion threshold, mg peak to peak in 0.5 s (1-1000, default 20) |
+| Holding | 42 | Still time after motion, s (0-3600, default 10) |
+| Holding | 43 | SCL3300 mode 1-4 (default 4, inclination, low noise). Modes 3 and 4 only within 10° of the board lying flat: a board mounted on edge needs mode 1. A change restarts the sensor |
+| Holding | 44 | Hold the fresh readings while the pump runs: 0 no (default), 1 yes (a sensor on the pump's suction line) |
+| Holding | 45 | Fresh-tank averaging, readings (1-16, default 4; one reading about every 1.07 s) |
+| Holding | 46 | Command (reads 0): 1 learn the tilt zero (RV parked level, not moving), 2 zero fresh tank 1 (empty), 3 zero fresh tank 2, 99 load defaults; 0 does nothing. Other values, or a command that can't run now: exception 03 |
+| Holding | 47-72 | Fresh tank 1, the block below |
+| Holding | 73-98 | Fresh tank 2 |
+
+Fresh tank n uses input registers 26 + 8(n-1) and holding registers
+47 + 26(n-1). The offsets within a block:
+
+| Table | Offset | Meaning |
+|---|---|---|
+| Input | +0 | Volume, 0.1 of the fill table's unit (default table: gallons) |
+| Input | +1 | Percent of the fill table's top point, 0.1 % (0-1000) |
+| Input | +2 | Depth at the centre of the tank's floor, tilt-corrected, 0.1 mm, s16 |
+| Input | +3 | Head at the sensor, 0.1 mm, s16 (live: neither held nor corrected) |
+| Input | +4 | Sensor ratio SIG / S5V, averaged, 0.0001 |
+| Input | +5 | Sensor signal, mV at the connector |
+| Input | +6 | Status: bit 0 reading OK, 1 held (moving, or pumping with holding 44 = 1), 2 tilted beyond the limit, 3 the sensor's end may be dry (it is tilted up with no water over it: reads low), 4 above the fill table's top point, 5 not tilt-corrected (SCL3300 not answering), 6 fill table not increasing (volume 0), 7 not in use |
+| Input | +7 | Sensor readings (wraps at 65535) |
+| Holding | +0 | In use: 1 (default) or 0 |
+| Holding | +1 | Sensor full scale, Pa (100-65535, default 5000 = 0-5 kPa) |
+| Holding | +2 | Zero: the ratio with the tank empty, 0.0001 (0-5000, default 1000 = 0.5 V on 5 V); command 2 / 3 sets it |
+| Holding | +3 | Sensor position from the centre of the tank's floor, along the length axis (+ toward its + end), mm, s16 (-5000..5000) |
+| Holding | +4 | The same across, along the width axis, mm, s16 |
+| Holding | +5 | Fill-table points, 2-10 (default 2) |
+| Holding | +6..+15 | Depth at the centre of point 1-10, 0.1 mm, increasing (default 0, 1270) |
+| Holding | +16..+25 | Volume of point 1-10, 0.1 unit, not decreasing (default 0, 340: 5 in = 34.0 gal) |
+
+Input +0..+5 read 0 while status bit 0 is off (no sensor, S5V wrong, the
+MCP3424 not answering; a sensor reads as missing below 5 % or above 95 % of
+its supply).
+
+How a fresh tank is worked out: head at the sensor = (ratio - zero) / 0.8 x
+full scale / 9.80665 Pa per mm; the sensor sits h = along x sin(pitch) +
+across x sin(roll) above the floor's centre, so depth at the centre =
+(head + h) x sqrt(1 - sin² pitch - sin² roll), the mean depth of a tank with
+vertical sides while the water covers its floor. The fill table turns that
+into volume (straight lines between points; below the first point its
+volume, above the last the last volume and bit 4). Depth, volume and percent
+hold their last value while moving (any axis over the motion threshold peak
+to peak in 0.5 s, or the sensor saturated, and for the still time after),
+and while the pump runs if holding 44 = 1; the first reading after power-up
+is always reported. USB `CAL n i v` stores the depth now as point i of tank
+n with volume v (fill a known amount at a time).
+
+Holding 0-45 and 47-98 are saved in flash (2 s after the last change).
