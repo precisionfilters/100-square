@@ -19,7 +19,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
   12 V system sees spikes well above 12 V). 2.5 mm lead pitch. No
   electrolytics anywhere in the series.
 - **Worst-case resistor power** is about 0.07 W (2k2 LED resistor at 14.4 V).
-  On a 24 V system the 2k2 output-LED resistors would dissipate 0.22 W, close
+  On a 24 V system the 2k2 LED resistors would dissipate 0.22 W, close
   to their 1/4 W rating; use 4k7 there (already noted in the BOMs).
 - **Sockets** for every DIP chip (DIP-8, DIP-16, DIP-18, DIP-28), but not for
   the resistor networks.
@@ -30,10 +30,10 @@ silkscreen notes changed. The tables below show the parts as they are now.
 
 | Value | Qty (boards) | Job | How exact | Works with |
 |---|---|---|---|---|
-| 10k | 24 (ui2 15, level8 2, bat1 7), + 2 per RS485 module (0805) | Pull-ups and pull-downs (on the RS485 module: RO pull-up, DE pull-down), encoder filters, I2C pull-ups, NTC pull-ups, dividers, bat1's shunt sense pair | Pull-ups: not critical. bat1 R11/R12: **keep 10k or more** (they hold the MCP3421 inside 2 mA if a sense wire is swapped; the firmware corrects the gain for 10k) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
-| 2k2 | 57 (io16 23, tc4 16, relay4 4, bat1 8, tow7 6) | Indicator LEDs fed from 12 V (about 4.5 mA) | Brightness only | 1k8-3k3 at 12 V; 4k7 for 24 V systems |
-| 1k | 10 (ui2 1, level8 9) | Backlight transistor base (ui2); common-probe drive and troubleshooting LEDs from 3.3 V, about 1.3 mA (level8) | Not critical | Base: 470-1k5. Probe drive: 470-2k2. LEDs: 470-1k |
-| 330 | 2 per RS485 module (0805, 1 %) | RS485 bias, A to 3.3 V and B to GND | **Semi-critical**: must give at least 0.2 V across A-B with both bus ends terminated and ten receivers, on a 3.2 V rail (330 R 1 %: 0.256 V worst case) | 300-330, 1 %. Not 390 or higher: 0.23 V nominal, and with 5 % parts and a low rail it reaches the 0.2 V threshold |
+| 10k | 39 (ui2 15, tc4 8, io16 7, bat1 7, level8 2), + 2 per RS485 module (0805) | Input loads to GND (io16 / tc4, since 2026-12-06), pull-ups and pull-downs (on the RS485 module: RO pull-up, DE pull-down), encoder filters, I2C pull-ups, NTC pull-ups, dividers, bat1's shunt sense pair | Pull-ups: not critical. bat1 R11/R12: **keep 10k or more** (they hold the MCP3421 inside 2 mA if a sense wire is swapped; the firmware corrects the gain for 10k) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
+| 2k2 | 20 (R90 power LED on each of the 10 Pico boards, relay4 4, tow7 6) | Indicator LEDs fed from 12 V (about 4.5 mA) | Brightness only | 1k8-3k3 at 12 V; 4k7 for 24 V systems |
+| 1k | 2 (ui2 1, level8 1) | Backlight transistor base (ui2); common-probe drive (level8) | Not critical | Base: 470-1k5. Probe drive: 470-2k2 |
+| 2k7 | 2 per RS485 module (0805, 1 %) | RS485 bias, A to 3.3 V and B to GND (only for a PC adapter on the bus) | Not critical: 1-2 V idle with AC termination; must take 14.6 V across it (79 mW, 0805 125 mW) | 2k2-3k3 0805 |
 | 120 | 1 per RS485 module (0805, 1 %) | RS485 termination | **Critical**: matches the cable | 100-130 (twisted pair is 100-120 ohm) |
 | 47k | 16 (io16 7, tc4 8, bat1 1) | io16/tc4 input series resistors; bat1's battery-voltage divider top (with 10k: x 5.7, 0-18.8 V) | Inputs: **sets the input threshold** (about 3.9 V; see the silkscreen math) and limits the current into an unpowered Pico. Divider: not critical (calibrated in firmware) | Inputs: 33k-100k (not below 10k). Divider: 39k-56k 1 % |
 | Wire link | 1 (ui2 R21) | Backlight series link | A lead offcut, unless the LCD lacks its own backlight resistor | (5 V - Vf) / I if needed |
@@ -61,8 +61,8 @@ silkscreen notes changed. The tables below show the parts as they are now.
 |---|---|---|---|
 | Raspberry Pi Pico | 6 | Controller | Original Pico or Pico W (RP2040). **Not** Pico 2 (RP2350 input erratum E9) |
 | ULN2803A | 5 | 8-channel sinking output driver | ULN2803A from any maker (TI, ST, Toshiba ULN2803APG). TBD62083APG is a lower-drop drop-in |
-| SP3485EN | 1 per RS485 module | 3.3 V RS485 transceiver, SOIC-8 on the module (`rs485mod/`); the Pico boards have only its socket (U4) | SP3485EN-L/TR (MaxLinear); MAX3485ESA+ (same pinout, -7.5 / +12.5 V absolute). **Not** SN65HVD3082E: it runs from 5 V |
-| SM712 | 1 per RS485 module | TVS on A and B, clamps to -7 / +12 V | SM712.TCT (Semtech), SM712-02HTG (Littelfuse), SOT-23 |
+| THVD2410 | 1 per RS485 module | 3.3 V RS485 transceiver, SOIC-8 on the module (`rs485mod/`, v2); the Pico boards have only its socket (U4) | THVD2410DR (TI): A / B +-70 V, fail-safe. **Not** SP3485 / MAX3485 / SN65HVD308x: none survive 12 V on A or B, a real fault with the bus-powered connector |
+| SM24CANB | 1 per RS485 module | TVS on A and B: 24 V stand-off, 50 V clamp | SM24CANB-02HTG (Littelfuse), SOT-23. **Not** SM712 (conducts from 13.3 V) |
 | MCP23017-E/SP | 1 | I2C expander (ui2) | DIP version only for this footprint |
 | 74AHCT541 | 1 | Display level buffer, 3.3 V in, 5 V out (ui2) | SN74AHCT541N, 74AHCT541 in DIP-20 from any maker. **Not** 74HCT541 (its input clamps would feed the Pico's 3.3 V into the unpowered 5 V rail on USB power), **not** 74HC541 (needs 3.5 V highs at 5 V) |
 | 74HC4051 | 1 | 8-channel analog switch (level8) | 74HC4051 or CD74HC4051 (not the 4000-series CD4051: higher on-resistance at 3.3 V) |
@@ -72,9 +72,10 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | R-78E5.0-0.5 | 7 (io16, tc4, ui2, level8, bat1, ac2, dc3) | 12 V to 5 V for the Pico: switching module, 7805 pinout, 10.4 mm tall, no heatsink, low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A TO-220 7805 fits the holes in a pinch (standing, 19 mm tall, triples bat1's battery drain) |
 | 1N4001 | 10 | Reverse protection for the regulators; relay coil flyback (relay4) | 1N4002-1N4007 |
 | 1N5819 | 6 | 5 V into Pico VSYS (OR'd with USB) | Any 1 A Schottky, 20 V or more (SB120, SR1100) |
-| 1N5822 | 7 (one per board with a 12 V input) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
+| 1N5822 | 11 (D80 on each Pico board, D1 on relay4) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
 | 3V3 Zener | 15 (io16 7, tc4 8) | Input clamp | BZX55C3V3, BZX79-C3V3, 1N5226B: DO-35 only. **Not** 1N4728A (DO-41: its leads, up to about 0.86 mm, don't fit the 0.8 mm holes) |
-| 3 mm LED | 59 | Indicators | Any 3 mm LED. Red is brightest at low current |
+| 3 mm LED | 14 (D90 power LED on each Pico board, optional fit; relay4 4) | Indicators. The I/O boards' per-channel LEDs were dropped 2026-12-06 (io16 23, tc4 16, bat1 8, level8 8) | Any 3 mm LED. Red is brightest at low current |
+| PTC, radial, 5.1 mm leads | 6: Bourns MF-R025 x 5 (level8, tank5, ac2, dc3, ohm1), MF-R040 x 1 (tach2) | F80: each bus-fed board's fuse on the bus's 12 V (hold about 1.5 x the board's maximum) | Littelfuse 30R025 / 30R040, any radial PTC of 30 V or more with the same hold current |
 | 1N4148 | 6 (tow7) | Blocks reverse voltage from each line LED | 1N914, any small-signal diode of 75 V or more. Not 1N4001: its leads don't fit the 0.8 mm holes |
 | 1N5408 | 1 (tow7 D7) | Brake-magnet freewheel, GND to BRAKE | 1N5406-1N5408, any 3 A rectifier of 600 V or more in DO-201AD |
 | BAT46 | 9 (dc3) | Hold each INA228 input above -0.3 V | Any 100 V small Schottky in DO-35. Not BAT85 / BAT43 (30 V) |
@@ -86,10 +87,11 @@ silkscreen notes changed. The tables below show the parts as they are now.
 |---|---|---|
 | 2x10 shrouded box header, 2.54 mm | 11 | One part for every bank on every board |
 | 2x8 shrouded box header, 2.54 mm | 1 | ui2 J11 display (keyed; 16-way IDC ribbon soldered at the display) |
-| JST XH B3B-XH-A | 17 | RS485 (2 per Pico board), bat1 shunt input, ac2 CT inputs (2); cable side XHP-3 + SXH-001T-P0.6 |
+| JST XH B4B-XH-A | 20 | RS485 + 12 V bus (2 per Pico board: 1 A, 2 B, 3 GND, 4 +12 V); cable side XHP-4 + SXH-001T-P0.6, 2-pair 22 AWG stranded |
+| JST XH B3B-XH-A | 3 | bat1 shunt input, ac2 CT inputs (2); cable side XHP-3 |
 | JST XH B2B-XH-A | 2 | NTC thermistors (bat1); cable side XHP-2 |
 | JST XH B5B-XH-A | 2 | Encoders (ui2); cable side XHP-5 |
-| 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST (12 V input) | 14 | J5 (+12 V) and J50 (GND) on every board except tow7 |
+| 6.35 mm (1/4") PCB quick-connect tab, Keystone 1287-ST (12 V input) | 10 | J5 (+12 V) and J50 (GND) on io16, tc4, ui2, bat1 and relay4 (the bus-fed Pico boards take 12 V on the bus connector) |
 | Pin header strip, 2.54 mm | - | On each RS485 module: 1x2 TERM and 2x2 BIAS cut from one 2x40 strip; the plug, 2 x 1x4, cut from a 1x40 strip (a 2x40 won't split into rows) |
 | RS485 module socket (U4) | 2 per Pico board | 1x4 female header, 2.54 mm, 8.5 mm tall (e.g. Sullins PPPC041LFBN-RC), two on the DIP-8 pattern in 1.0 mm holes; the module's plug is standard square-pin header. A DIP-8 transceiver still plugs in |
 | Jumper shunts, 2.54 mm | - | 3 per RS485 module (TERM + 2 x BIAS) |
@@ -112,13 +114,13 @@ footprint or the PCB layout.
 |---|---|---|---|
 | 1 | ui2 R1, R2 (I2C pull-ups) **4k7 -> 10k** | A short on-board I2C bus at 100-400 kHz: 10k with about 20 pF rises in about 0.2 us, well inside the 0.3-1 us limits | Removes 4k7 |
 | 2 | ui2 RN2 (button series) **1k isolated -> 10k isolated** | The MCP23017 input draws under 1 uA, so 10k drops under 10 mV. A 12 V wiring mistake now pushes under 1 mA into the chip instead of about 9 mA | Same DIP-16 network as level8; removes the 1k pack |
-| 3 | level8 R11-R18 (LED resistors) **470 -> 1k** | Indicator current drops from about 2.5 mA to about 1.3 mA. Still clearly visible indoors with ordinary red LEDs | Removes 470 |
+| 3 | level8 R11-R18 (LED resistors; LEDs since removed) **470 -> 1k** | Indicator current drops from about 2.5 mA to about 1.3 mA. Still clearly visible indoors with ordinary red LEDs | Removes 470 |
 | 4 | Regulator input caps C81 on io16, tc4, ui2, level8 **330n -> 1u** | More input capacitance only helps the regulator; same 2.5 mm MLCC | Removes 330n (1u is already stocked for level8) |
 | 5 | ui2 R21, R22 **0R -> wire link** | They are only links | Removes the 0R part |
 
 The whole series now uses:
 
-- **Resistors:** 10k, 47k, 2k2, 1k (plus 330 and 120 in 0805, on the RS485 module only).
+- **Resistors:** 10k, 47k, 2k2, 1k (plus 2k7 and 120 in 0805, on the RS485 module only).
 - **Resistor networks:** 10k bussed SIP-9, 100k bussed SIP-9, 10k isolated DIP-16.
 - **Capacitors:** 100n, 10n, 1u (all 50 V X7R).
 - **Diodes:** 1N4001, 1N5819, 1N5822, 3V3 Zener, 3 mm LED.
@@ -140,18 +142,20 @@ the channels. See `dc3/bom_dc3.csv`.
 
 | Part | Qty in one set | Buy |
 |---|---|---|
-| 10k 1/4 W | 24 | 100 |
-| 2k2 1/4 W | 57 | 100 |
-| 1k 1/4 W | 10 | 25 |
+| 10k 1/4 W | 39 | 100 |
+| 2k2 1/4 W | 20 | 50 |
+| 1k 1/4 W | 2 | 10 |
 | 47k 1/4 W 1 % | 16 | 25 |
 | 100n 50 V X7R | 40 | 100 |
 | 10n 50 V X7R | 10 | 25 |
 | 1u 50 V X7R | 7 | 10 |
-| 3 mm red LED | 59 | 100 |
+| 3 mm red LED | 14 | 25 |
+| PTC MF-R025 / MF-R040 | 5 / 1 | 10 / 2 |
+| JST XH B4B-XH-A + XHP-4 | 20 + cables | 25 + 25 |
 | 3V3 Zener | 15 | 25 |
 | 1N4001 / 1N5819 | 9 / 5 | 25 / 10 |
 | 2x10 shrouded header | 11 | 20 |
-| RS485 module, per module | SP3485EN, SM712; 0805: 2 x 10k, 2 x 330 1 %, 120 1 %, 100n; 1x2 + 2x2 header, 3 shunts, 2 x 1x4 male header (the plug) | one set per Pico board, plus spares |
+| RS485 module, per module | THVD2410DR, SM24CANB; 0805: 2 x 10k, 2 x 2k7, 120 1 %, 2 x 100n 50 V; 1x2 + 2x2 header, 3 shunts, 2 x 1x4 male header (the plug) | one set per Pico board, plus spares |
 
 Order one or two spares of each IC, and of the sockets.
 

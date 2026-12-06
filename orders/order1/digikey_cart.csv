@@ -3,23 +3,23 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 5,STMicroelectronics,ULN2803A,"8 x Darlington sink driver, DIP-18",ui2:1 bat1:1 io16:2,4,TI's ULN2803AN is obsolete
 2,Microchip,MCP23017-E/SP,"I2C 16-bit I/O expander, DIP-28 300 mil",ui2:1,1,
 2,Texas Instruments,SN74AHCT541N,"Octal buffer, AHCT (not HCT/HC), DIP-20",ui2:1,1,
-5,MaxLinear,SP3485EN-L/TR,"3.3 V RS485 transceiver, SOIC-8 (RS485 module U1, hand-soldered)",rs485mod x3 (ui2 bat1 io16),3,
-5,Semtech,SM712.TCT,"RS485 TVS, -7 / +12 V, SOT-23 (RS485 module D1)",rs485mod x3 (ui2 bat1 io16),3,"or Littelfuse SM712-02HTG"
+5,Texas Instruments,THVD2410DR,"3.3 V RS485 transceiver, +-70 V bus pins, SOIC-8 (RS485 module U1, hand-soldered)",rs485mod x3 (ui2 bat1 io16),3,
+5,Littelfuse,SM24CANB-02HTG,"Bidirectional TVS pair, 24 V stand-off, SOT-23 (RS485 module D1)",rs485mod x3 (ui2 bat1 io16),3,"not SM712"
 2,Microchip,MCP3421A0T-E/CH,"18-bit ADC, SOT-23-6 (bat1 U3, hand-soldered)",bat1:1,1,
 4,RECOM,R-78E5.0-0.5,"12 V -> 5 V 0.5 A switching regulator, SIP-3",ui2:1 bat1:1 io16:1,3,
 5,onsemi,BC33725TA,"NPN BC337-25, TO-92",ui2:1,1,
 2,Bourns,4609X-101-103LF,"10k x 8 bussed resistor network, SIP-9",ui2:1,1,
 2,Bourns,4116R-1-103LF,"10k x 8 isolated resistor network, DIP-16",ui2:1,1,
 2,Bourns,3266Y-1-103LF,"10k trimmer, 3266Y",ui2:1,1,
-50,YAGEO,MFR-25FBF52-10K,10k 1% 1/4 W metal film,ui2:15 bat1:7,22,
-100,YAGEO,MFR-25FBF52-2K2,2k2 1% 1/4 W metal film,bat1:8 io16:23 relay4:4 tow7:6,41,
+50,YAGEO,MFR-25FBF52-10K,10k 1% 1/4 W metal film,ui2:15 bat1:7 io16:7,29,io16 R21-R27 input loads
+25,YAGEO,MFR-25FBF52-2K2,2k2 1% 1/4 W metal film,relay4:4 tow7:6 ui2:1 bat1:1 io16:1,13,R90 power LED resistor on each Pico board
 25,YAGEO,MFR-25FBF52-47K,47k 1% 1/4 W metal film,bat1:1 io16:7,8,
 10,YAGEO,MFR-25FBF52-1K,1k 1% 1/4 W metal film,ui2:1,1,
 20,YAGEO,RC0805FR-0710KL,"10k 1% 0805 (RS485 module R4, R5)",rs485mod x3 (ui2 bat1 io16),6,
-20,YAGEO,RC0805FR-07330RL,"330R 1% 0805 (RS485 module R2, R3)",rs485mod x3 (ui2 bat1 io16),6,
+20,YAGEO,RC0805FR-072K7L,"2k7 1% 0805 (RS485 module R2, R3)",rs485mod x3 (ui2 bat1 io16),6,
 10,YAGEO,RC0805FR-07120RL,"120R 1% 0805 (RS485 module R1)",rs485mod x3 (ui2 bat1 io16),3,
 50,KEMET,C320C104K5R5TA,"100n 50 V X7R, 2.54 mm leads",ui2:3 bat1:6 io16:8,17,
-10,Samsung Electro-Mechanics,CL21B104KBCNNNC,"100n 50 V X7R 0805 (RS485 module C1)",rs485mod x3 (ui2 bat1 io16),3,
+10,Samsung Electro-Mechanics,CL21B104KBCNNNC,"100n 50 V X7R 0805 (RS485 module C1, C2)",rs485mod x3 (ui2 bat1 io16),6,
 10,KEMET,C315C103K5R5TA,"10n 50 V X7R, 2.54 mm leads",ui2:6,6,
 5,KEMET,C320C105K5R5TA,"1u 50 V X7R, 2.54 mm leads",ui2:1 bat1:1 io16:1,3,"long lead time listed: if out of stock, any 1u 50 V X7R radial with 2.54 mm leads"
 10,onsemi,1N4001G,"1N4001, DO-41",ui2:1 bat1:1 io16:1 relay4:4,7,
@@ -28,7 +28,7 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 10,onsemi,1N4148TR,"1N4148, DO-35",tow7:6,6,
 2,onsemi,1N5408RLG,"1N5408 3 A 1000 V, DO-201AD",tow7:1,1,
 10,onsemi,1N5226BTR,"3.3 V 500 mW Zener, DO-35",io16:7,7,
-50,Kingbright,WP710A10ID,3 mm red diffused LED,bat1:8 io16:23 relay4:4,35,
+10,Kingbright,WP710A10ID,3 mm red diffused LED,relay4:4 ui2:1 bat1:1 io16:1,7,D90 power LED (optional; bat1 not by default)
 2,Kingbright,WP7113ID,5 mm red diffused LED (tow7 +12V AUX),tow7:1,1,
 2,Kingbright,WP7113GD,5 mm green diffused LED (tow7 TAIL),tow7:1,1,
 3,Kingbright,WP7113SYD,"5 mm yellow diffused LED, 590 nm (tow7 turns)",tow7:2,2,"Nearest Kingbright diffused part to amber (WP7113SEC was orange, 601 nm, clear). Any 5 mm amber or yellow diffused works"
@@ -36,7 +36,8 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 2,Kingbright,WP7113QWC/D,"5 mm white LED, clear lens (tow7 REV)",tow7:1,1,"CHECK: clear, not diffused; stock varies between DigiKey sites. Any 5 mm white works, diffused reads best"
 10,Wurth Elektronik,61202021621,"2x10 shrouded box header 2.54 mm, straight",ui2:2 bat1:1 io16:3 relay4:2,8,
 2,Wurth Elektronik,61201621621,"2x8 shrouded box header 2.54 mm, straight (ui2 J11)",ui2:1,1,
-10,JST,B3B-XH-A(LF)(SN),"JST XH 3-pin header, vertical",ui2:2 bat1:3 io16:2,7,
+10,JST,B4B-XH-A(LF)(SN),"JST XH 4-pin header, vertical (RS485 + 12 V bus J6 / J7)",ui2:2 bat1:2 io16:2,6,
+2,JST,B3B-XH-A(LF)(SN),"JST XH 3-pin header, vertical (bat1 shunt input)",bat1:1,1,
 4,JST,B2B-XH-A(LF)(SN),"JST XH 2-pin header, vertical",bat1:2,2,
 4,JST,B5B-XH-A(LF)(SN),"JST XH 5-pin header, vertical",ui2:2,2,
 30,Keystone,1287-ST,6.35 mm PCB quick-connect tab,ui2:2 bat1:2 io16:2 relay4:2 tow7:20,28,
@@ -50,7 +51,8 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 10,Sullins,QPC02SXGN-RC,2.54 mm jumper shunt (TERM + 2 x BIAS per RS485 module),rs485mod x3 (ui2 bat1 io16),9,
 1,Newhaven Display,NHD-0420DZ-FSW-FBW,"20x4 character LCD, 5 V (ui2)",ui2:1,1,
 2,Bourns,PEC11R-4220F-S0024,24-detent encoder with switch (ui2),ui2:2,2,
-10,JST,XHP-3,"XH 3-pin housing: RS485 cables, bat1 shunt",cables / off-board,7,
+10,JST,XHP-4,"XH 4-pin housing: bus cables (A, B, GND, +12 V)",cables / off-board,6,
+2,JST,XHP-3,"XH 3-pin housing: bat1 shunt",cables / off-board,1,
 4,JST,XHP-2,XH 2-pin housing: bat1 NTCs,cables / off-board,2,
 4,JST,XHP-5,XH 5-pin housing: ui2 encoders,cables / off-board,2,
 100,JST,SXH-001T-P0.6,"XH crimp contact, 22-28 AWG",cables / off-board,65,

@@ -76,7 +76,7 @@
 //   74HC4051 S0, S1, S2 = GP13, GP14, GP15; its output -> ADC0 (GP26)
 //   probe -> 74HC4051 input: P1 Y4, P2 Y6, P3 Y7, P4 Y5, P5 Y3, P6 Y0, P7 Y1, P8 Y2
 //   common-probe drive = GP27 (1k + 1u to the common probe)
-//   RS485   = GP18 TX (SP3485 DI), GP17 RX (RO), GP16 DE (DE + RE#)
+//   RS485   = GP18 TX (transceiver DI), GP17 RX (RO), GP16 DE (DE + RE#)
 
 #include <ctype.h>
 #include <stddef.h>

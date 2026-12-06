@@ -39,7 +39,7 @@ power centre / transfer switch (power OFF)
   neutral bar ─────────────────────────── 18 AWG ── J2 N
   CT1 clamped round the L1 conductor, arrow toward the loads ── J10 CT1
   CT2 clamped round the L2 conductor, arrow toward the loads ── J11 CT2
-12 V system: J5 +12V (fuse 1 A), J50 GND; RS485 on J6/J7 as every board
+12 V and RS485: the 4-pin bus cable on J6 / J7 (pin 4 = +12 V), as every Pico board
 ```
 
 - **Fuse each hot tap at the panel end.** The 50 A breaker can't protect
@@ -50,8 +50,8 @@ power centre / transfer switch (power OFF)
 - **CTs:** any clamp-on CT with a **voltage** output of 1 V at its rating
   (SCT-013-050 is 50 A : 1 V). Set its rating in holding register 4 / 5 if
   it isn't 50 A.
-- **CT connectors J10 / J11** are JST-XH 3-pin, the same as the RS485 ones:
-  cut the CT's 3.5 mm plug off and crimp an XHP-3 housing (SXH-001T-P0.6
+- **CT connectors J10 / J11** are JST-XH 3-pin (the bus connectors J6 / J7
+  are the 4-pin size of the same family): cut the CT's 3.5 mm plug off and crimp an XHP-3 housing (SXH-001T-P0.6
   contacts). Pin 1 (T) = the wire that went to the plug tip, pin 2 (S) =
   the sleeve wire, pin 3 (G) = cable shield if it has one, else empty. If a
   leg's power reads negative, the two wires are swapped (or the CT faces
@@ -63,6 +63,30 @@ power centre / transfer switch (power OFF)
 - The CT and 12 V sides are isolated from the mains by the two AMC3330s
   (reinforced, 8 mm creepage) and 6 mm of clear board between the mains
   section and everything else. Board GND is the 12 V negative.
+
+## Bus connector and power
+
+One 4-pin JST-XH carries the RS485 pair, GND and 12 V; J6 / J7 are wired
+straight through (1 = A, 2 = B, 3 = GND, 4 = +12 V), so one cable runs
+board to board. The board takes its 12 V from pin 4 through F80 (MF-R025 PTC,
+0.25 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
+[../tank5/README.md](../tank5/README.md#bus-connector) (tank5 was the first
+board with it).
+
+- Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH
+  contacts' rating). A fault on this board trips F80, not the chain.
+- Add up the bus-fed boards' maximum currents on one chain (this one
+  0.15 A): under 3 A.
+- Unplugging a board's cable cuts RS485 and 12 V to every board beyond it.
+- **Cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded,
+  **A twisted with B** and **+12 V twisted with GND**. Don't use solid Cat5:
+  it crimps poorly. A shield is optional; connect it at one end only.
+- A mis-crimp that puts 12 V on A or B stops the bus while it lasts; the
+  RS485 module v2 (THVD2410) is not harmed.
+
+**Power LED.** D90 (silk "PWR", 3 mm, optional fit) with R90 2k2 from V+,
+about 4.4 mA: on when 12 V reaches the board from the bus, not from USB
+alone.
 
 ## Readings and faults (Modbus, board type 6)
 
@@ -91,12 +115,12 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, F80 PTC and diodes | $16 |
 | 2 x AMC3330 isolated amplifiers | $13 |
 | MCP3208 + socket | $3.90 |
 | LM4040 reference | $1 |
 | 4 high-voltage + 2 x 0.1 % resistors | $4.60 |
-| 20 resistors, 30 capacitors, 3 LEDs | $5.50 |
+| 21 resistors, 30 capacitors, 3 LEDs + 1 optional power LED | $5.60 |
 | 3 line tabs, 2 CT jacks (JST-XH) | $2.20 |
 | PCB (5 for $30) | $6 |
 | **Board** | **about $52** |
@@ -109,5 +133,7 @@ The 12 V input, RS485, USB are the series' shared circuits; their results are in
 
 | Connection | Protection | Results |
 |---|---|---|
-| J1 L1 / J3 L2 / J2 N | 2 x 1.1M (1.6 kV each) into the AMC3330's isolated input; 1 A panel fuse | N1, board off with mains on: the AMC3330's high side is unpowered and 77 µA flows into its input clamp, harmless. N2: the mains side is isolated from the 12 V side. N3, L1 and L2 swapped: legs swapped against the CTs, power and PF wrong. L and N swapped: phase inverted, a false "legs in phase" flag. Known, out of scope: mains on J5 or on a CT connector destroys parts |
+| J1 L1 / J3 L2 / J2 N | 2 x 1.1M (1.6 kV each) into the AMC3330's isolated input; 1 A panel fuse | N1, board off with mains on: the AMC3330's high side is unpowered and 77 µA flows into its input clamp, harmless. N2: the mains side is isolated from the 12 V side. N3, L1 and L2 swapped: legs swapped against the CTs, power and PF wrong. L and N swapped: phase inverted, a false "legs in phase" flag. Known, out of scope: mains on the bus connector or on a CT connector destroys parts |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2, 12 V reversed on pin 4: D80 blocks (and D81). N4, short on this board: F80 trips; the rest of the chain keeps running |
+| J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |
 | J10 / J11 CT (1 tip, 2 VMID, 3 GND) | 10k / 15k divider, 10n; voltage-output CT (1 V at rating) with its own burden | N1, board off with load current flowing: under 0.1 mA into the MCP3208. N2: the CT floats. N3, CT backwards on the wire or tip / sleeve swapped: power reads negative and the CT-reversed flag is set. CT1 and CT2 swapped: readings on the wrong leg. N4: a tip on GND reads wrong. **Known limit:** a current-output CT with no burden (SCT-013-000) is not supported and can destroy U6 and R21 |

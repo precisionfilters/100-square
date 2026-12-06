@@ -16,11 +16,6 @@ for _r in ("J5", "J50", "D80"):
 # --- alarm outputs (OUT-SINK bank, left edge) ---
 for k, txt in enumerate(("OUT 1-8", "1,3: V+", "5-19: OUT1-8", "even: GND")):
     silk(txt, 5.8, 19.8 + 1.7 * k, 0.9 if k == 0 else 0.8)
-top_row = min(OUT_ROW.values())
-for n, y in OUT_ROW.items():
-    silk(str(n), 23.75, y, 0.8)
-silk("2k2", 15.57, top_row - 3.1, 0.8)
-silk("LED", 20.73, top_row - 3.1, 0.8)
 
 # --- shunt and temperature inputs (right edge) ---
 silk("SHUNT", JX, J2_Y - 4.8, 0.9)

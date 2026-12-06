@@ -107,11 +107,16 @@ CT tip ── R21 10k ──┬── ICT1 ── U6 CH4
 
 ## 5. Everything else
 
-- LEDs L1, L2, FAULT on GP10-12 (1k, about 1.3 mA).
+- LEDs L1, L2, FAULT on GP10-12 (1k, about 1.3 mA). Power LED D90 (silk
+  "PWR", optional fit) with R90 2k2 from V+, about 4.4 mA: on when 12 V
+  reaches the board, not from USB alone.
 - AMC3330 DIAG to GP6 / GP7 with 10k pull-ups.
-- Supply: series standard 12 V tabs + 1N5822 and R-78E5.0-0.5 switcher;
-  the two AMC3330s draw up to 82 mA from 3.3 V.
-  12 V draw about 60 mA; silk says 0.15 A max, fuse 1 A.
+- Supply: 12 V from pin 4 of the 4-pin bus connectors J6 / J7 (no tabs),
+  through F80 (MF-R025 PTC, 0.25 A hold) and D80 1N5822 to V+, then the
+  R-78E5.0-0.5 switcher; the two AMC3330s draw up to 82 mA from 3.3 V.
+  12 V draw about 60 mA; silk says 0.15 A max. The bus cable is fused once
+  at its start (3 A); F80 trips on a fault on this board and the rest of the
+  chain keeps running.
 - RS485: shared block; U4 takes the plug-in RS485 module, which carries the
   transceiver, its pull-up / pull-down and the TERM and BIAS jumpers.
 
@@ -122,8 +127,8 @@ CT tip ── R21 10k ──┬── ICT1 ── U6 CH4
 - Under each AMC3330 body a 1 mm strip on each side carries N (mains side)
   and LDO_OUT to DCDC_IN (low side); everything else fans out between the
   decoupling caps.
-- CT inputs on the right edge: JST-XH 3-pin, the same part and orientation
-  as the RS485 connectors (1 = CT tip, 2 = sleeve to VMID, 3 = GND for a
+- CT inputs on the right edge: JST-XH 3-pin, the same family and
+  orientation as the 4-pin bus connectors (1 = CT tip, 2 = sleeve to VMID, 3 = GND for a
   shield). Cut the CT's 3.5 mm plug off and crimp an XHP-3 housing, tip
   wire to pin 1 (the tip/sleeve order sets the sign of the power reading).
   ADC between them and the Pico.

@@ -17,6 +17,11 @@ steps at the end (USB commands `Z`, `CAL I`, `CAL V`, or the bat1 tab of
 - [ ] 12 V, limit 100 mA: idle current about 10-20 mA. Below about 15 mA is
       the target, as this board is always on.
 - [ ] 5 V (switcher output) / VSYS / 3V3 as in step C3.
+- [ ] Bus pass-through, power off: J6 pin 4 to J7 pin 4 0 ohm; J6 pin 4 to
+      V+ (D80's cathode) and to GND: open (pin 4 isn't used on this board).
+- [ ] D90 PWR is normally not fitted on bat1. If it is: it lights with 12 V
+      on the tabs (and the idle current is 4.4 mA higher), and stays off with
+      USB only.
 - [ ] U3 pin 5: 3.3 V.
 - [ ] J2 open: U3 pins 1 and 6 both read about 0 V.
 - [ ] 12 V on J2 pin 3 (battery + sense): ADC0 (Pico pin 31) reads
@@ -37,7 +42,10 @@ divider from the 3.3 V rail. For example, 10k from 3V3 to J2 pin 2 and
 - [ ] Voltage: set the voltage calibration against a multimeter on J2
       pin 3; readback within 0.02 V from 11 V to 15 V.
 - [ ] NTC1 in ice water: 0 C +/- 1 C. In your hand: about 30-35 C.
-- [ ] Each output follows its alarm (force one with a USB command).
+- [ ] Each output follows its alarm (force one with a USB command). There
+      are no output LEDs: put a 10k from V+ (J1 pin 1) to the output pin and
+      read it with a meter (on: under 1 V; off: close to V+), or read it
+      back over Modbus.
 
 ## On the battery
 

@@ -37,7 +37,7 @@
 //   OUT1-8  = GP15 down to GP8 -> ULN2803A (U2)
 //   OUT9-16 = GP0-GP7          -> ULN2803A (U3)
 //   IN1-7   = GP26, GP22, GP21, GP20, GP19, GP18, GP17
-//   RS485   = GP27 TX (SP3485 DI), GP28 RX (RO), GP16 DE (DE + RE#)
+//   RS485   = GP27 TX (transceiver DI), GP28 RX (RO), GP16 DE (DE + RE#)
 
 #include <ctype.h>
 #include <stdio.h>

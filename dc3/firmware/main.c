@@ -64,7 +64,7 @@
 //     command, and by SAVE; up to an hour of counting is lost at a power cut.
 //
 // Pin map (matches the dc3 PCB):
-//   RS485  = GP18 TX (SP3485 DI), GP17 RX (RO), GP16 DE (DE + RE#)
+//   RS485  = GP18 TX (transceiver DI), GP17 RX (RO), GP16 DE (DE + RE#)
 //   I2C0   = GP20 SDA, GP21 SCL (4k7 pull-ups): INA228 CH1 0x40, CH2 0x41, CH3 0x44
 //   ALERT  = GP22, all three INA228s (open drain, 10k pull-up)
 

@@ -47,6 +47,28 @@ battery −  ── SHUNT ──────────────────
 - **NTC1** (J3): a 10k B3950 thermistor on the battery case, for the "too cold
   to charge" flag (LiFePO4 must not be charged below 0 C). **NTC2** (J4):
   ambient, optional.
+- J6 / J7 are the series' 4-pin JST-XH bus connectors, wired straight
+  through: 1 = A, 2 = B, 3 = GND, 4 = +12 V. This board draws too much for
+  the bus's 3 A (1.05 A max), so it keeps its 12 V tabs and **pin 4 is only
+  passed from J6 to J7** for the bus-fed boards further on (level8, tank5,
+  ac2, dc3, ohm1, tach2); nothing on this board uses it.
+- Make the **J50 GND wire the heavier, shorter one**, so the output bank's
+  return current mostly stays off the bus cable's thin GND wire.
+- **Bus cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG
+  stranded, **A twisted with B** and **+12 V twisted with GND**. Don't use
+  solid Cat5: it crimps poorly. A shield is optional; connect it at one end
+  only. The chain's 12 V is fused once where the bus cable starts (3 A).
+- Unplugging this board's bus cable cuts RS485 (and the 12 V for bus-fed
+  boards) to every board beyond it.
+- A mis-crimp that puts 12 V on A or B stops the bus while it lasts; the
+  RS485 module v2 (THVD2410) is not harmed.
+- **No alarm-output LEDs:** read the outputs over Modbus or USB, or with a
+  meter on the header pin; relay4 boards show their relays' state with their
+  own LEDs.
+- **Power LED** D90 (silk "PWR", R90 2k2 from V+): **not fitted by default**
+  on bat1, because its 4.4 mA comes from the battery all the time (about
+  3 Ah a month, almost half the board's own draw). Fit it if you want it: on
+  when 12 V reaches the board, not from USB alone.
 
 ## Connectors
 
@@ -55,7 +77,7 @@ battery −  ── SHUNT ──────────────────
 | J2 SHUNT (JST-XH 3) | 1 = shunt battery side, 2 = shunt load side, 3 = battery + |
 | J3, J4 NTC (JST-XH 2) | 10k NTC between pins 1 and 2 |
 | J1 OUT1-8 (20-pin bank, OUT-SINK) | Series pinout: 1,3 = V+, 5-19 = OUT1-8, even = GND. Up to about 300 mA per output |
-| J6, J7 RS485 | 1 = A, 2 = B, 3 = GND |
+| J6, J7 bus (JST-XH 4-pin, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V (pin 4 only passed from J6 to J7; this board runs from its tabs) |
 | J5 +12 V / J50 GND | Series-standard 6.35 mm tabs, reverse-polarity protected (D80). **12 V current: about 10 mA for the board itself; 1.05 A max with the output bank fully loaded; fuse at 2 A** |
 
 ## Pico pin map
@@ -88,13 +110,13 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | MCP3421 | $3 |
 | ULN2803A + socket | $1.30 |
 | 20-pin box header | $0.60 |
-| 8 LEDs, 17 resistors, 6 capacitors, 3 JST-XH | $3.50 |
+| 9 resistors (R90 optional), 1 optional LED (power, not fitted by default), 6 capacitors, 3 JST-XH | $2 |
 | PCB (5 for $30) | $6 |
-| **Board** | **about $30** |
+| **Board** | **about $29** |
 
 **Off board:** 200 A / 75 mV shunt about $15, 2 NTC ring-lug probes about $4 each, 3 sense fuses about $3: about $26.
 
@@ -108,3 +130,5 @@ The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared cir
 | J2 pins 1, 2 shunt | 10k each + 100n into the MCP3421 (its inputs take 2 mA) | N1: the shunt sits near 0 V, nothing flows. N2 installed: the shunt is 14.6 V below the board's GND, 1.4 mA per input. N3, pins 1 and 2 swapped: the current's sign flips. N4: reads wrong |
 | J2 pin 3 battery + | 47k / 10k into GP26 | N1: about 0.25 mA into the dead rail. N3, pin 3 swapped with pin 1 or 2: 14.6 V through 10k, 1.4 mA into the MCP3421, inside its 2 mA; reads wrong, nothing is harmed. N4: the sense fuse blows |
 | J3 / J4 NTC | 10k pull-up, 100n, straight to GP27 / GP28 | N1 / N2: passive, nothing live. N3: an NTC has no polarity; J3 and J4 swapped swaps the readings. N4: reads a short fault. Known, out of scope: 12 V on an NTC pin destroys the Pico |
+| J6 / J7 +12 V (pin 4) | Passed J6 -> J7 only; not connected on this board | N1-N4: nothing on this board. The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
+| J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

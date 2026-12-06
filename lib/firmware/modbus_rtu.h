@@ -1,4 +1,4 @@
-// Modbus RTU slave over RS485 (SP3485 + PIO UART) for the Pico boards of the
+// Modbus RTU slave over RS485 (plug-in transceiver module + PIO UART) for the Pico boards of the
 // 100-square series. Shared by every Pico board (io16, tc4, ui2, level8, bat1, ac2, dc3).
 //
 // The board's main.c provides its data model (the mb_* callbacks below) and

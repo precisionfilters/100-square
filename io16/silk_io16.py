@@ -23,21 +23,8 @@ silk("12V IN  max 2.2 A  fuse 4 A", 15.5, 7.4, 0.8)
 for _r in ("J5", "J50", "D80"):
     fps[_r].Reference().SetVisible(False)
 
-# --- outputs 1-8 (left) ---------------------------------------------------
-top_row = min(OUT_ROW.values())
-for n, y in OUT_ROW.items():
-    silk(str(n), 23.75, y, 0.8)
-silk("2k2", 15.57, top_row - 3.1, 0.8)
-silk("LED", 20.73, top_row - 3.1, 0.8)
-
-# --- outputs 9-16 (bottom) ------------------------------------------------
-for n, x in OUT2_X.items():
-    silk(str(n), x, 87.3, 0.8)
-silk("2k2", 16.2, 78.3, 0.8)
-silk("LED", 16.2, 84.1, 0.8)
-
 # --- inputs (right) -------------------------------------------------------
-for txt, x in (("100n", 61.55), ("3V3", 66.57), ("47k", 71.77), ("2k2", 77.57), ("LED", 84.23)):
+for txt, x in (("100n", 61.55), ("3V3", 66.57), ("47k", 71.77), ("10k", 77.57)):
     silk(txt, x, IN_ROW[1] - 3.1, 0.8)
 
 # references: keep the main parts, hide the small per-channel ones (values are printed above)
@@ -71,8 +58,8 @@ back_blocks = (
         "Von ~ 2.0V x (R + 50k) / 50k  (approx.)",
         "R = R11-R17 (47k)  50k = Pico pull-down",
         "10k 2.4V  47k 3.9V  100k 6V  200k 10V",
-        "IN LED: R21-R27 = (Vin - 2V) / 4mA",
-        "OUT LED: R1-8, R31-38 = (V+ - 2V) / 4mA",
+        "IN load: R21-R27 10k to GND = 1.2mA at 12V",
+        "PWR LED: R90 = (12V - 0.4V - 2V) / 4.4mA = 2k2",
     )),
 )
 for x, y, lines in back_blocks:

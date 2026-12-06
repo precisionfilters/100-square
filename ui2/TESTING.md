@@ -9,12 +9,17 @@ its Self test) covers the RS485 side. Circuits:
 ## Power
 
 - [ ] 12 V, limit 300 mA, no LCD connected: idle current about 15 mA
-      (with firmware running), never above 60 mA.
+      (with firmware running; about 4.4 mA more with D90 fitted), never
+      above 60 mA.
 - [ ] With the LCD connected and the backlight off: about 15-20 mA. Note the
       figure in the record.
 - [ ] +5 V on J11 pin 2 and pin 15, and on U6 pin 20: 4.9-5.1 V (from the
       R-78E switcher).
 - [ ] VSYS 4.6-4.8 V, 3V3 3.25-3.35 V.
+- [ ] Bus pass-through, power off: J6 pin 4 to J7 pin 4 0 ohm; J6 pin 4 to
+      V+ (D80's cathode) and to GND: open (pin 4 isn't used on this board).
+- [ ] D90 PWR (if fitted) lights with 12 V on the tabs, and stays off with
+      USB only.
 
 ## Level buffer U6 (74AHCT541)
 

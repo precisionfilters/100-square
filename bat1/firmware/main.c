@@ -70,7 +70,7 @@
 //
 // Pin map (matches the bat1 PCB):
 //   OUT1-8 = GP15 down to GP8 -> ULN2803A
-//   RS485  = GP18 TX (SP3485 DI), GP17 RX (RO), GP16 DE (DE + RE#)
+//   RS485  = GP18 TX (transceiver DI), GP17 RX (RO), GP16 DE (DE + RE#)
 //   I2C0   = GP20 SDA, GP21 SCL -> MCP3421 (0x68), Vin+ = shunt battery side
 //   ADC0   = GP26 battery voltage (47k / 10k, x 5.7)
 //   ADC1/2 = GP27 / GP28 NTC1 / NTC2 (10k pull-up to 3V3, 10k B3950 to GND)

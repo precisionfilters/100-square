@@ -22,7 +22,7 @@ for _layer, _w in ((pcbnew.F_CrtYd, 0.05), (pcbnew.F_SilkS, 0.15)):
 silk("RS485 MODULE", RS485_X + 3.81, RS485_Y + 12.0, 0.8)
 silk("1", RS485_X + 1.6, RS485_Y, 0.8)
 for y0 in (J6_Y, J7_Y):
-    for k, txt in enumerate(("A", "B", "G")):
+    for k, txt in enumerate(("A", "B", "G", "12V") if BUS_POWER else ("A", "B", "G")):
         silk(txt, JST_X - 5.1, y0 + 2.5 * k, 0.8)
 silk("RS485 MODBUS", 88.6, (J6_Y + J7_Y) / 2 + 2.5, 0.8, rot=90)
 fps["U4"].Reference().SetVisible(False)
@@ -30,6 +30,17 @@ fps["U4"].Reference().SetVisible(False)
 # --- 5 V supply (top edge, right of the Pico) ---
 for _txt, _p in PSU_SILK_POS.items():
     silk(_txt, _p[0], _p[1], 0.8, rot=_p[2] if len(_p) > 2 else 0)
+# --- power LED (optional fit) ---
+if PWR_LED:
+    _dx, _dy = PWR_LED["D90"][:2]
+    _ps = globals().get("PWR_LED_SILK", (PWR_LED["R90"][0] + 1.27, PWR_LED["R90"][1] + 2.9))   # the board may move the label
+    silk("PWR", _ps[0], _ps[1], 0.8, rot=_ps[2] if len(_ps) > 2 else 0)
+    for ref in ("D90", "R90"):
+        fps[ref].Reference().SetVisible(False)
+        for item in list(fps[ref].GraphicalItems()):
+            if item.GetClass() in ("PCB_TEXT", "FP_TEXT") and item.GetText() in ("A", "K"):
+                fps[ref].Remove(item)
+
 for ref in ("U5", "J6", "J7"):
     fps[ref].Reference().SetVisible(False)
 for ref in ("D81", "D82"):
@@ -40,7 +51,9 @@ for ref in ("D81", "D82"):
 # --- notes on the back ---
 for k, txt in enumerate((
         "RS485 / MODBUS RTU: plug-in module in U4",
-        "J6 J7: 1 = A  2 = B  3 = GND (daisy chain)",
+        ("J6 J7: 1 = A  2 = B  3 = GND  4 = +12V (daisy chain)" if BUS_FEED
+         else "J6 J7: 1 A 2 B 3 GND 4 +12V passed on (not used here)" if BUS_POWER
+         else "J6 J7: 1 = A  2 = B  3 = GND (daisy chain)"),
         "TERM and BIAS jumpers: on the module",
-        "BIAS: Vab = 3.3V x 60R / (2 x 330R + 60R) = 0.27V")):
+        "BIAS: 2k7 A->3V3 B->GND (PC adapter only)")):
     silk(txt, RS485_BACK[0], RS485_BACK[1] + 1.55 * k, 0.85 if k == 0 else 0.8, layer=pcbnew.B_SilkS)

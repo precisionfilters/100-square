@@ -30,8 +30,8 @@ virtual board; it has not been built with the Pico SDK yet.
 source (battery, bus bar, charger output)
   + ── channel fuse ── 14 AWG ── CHn IN  ┐ 5 mR shunt on the board
   load / next device ── 14 AWG ── CHn OUT ┘
-  system negative ── must be common with the 12 V GND (J50)
-12 V system: J5 +12V (fuse 1 A), J50 GND; RS485 on J6/J7 as every board
+  system negative ── must be common with the 12 V GND (bus GND, J6 / J7 pin 3)
+12 V and RS485: the 4-pin bus cable on J6 / J7 (pin 4 = +12 V), as every Pico board
 ```
 
 - **Channels:** CH1 on the left edge (OUT above IN), CH2 on the bottom edge
@@ -60,6 +60,30 @@ shunts all fit the INA228's +/-163.84 mV range.
   from IN. Use another channel's voltage for that bus's watts: holding
   10(n-1)+5 = the channel that measures the bus in its positive wire.
 
+## Bus connector and power
+
+One 4-pin JST-XH carries the RS485 pair, GND and 12 V; J6 / J7 are wired
+straight through (1 = A, 2 = B, 3 = GND, 4 = +12 V), so one cable runs
+board to board. The board takes its 12 V from pin 4 through F80 (MF-R025 PTC,
+0.25 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
+[../tank5/README.md](../tank5/README.md#bus-connector) (tank5 was the first
+board with it).
+
+- Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH
+  contacts' rating). A fault on this board trips F80, not the chain.
+- Add up the bus-fed boards' maximum currents on one chain (this one
+  0.1 A): under 3 A.
+- Unplugging a board's cable cuts RS485 and 12 V to every board beyond it.
+- **Cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded,
+  **A twisted with B** and **+12 V twisted with GND**. Don't use solid Cat5:
+  it crimps poorly. A shield is optional; connect it at one end only.
+- A mis-crimp that puts 12 V on A or B stops the bus while it lasts; the
+  RS485 module v2 (THVD2410) is not harmed.
+
+**Power LED.** D90 (silk "PWR", 3 mm, optional fit) with R90 2k2 from V+,
+about 4.4 mA: on when 12 V reaches the board from the bus, not from USB
+alone.
+
 ## Connectors
 
 | Ref | What | Pins |
@@ -67,8 +91,7 @@ shunts all fit the INA228's +/-163.84 mV range.
 | J1 / J2 | CH1 IN / OUT | 1287-ST tabs |
 | J3 / J4 | CH2 IN / OUT | 1287-ST tabs |
 | J8 / J9 | CH3 IN / OUT | 1287-ST tabs |
-| J5 / J50 | 12 V in / GND | series standard (max 0.1 A, fuse 1 A) |
-| J6 / J7 | RS485 | 1 = A, 2 = B, 3 = GND |
+| J6 / J7 | Bus (JST-XH 4-pin, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V; this board runs from pin 4 (max 0.1 A; F80 0.25 A PTC is its fuse) |
 
 ## The INA228 adapters
 
@@ -93,12 +116,12 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, F80 PTC and diodes | $16 |
 | 3 x INA228 | $15 |
 | 3 MSOP adapters + 6 socket strips | $6 |
 | 3 x 5 mOhm 3 W shunts | $4.50 |
 | 9 BAT46, 3 1.5KE68A | $5 |
-| Resistors and capacitors | $1.70 |
+| Resistors and capacitors, optional power LED | $1.80 |
 | 6 channel tabs | $3.60 |
 | PCB (5 for $30) | $6 |
 | **Board** | **about $57** |
@@ -111,9 +134,11 @@ The 12 V input, RS485, USB are the series' shared circuits; their results are in
 
 | Connection | Protection | Results |
 |---|---|---|
-| CH IN (J1 / J3 / J8) | 6 mm pours, 5 mR shunt; 1.5KE68A to GND; 100R into IN+, 1k into VBUS, BAT46 from GND at each pin; the channel's own fuse | N1, board off with channels at up to 60 V: the INA228 inputs take 85 V with the chip unpowered, nothing flows. N2 alone: D80 blocks. **N2 installed:** the board's GND rises to +12-14.6 V; a channel held near the system's 0 V pulls the TVS forward, and the BAT46s keep the INA228 pins above -0.4 V until the 12 V fuse blows. N3, IN and OUT swapped: the current reads negative and VBUS reads the load side. N4, a short downstream: the channel fuse clears; the INA228 sees about 1.5 V across the shunt (rated ±40 V) |
+| CH IN (J1 / J3 / J8) | 6 mm pours, 5 mR shunt; 1.5KE68A to GND; 100R into IN+, 1k into VBUS, BAT46 from GND at each pin; the channel's own fuse | N1, board off with channels at up to 60 V: the INA228 inputs take 85 V with the chip unpowered, nothing flows. N2 alone: D80 blocks. **N2 installed:** the board's GND rises to +12-14.6 V; a channel held near the system's 0 V pulls the TVS forward, and the BAT46s keep the INA228 pins above -0.4 V until the bus's 3 A fuse blows (F80 is not in this path). N3, IN and OUT swapped: the current reads negative and VBUS reads the load side. N4, a short downstream: the channel fuse clears; the INA228 sees about 1.5 V across the shunt (rated ±40 V) |
 | CH OUT (J2 / J4 / J9) | through the shunt to IN; 100R into IN- with a BAT46 | As IN. A source on the OUT side (a battery behind a charger) needs its own fuse |
-| Known limits | | The measured system's negative must be common with J50: a separate negative more than 0.3 V below the board's GND, or a total over 85 V, can destroy the INA228. 48 V on J5 / J50 destroys U5 (out of scope) |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2, 12 V reversed on pin 4: D80 blocks (and D81). N4, short on this board: F80 trips; the rest of the chain keeps running |
+| J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |
+| Known limits | | The measured system's negative must be common with the board's GND (bus pin 3): a separate negative more than 0.3 V below the board's GND, or a total over 85 V, can destroy the INA228. 48 V on the bus's pin 4 destroys U5 (out of scope) |
 
 ## Firmware
 

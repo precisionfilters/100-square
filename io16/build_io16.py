@@ -3,10 +3,13 @@
 Run with KiCad's bundled Python:
     "%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" build_io16.py
 
-Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND), LED per output fed
-from the load supply V+.  Inputs: IN1-7 -> 47k -> 3.3 V Zener + 100n -> Pico
-GP26, GP22, GP21, GP20, GP19, GP18, GP17 (pull-downs enabled in firmware),
-LED + 2k2 per input powered by the input itself.  RS485 (Modbus RTU): plug-in module (U4)
+Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND).  Inputs: IN1-7 ->
+47k -> 3.3 V Zener + 100n -> Pico GP26, GP22, GP21, GP20, GP19, GP18, GP17
+(pull-downs enabled in firmware), 10k load per input to GND (a defined low
+for a leaky or floating wire).  No per-channel LEDs (removed 2026-12-06:
+output and input states read over Modbus / USB; relay4 shows its relays);
+an optional power LED (D90).  4-pin bus connectors, pin 4 passed through
+(this board keeps its 12 V tabs).  RS485 (Modbus RTU): plug-in module (U4)
 on GP27 (TX), GP28 (RX), GP16 (DE); U5 (R-78E5.0-0.5) feeds VSYS from 12 V.
 The RS485/5 V block is shared with tc4: ../lib/pico_rs485_block.py.
 
@@ -118,11 +121,6 @@ OUT_ROW = {n: J1_Y0 + 5.08 * ((9 - n) + 1) for n in range(1, 9)}   # OUT1 at the
 IN_ROW = {n: J2_Y1 - 5.08 * (8 - n) for n in range(1, 9)}
 for n in range(1, 9):
     y = OUT_ROW[n]
-    PARTS += [
-        # 1.5 mm+ clear of J1's shroud so the ribbon plug comes off easily
-        (f"R{n}", RV, "2k2", (14.3, y), 0, {"1": "V+", "2": f"LAO{n}"}),
-        (f"D{n}", LED3, "LED", (22.0, y), 180, {"1": f"OUT{n}", "2": f"LAO{n}"}),
-    ]
     if n == 8:
         continue                       # GP16 is the RS485 direction pin
     y = IN_ROW[n]
@@ -130,19 +128,16 @@ for n in range(1, 9):
         (f"C{10 + n}", CD3, "100n", (60.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
         (f"D{10 + n}", ZV, "3V3", (65.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
         (f"R{10 + n}", RV, "47k", (70.5, y), 0, {"1": f"SIG{n}", "2": f"IN{n}"}),
-        (f"R{20 + n}", RV, "2k2", (76.3, y), 0, {"1": f"IN{n}", "2": f"LAI{n}"}),
-        (f"D{20 + n}", LED3, "LED", (85.5, y), 180, {"1": "GND", "2": f"LAI{n}"}),
+        # input load: a defined low for a leaky or floating wire (was LED + 2k2)
+        (f"R{20 + n}", RV, "10k", (76.3, y), 0, {"1": f"IN{n}", "2": "GND"}),
     ]
 
-# OUT9-16 LEDs: one column per terminal pin, resistor above LED
-OUT2_X = {n: J3_X1 + 5.08 * (2 + 16 - n) for n in range(9, 17)}   # OUT9 at the right
-for n in range(9, 17):
-    x = OUT2_X[n]
-    PARTS += [
-        (f"R{22 + n}", RV, "2k2", (x, 77.0), 270, {"1": "V+", "2": f"LAO{n}"}),
-        (f"D{22 + n}", LED3, "LED", (x, 85.34), 90, {"1": f"OUT{n}", "2": f"LAO{n}"}),
-    ]
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
+# 4-pin bus connectors (12 V + RS485, series 2026-12-06): this board draws
+# too much for the bus's 3 A, so it keeps its 12 V tabs and only passes
+# pin 4 on from J6 to J7
+BUS_POWER = "thru"
+PWR_LED_AT = (31.242, 21.844)     # power LED (optional fit), below D80
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router
@@ -159,10 +154,8 @@ for n in range(1, 17):
 
 ROUTE_ORDER = []
 ROUTE_ORDER += RS485_LOCAL_NETS
-for n in range(1, 9):
-    ROUTE_ORDER += [f"LAO{n}"] + ([f"LAI{n}", f"IN{n}", f"SIG{n}"] if n < 8 else [])
-for n in range(9, 17):
-    ROUTE_ORDER += [f"LAO{n}"]
+for n in range(1, 8):
+    ROUTE_ORDER += [f"IN{n}", f"SIG{n}"]
 ROUTE_ORDER += ["V+"]
 for n in range(1, 17):
     ROUTE_ORDER += [f"OUT{n}", f"DRV{n}"]
@@ -170,6 +163,9 @@ ROUTE_ORDER += RS485_LONG_NETS + ["3V3"]
 ROUTE_ORDER += ["GND"]
 assert set(ROUTE_ORDER) >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 
+# the bus 12 V first: wide, along the right edge
+WID["+12V_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     route_net(nn)
     print("routed", nn)

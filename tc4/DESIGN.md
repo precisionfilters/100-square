@@ -12,8 +12,10 @@ RS485 and power circuits are the series' shared ones
                                                             GP1, GP3, GP5, GP6 chip selects
  J2 IN1-8  ──> 8 x input conditioning ──> GP26, 22, 21, 20, 19, 18, 17, 16
  J1 OUT1-8 <── U2 ULN2803A <── GP15..GP8
- J6/J7 RS485 <── U4 RS485 module <── GP27 TX, GP28 RX, GP7 DE
+ J6/J7 bus (1 A, 2 B, 3 GND) <── U4 RS485 module <── GP27 TX, GP28 RX, GP7 DE
+ J6/J7 pin 4 (+12 V): J6 <──> J7 only, not used on this board
  J5 12 V ──> D80 ──> V+ and D81 -> U5 R-78E -> D82 -> VSYS                   USB ──> Pico
+ V+ ──> R90 2k2 ──> D90 PWR (optional)
 ```
 
 ## How a thermocouple works
@@ -90,9 +92,10 @@ conversion takes about 100 ms, and a read returns the latest one.
 
 | Block | Parts | Notes |
 |---|---|---|
-| Inputs 1-8 | R11-R18, D11-D18, C11-C18, R21-R28 + D21-D28 | Shared IN bank, [../DESIGN.md section 5](../DESIGN.md) |
-| Outputs 1-8 | U2 ULN2803A, R1-R8 + D1-D8 | Shared OUT-SINK bank, [section 6](../DESIGN.md) |
-| RS485 | U4 (socket for the RS485 module), J6, J7 | [section 4](../DESIGN.md); DE on the spare GP7, so all 8 inputs stay |
+| Inputs 1-8 | R11-R18, D11-D18, C11-C18, R21-R28 10k to GND | Shared IN bank, [../DESIGN.md section 5](../DESIGN.md). R21-R28 load each input (1.2 mA at 12 V) so a leaky or floating wire reads low; no input LEDs |
+| Outputs 1-8 | U2 ULN2803A | Shared OUT-SINK bank, [section 6](../DESIGN.md); no output LEDs (read back with `O?` / Modbus) |
+| RS485 | U4 (socket for the RS485 module), J6, J7 (4-pin bus, pin 4 passed through only) | [section 4](../DESIGN.md); DE on the spare GP7, so all 8 inputs stay |
+| Power LED | D90 3 mm, R90 2k2 from V+ (optional fit) | About 4.4 mA, on when 12 V reaches the board, not from USB alone |
 | 5 V supply | D81, U5, C81, C82, D82 | [section 3](../DESIGN.md) |
 | Decoupling | C61-C64 100n | One at each MAX31855 |
 
@@ -101,9 +104,13 @@ conversion takes about 100 ms, and a read returns the latest one.
 | Load | Current |
 |---|---|
 | Output bank at its 1 A limit | 1.0 A |
-| 8 output LEDs | 0.04 A |
-| Pico, 4 x MAX31855 (1.5 mA each), RS485 (through U5) | 0.1 A |
+| Pico, 4 x MAX31855 (1.5 mA each), RS485 (through U5), power LED (4.4 mA, if fitted) | 0.1 A |
 | **Total** | **about 1.15 A, so a 2 A fuse** |
+
+**Why the tabs stay.** The bus's pin 4 carries 3 A for a whole chain; tc4
+may draw 1.15 A, so it keeps J5 / J50 and only passes pin 4 from J6 to J7.
+Make the J50 wire the heavier, shorter one, so the bank's return current
+mostly stays off the bus cable's 22 AWG GND wire.
 
 ## Firmware behaviour
 

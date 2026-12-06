@@ -107,7 +107,7 @@
 //   SPI1   = GP26 SCK, GP27 MOSI (MCP3208 DIN), GP28 MISO (DOUT), GP22 CS
 //   DIAG1/2 = GP6 / GP7 (AMC3330 open drain, 10k pull-up, low = not running)
 //   LEDs   = GP10 "L1", GP11 "L2", GP12 "FAULT" (active high)
-//   RS485  = GP18 TX (SP3485 DI), GP17 RX (RO), GP16 DE (DE + RE#)
+//   RS485  = GP18 TX (transceiver DI), GP17 RX (RO), GP16 DE (DE + RE#)
 
 #include <ctype.h>
 #include <math.h>

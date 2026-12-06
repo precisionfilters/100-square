@@ -1,16 +1,19 @@
 # TACH2 power-up and test
 
 Do the series' common steps first (`../TESTING.md`: 12 V input, reverse
-polarity, 5 V supply, RS485). Then, on a bench supply at 12 V with a 300 mA
+polarity, 5 V supply, RS485). 12 V goes in on J6 or J7 pin 4 (GND pin 3):
+there are no 12 V tabs. Then, on a bench supply at 12 V with a 300 mA
 limit. You need a signal generator (or a second Pico making a square wave),
 a meter and, for the protection steps, a supply that reaches 60 V.
 
-Voltages below are to GND (J50, or J1 / J2 pin 4).
+Voltages below are to GND (J6 pin 3, or J1 / J2 pin 4).
 
 ## Before firmware
 
 1. All DIP positions off, JP3 / JP4 on 12V, JP5 / JP6 off. 12 V current
-   about 15-25 mA.
+   about 15-25 mA (about 4 mA more with D90 fitted). J7 pin 4 has the same
+   12 V (pass-through); D90 PWR (if fitted) lights, and stays off with USB
+   only.
 2. **VB** at U3 pin 8: 1.65 V (within 1 %; half of the 3.3 V rail as
    measured). **P1** at U2 pin 3 and **P2** at U2 pin 5, nothing on the
    inputs: 0.765 x VB = 1.26 V.
@@ -53,7 +56,7 @@ Voltages below are to GND (J50, or J1 / J2 pin 4).
 
 ## Protection
 
-Common step C7 for the 12 V input and RS485, then:
+Common step C7 for the 12 V input (on J6 pin 4) and RS485, then:
 
 14. **N1, board off with the inputs live:** 12 V off. 60 V DC (or the most
     the supply gives, up to 60 V) on CH1 SIG+, then on SIG-, then -60 V on
@@ -68,7 +71,12 @@ Common step C7 for the 12 V input and RS485, then:
     J3 pin 1 straight to the 12 V supply (limit 1 A): F3 trips within
     seconds (the supply's current falls to tens of mA), Q1 survives. Take it
     off: OUT1 works again within a minute.
-19. Known limits, don't test: PU12 on with more than about 16 V on SIG+
+19. **Bus:** two boards chained by one 4-pin cable, 12 V into the first:
+    both power up and answer on Modbus. Trip F80: supply limited to 1 A,
+    short V+ (D80's cathode, the band) to GND for 10 s: F80 cuts this
+    board, 12 V stays on J7 pin 4 for the next board; remove the short and
+    the board restarts within a minute.
+20. Known limits, don't test: PU12 on with more than about 16 V on SIG+
     (the 2k2 overheats at 60 V); more than 30 V on an output.
 
 ## Results
@@ -77,4 +85,4 @@ Common step C7 for the 12 V input and RS485, then:
 |---|---|---|
 | 1-4 | | |
 | 5-13 | | |
-| 14-18 | | |
+| 14-19 | | |

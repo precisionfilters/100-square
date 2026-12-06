@@ -3,7 +3,7 @@ U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W -
 U2 U3,2,AMC3330DWE (TI),SOIC-16 wide (surface mount - no through-hole version; 1.27 mm pitch; extended hand-solder pads),Reinforced isolated amplifier with integrated DC/DC; one per leg. Pin 1 (high side) toward the mains tabs. Tack one corner then drag-solder with flux
 U6,1,MCP3208-CI/P,DIP-16 + 16-pin socket,12-bit 8-channel SPI ADC
 U7,1,LM4040AIZ-2.5 (TI),TO-92,2.500 V shunt reference (A grade 0.1 %). Flat face toward U6 as on the silkscreen; pin 1 (NC) at the bottom
-U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
+U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (THVD2410, module v2), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM24CANB TVS on A/B. Build the module from its own BOM"
 U5,1,RECOM R-78E5.0-0.5,SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),12 V to 5 V switcher (series standard; two AMC3330s draw up to 82 mA)
 R1 R2 R11 R12,4,1.1M 1 % high voltage (Vishay VR25 or similar; 1.6 kV),Axial 0207 horizontal 7.62 mm,Mains voltage dividers. Use HV-rated parts here
 R3 R13,2,10k 0.1 % 25 ppm,Axial 0207 horizontal 7.62 mm,Divider sense resistors (set the voltage gain)
@@ -22,14 +22,17 @@ C21 C22,2,10n 50 V,Ceramic 2.5 mm pitch,CT input filter
 C23,1,10u 16 V,Radial electrolytic 5 mm,VMID
 C24 C25 C26 C82,4,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; 5 V
 C81,1,1u 50 V,Ceramic 2.5 mm pitch,5 V regulator input
-D80,1,1N5822,DO-201AD upright,12 V reverse-polarity diode (series standard)
+F80,1,Bourns MF-R025,"Radial PTC, 0.25 A hold, 5.1 mm leads",This board's fuse on the bus's 12 V (board max 0.15 A)
+D80,1,1N5822 (3 A Schottky),DO-201AD mounted upright,"Reverse-polarity protection: F80 -> V+ (about 0.45 V drop)"
 D81,1,1N4001,DO-41 upright,Regulator input protection
 D82,1,1N5819,DO-41 upright,5 V into VSYS (ORed with USB)
 D1 D2 D3,3,LED 3 mm (high efficiency),LED 3 mm,L1 / L2 / FAULT
 J1 J2 J3,3,Keystone 1287-ST,6.35 mm quick-connect tab,Mains L1 / N / L2: use FULLY INSULATED female receptacles
-J5 J50,2,Keystone 1287-ST,6.35 mm quick-connect tab,12 V in (series standard)
-J10 J11,2,JST XH B3B-XH-A,3-pin vertical,CT1 / CT2: 1 = CT plug tip / 2 = sleeve / 3 = GND (shield; optional). Same part as J6 / J7
-J6 J7,2,JST XH B3B-XH-A,3-pin vertical,RS485 (A / B / GND)
+J10 J11,2,JST XH B3B-XH-A,3-pin vertical,CT1 / CT2: 1 = CT plug tip / 2 = sleeve / 3 = GND (shield; optional). 3-pin, so a 4-pin bus cable can't be plugged in
+J6 J7,2,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Bus in / out: 1 = A  2 = B  3 = GND  4 = +12 V, straight through; this board runs from pin 4. Cable side: XHP-4 housing + SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded (A twisted with B, +12 V with GND)"
 -,2,SCT-013-050 (YHDC) or other 1 V-output CT,Split-core CT,Off-board; one per leg. Cut off the 3.5 mm plug and crimp an XHP-3 housing: plug tip wire to pin 1
 -,2,1 A fuse + line-rated in-line holder,e.g. 10 x 38 mm midget,Off-board; at the panel end of each hot tap
 -,3,1/4 in fully insulated female receptacle,18 AWG,Off-board; mains taps
+D90,1,3 mm LED,LED_D3.0mm,"Power LED (optional fit): on when 12 V reaches the board, not from USB alone. Flat side / short lead = cathode (square pad)"
+R90,1,2k2,1/4 W axial mounted upright,"Power LED resistor from V+: (12 V - 0.4 V - 2 V) / 2k2 = 4.4 mA"
+Bus fuse,1,3 A blade fuse,Inline holder,"Off-board, once, where the bus cable's 12 V starts (the XH contacts' 3 A), shared by the chain; this board's own fuse is F80"

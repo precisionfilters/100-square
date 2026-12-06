@@ -39,10 +39,10 @@ IN tab ══ 6 mm pour ══╦═ 5 mR shunt ═╦══ 6 mm pour ══ OU
   which is what you want.
 - **BAT46 from GND to each INA228 input** (IN+, IN-, VBUS, on the chip side
   of its series resistor). The INA228's inputs take 85 V but only -0.3 V. If the 12 V
-  feed is reversed (J50 at +12 V) while a channel's IN is held near the
+  feed is reversed (bus pin 3, GND, at +12 V) while a channel's IN is held near the
   system's 0 V (a switched-off source with a load on it), the TVS conducts
-  forward and holds IN 0.9-1.2 V below board GND until the 12 V fuse
-  blows. The BAT46 takes that current through the 100R (5-8 mA; 1 mA on
+  forward and holds IN 0.9-1.2 V below board GND until the bus's 12 V
+  fuse (3 A, where the bus cable starts) blows; F80 is not in this path. The BAT46 takes that current through the 100R (5-8 mA; 1 mA on
   VBUS through 1k) and holds the pin at about -0.4 V, so the chip's own
   diode passes well under its 5 mA limit. With the first draft's 10R the
   BAT46 would have carried 40-200 mA and let the pin reach -0.55 to -1 V.
@@ -77,8 +77,11 @@ GND). The adapters carry only the chip.
 ## Own consumption
 
 About 60 mA from 12 V: the Pico (about 25 mA at 5 V through the R-78E), the
-RS485 module, and the three INA228s (0.7 mA each). The silkscreen says max 0.1 A,
-fuse 1 A.
+RS485 module, and the three INA228s (0.7 mA each); the power LED D90 (silk
+"PWR", optional fit, R90 2k2 from V+) adds 4.4 mA. The silkscreen says max
+0.1 A. The 12 V comes from pin 4 of the 4-pin bus connectors J6 / J7 (no
+tabs) through F80 (MF-R025 PTC, 0.25 A hold) and D80 1N5822 to V+: a fault
+on this board trips F80 and the rest of the chain keeps running.
 
 ## Layout
 

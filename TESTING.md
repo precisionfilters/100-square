@@ -25,7 +25,7 @@ being checked are explained in [DESIGN.md](DESIGN.md).
 
 - [ ] No visible damage, scratches across tracks, or missing drill holes.
 - [ ] Resistance from J5 (+12 V tab) to J50 (GND tab) is open (no short in
-      the board itself).
+      the board itself). Bus-fed boards (no tabs): J6 pin 4 to pin 3.
 
 ## C2. Assembled, before any power
 
@@ -53,6 +53,9 @@ Bench supply: 12.0 V, **current limit 100 mA**, chips out.
 - [ ] Pico boards: VSYS (Pico pin 39) reads 4.6-4.8 V (5 V minus the
       Schottky drop).
 - [ ] Pico boards: 3V3 (Pico pin 36) reads 3.25-3.35 V.
+- [ ] Power LED D90 (if fitted) lights on 12 V; on USB alone it stays dark.
+- [ ] Bus-fed boards: 12 V into J6 pin 4 (GND on pin 3) reaches J7 pin 4,
+      and V+ reads about 0.5 V below it (F80 + D80).
 - [ ] Reversed supply (current-limited): almost no current, nothing
       lights. D80 blocks it for the whole board (step C7 repeats this with
       the board complete).
@@ -88,9 +91,9 @@ Powered, nothing connected to J6/J7:
 |---|---|
 | None | About 0 V, floating |
 | BIAS only | About 3.2 V |
-| BIAS + TERM | About 0.51 V |
-| BIAS + TERM, plus the far end terminated | About 0.27 V |
-| BIAS, shunts turned across the rows (wrong) | Negative: about -0.5 V with TERM |
+| BIAS + TERM | About 1.5 V (TERM is AC: no DC load) |
+| BIAS + TERM, plus the far end terminated | About 1-2 V, falling a little with each receiver on the bus |
+| BIAS, shunts turned across the rows (wrong) | Negative: about -1.5 V |
 
 Talk to it:
 - [ ] Wire the USB-RS485 adapter: A to pin 1, B to pin 2, GND to pin 3. Fit
@@ -145,14 +148,15 @@ Rules for these steps:
 ### 12 V input and 5 V supply
 
 - [ ] **N2, the board alone:** swap the leads (J50 to +12 V, J5 to the
-      supply's negative), limit 100 mA. Current under 1 mA; no LED lights.
+      supply's negative; on a bus-fed board J6 pin 3 to +12 V, pin 4 to the
+      negative), limit 100 mA. Current under 1 mA; no LED lights.
       Put them right: the board starts normally.
 - [ ] **USB only** (12 V off): the Pico runs and answers on USB; J5 to J50
-      reads about 0 V (D82 and D81 stop USB feeding the 12 V side); the
+      (bus-fed: J6 pin 4 to pin 3) reads about 0 V (D82 and D81 stop USB feeding the 12 V side); the
       output bank's V+ (pin 1) reads about 0 V, and every output stays off.
 - [ ] **USB and 12 V together**, then each removed in turn: the Pico keeps
       running each time (it doesn't reset).
-- [ ] (Optional) **N2 installed:** two boards joined by an RS485 cable (pin
+- [ ] (Optional) **N2 installed** (boards with 12 V tabs): two boards joined by an RS485 cable (pin
       3 = GND), nothing else connected to either. Board A on the supply
       normally; board B's J5 / J50 swapped onto the **same** supply. The
       reversed supply now flows from B's GND through the cable's GND wire
@@ -173,7 +177,7 @@ program polling the board under test once a second.
 - [ ] **N3, A and B swapped** at this board's J6: no answers from it, the
       rest of the bus keeps working; swap back: it answers again.
 - [ ] **N4, A shorted to GND** (J6 pin 1 to pin 3) for 10 s: the bus stops;
-      the module's SP3485 stays cool. Remove the short: everything answers, and only
+      the module's transceiver stays cool. Remove the short: everything answers, and only
       the bad-CRC counters have moved. Repeat with B (pin 2 to pin 3).
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)
@@ -194,7 +198,7 @@ pin 1) and OUT1.
 ### IN bank (io16, tc4)
 
 - [ ] **N1:** board off (12 V and USB unplugged), 12 V on all inputs at once
-      (through one switch): each input LED lights (about 5 mA each), the
+      (through one switch): each input draws about 1.5 mA (its 10k load), the
       Pico doesn't start (its LED stays dark, no USB port appears), and
       nothing gets warm. Power the board up with the inputs still at 12 V:
       it starts normally and reads them all on.

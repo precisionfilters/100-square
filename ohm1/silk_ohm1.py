@@ -19,10 +19,16 @@ for ref in ("D5", "D6"):
 silk("100-square OHM1 v1", 22.0, 2.4, 1.2)
 silk("Resistance meter 2W / 4W, isolated", 22.0, 4.7, 0.8)
 
-# --- 12 V input (series standard): J50 GND and J5 +12V tabs, D80 blocks a reversed supply ---
-silk("GND", 9.3, 14.0, 0.8, rot=90)
-silk("+12V", 21.3, 14.0, 0.8, rot=90)
-silk("12V IN  max 0.1 A  fuse 1 A", 16.0, 7.4, 0.8)
+# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply ---
+silk("12V IN: J6 / J7 pin 4", 16.0, 7.4, 0.8)
+silk("max 0.1 A, F80 PTC 0.25 A", 16.0, 9.0, 0.8)
+for _r in ("F80", "D80"):
+    fps[_r].Reference().SetVisible(False)
+    for item in list(fps[_r].GraphicalItems()):
+        if item.GetClass() in ("PCB_TEXT", "FP_TEXT") and item.GetText() in ("A", "K"):
+            fps[_r].Remove(item)
+silk("PTC", BUS_POWER_POS["F80"][0], BUS_POWER_POS["F80"][1] + 2.6, 0.8)
+silk("5822", BUS_POWER_POS["D80"][0], BUS_POWER_POS["D80"][1] + 3.9, 0.8)
 
 # --- terminals: the four sockets on the bottom edge, named in the gaps
 # between them (each arrow points at its socket); F = force, S = sense ---
@@ -46,7 +52,7 @@ silk("ISOLATED", 3.0, 30.0, 0.8)
 
 # --- RS485 + 5 V block (shared); its notes go on the back, clear of the
 # Pico 5 V module's and the caps' pads ---
-RS485_BACK = (74.0, 16.2)
+RS485_BACK = (79.5, 70.25)      # under the RS485 module; F80 / D80 sit top right
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 
 # --- the resistor math, on the back (right, beside the buzzer) ---

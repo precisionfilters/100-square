@@ -19,8 +19,10 @@ described here; its Modbus map is in
  U3 MCP23017 ── I2C1 (GP14 SDA, GP15 SCL, R1/R2 pull-ups), INTB ──> GP13
 
  J8, J9 encoders ──> 10k pull-up, 10k + 10n filter ──> GP27, GP26, GP22 / GP21, GP20, GP19
- J6/J7 RS485 <── U4 RS485 module <── GP18 TX, GP17 RX, GP16 DE
+ J6/J7 bus (1 A, 2 B, 3 GND) <── U4 RS485 module <── GP18 TX, GP17 RX, GP16 DE
+ J6/J7 pin 4 (+12 V): J6 <──> J7 only, not used on this board
  J5 12 V ──> D80 ──> V+ (LED bank) and D81 -> U5 R-78E5.0-0.5 -> +5 V (LCD, U6) and D82 -> VSYS
+ V+ ──> R90 2k2 ──> D90 PWR (optional)
 ```
 
 ## Character display (HD44780 compatible)
@@ -118,6 +120,9 @@ described here; its Modbus map is in
 - **Firmware:** pin-change interrupts drive a quadrature state machine,
   which ignores invalid transitions. Counts are kept as a signed position,
   and the counts per detent are a setting.
+- **Connectors:** J8 / J9 on the right edge, pin 1 at (95.5, 20.0) and
+  (95.5, 39.7) (were y 22.0 and 42.0), moved up to leave room for the 4-pin
+  bus connectors below them.
 
 ## Power
 
@@ -132,6 +137,11 @@ described here; its Modbus map is in
   - 5 V side: about 0.25 A x 5 V / 0.85 efficiency / 12 V = 0.12 A
   - **Total about 1.15 A, so a 2 A fuse** (1.5 x 1.15 A, rounded up to a
     blade value).
+- **12 V from the tabs, not the bus.** The bus's pin 4 carries 3 A for a
+  whole chain, too little for ui2's 1.15 A next to the other boards, so ui2
+  keeps J5 / J50 and only passes pin 4 from J6 to J7. Make the J50 wire the
+  heavier, shorter one, so the LED bank's return current mostly stays off
+  the bus cable's 22 AWG GND wire.
 
 ### Idle draw (estimated, backlight off)
 
@@ -147,6 +157,7 @@ described here; its Modbus map is in
 
 Extras:
 - RS485 BIAS jumpers fitted on this board's module: +about 1.5 mA from 12 V.
+- The power LED D90 (optional fit): +4.4 mA from 12 V.
 - The backlight at full brightness: +15-20 mA from 12 V for the Newhaven,
   up to about 80 mA for a generic 20x4.
 - Each 12 V panel indicator on the LED outputs: +10-20 mA.

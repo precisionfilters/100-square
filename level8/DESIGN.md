@@ -18,7 +18,8 @@ level probe n ──> J1 pin 2n+3 ──||── PNn ──[10k RN2]── 74HC4
                                       [100k RN1]
                                          │
                        VMID 1.65 V (R1/R2 10k divider + C1 47u)
-LEDs: GP2-GP9 ──[1k]── LED ── GND
+J6/J7 pin 4 +12V_BUS ─[F80 PTC 0.25 A]─ D80 1N5822 ─ V+ ─ D81 ─ U5 5 V ─ Pico
+V+ ─[2k2 R90]─ D90 PWR (optional)        GP2-GP9: free (no LEDs)
 ```
 
 ## Why conductive probes, and why AC
@@ -94,9 +95,10 @@ drive with GP27 held high.
   higher probe reading wet while a lower one reads dry, for longer than the
   slosh delay, is reported as a **probe fault** (a dirty, shorted or
   miswired probe).
-- **LEDs:** on = wet; slow blink = changing (slosh delay running); fast
-  blink = fault. They show the firmware's view of each probe, which is the
-  quickest way to see what the board thinks while you look into the tank.
+- **States over Modbus / USB:** wet, changing (slosh delay running) and
+  fault per probe are read over Modbus or USB (`S?`). The board has no
+  per-probe LEDs (removed 2026-12-06; GP2-GP9 are free). The firmware still
+  drives its old LED pins, which is harmless with nothing on them.
 
 ## Analog switch channel order
 
@@ -120,7 +122,12 @@ not Y0-Y7 in sequence. The firmware uses this table:
   reduces the cable's capacitive coupling, which otherwise looks like a
   "slightly wet" reading.
 
-## 12 V current
+## 12 V current and the bus feed
 
-Only the Pico, the LEDs and the transceiver: under 0.1 A from 12 V, so a
-1 A fuse (the smallest standard blade).
+Only the Pico, the transceiver and the power LED (4.4 mA, if fitted): under
+0.1 A from 12 V. The 12 V comes from pin 4 of the bus connectors J6 / J7
+(no tabs) through F80 (MF-R025, 0.25 A hold, 0.5 A trip) and D80 (1N5822)
+to V+. The bus cable is fused once at its start (3 A, the XH contacts'
+rating), too big to protect a board; F80 trips on a fault here and leaves
+the rest of the chain running. The bus connector itself is described in
+[../tank5/DESIGN.md](../tank5/DESIGN.md) (the first board with it).

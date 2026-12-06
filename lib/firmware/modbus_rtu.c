@@ -157,7 +157,7 @@ void mb_init(unsigned tx, unsigned rx, unsigned de, uint16_t fw_version) {
     sm_config_set_mov_status(&c, STATUS_TX_LESSTHAN, 1);
     pio_sm_init(MB_PIO, tx_sm, tx_offset, &c);
 
-    // receive (the RS485 module's 10k pulls RO up while the SP3485's receiver is off; so does this)
+    // receive (the RS485 module's 10k pulls RO up while the transceiver's receiver is off; so does this)
     pio_sm_set_consecutive_pindirs(MB_PIO, rx_sm, rx, 1, false);
     pio_gpio_init(MB_PIO, rx);
     gpio_pull_up(rx);

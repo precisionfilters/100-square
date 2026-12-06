@@ -11,8 +11,14 @@ freely; turn them into decisions in the "Decided" list as they settle.
   for the three that talk on the bus.
 - **RS485:** the series is committed to the plug-in RS485 module
   (2026-12-05): the Pico boards have only its socket (U4), the module
-  carries the transceiver (SP3485EN), TERM, BIAS and an SM712 TVS. A
+  carries the transceiver (THVD2410, v2), TERM, BIAS and an SM24CANB TVS. A
   problem with the module means a new module, not new main boards.
+- **Bus connector and LEDs (2026-12-06):** J6 / J7 are 4-pin XH (A, B,
+  GND, +12 V); ui2, bat1 and io16 keep their 12 V tabs and only pass pin 4
+  on, so the bus cables are XHP-4 with 2-pair 22 AWG stranded cable (A
+  twisted with B, +12 V with GND). io16 and bat1 lost their per-channel
+  LEDs and 2k2s (io16's inputs got 10k loads instead); each Pico board has
+  an optional power LED (D90 + R90 2k2; not fitted on bat1 by default).
 - **Module plug (2026-12-05):** standard header, not machined pins: U4 on
   the main boards is two 1x4 female headers (Sullins PPPC041LFBN-RC) on the
   DIP-8 pattern, and the module's plug is two 1x4 pieces of square-pin male
@@ -114,10 +120,12 @@ for wiring them up on the bench. 59 lines. relay4's T9A relays are left out
 - **Part changes from the BOMs:** none in value; the ULN2803A is ST's (TI's
   DIP version is obsolete).
 - **RS485:** no MAX3485s and no main-board RS485 resistors, capacitor or
-  jumpers any more; the module's parts instead (SP3485EN, SM712, 0805
-  resistors and capacitor, the jumper headers and shunts, the plug header).
-  The bias resistors are 330R 1 % (was 390R: too little margin, see
-  `../../DESIGN.md` section 4). The 2x40 header covers TERM too: a 2-pin
+  jumpers any more; the module's parts instead (THVD2410DR, SM24CANB,
+  0805 resistors and capacitors, the jumper headers and shunts, the plug
+  header). Module v2 (2026-12-06): THVD2410 and SM24CANB instead of
+  SP3485EN and SM712, 2k7 bias instead of 330R, and a second 100n (C2, AC
+  termination), so 12 V on A or B harms nothing (`../../DESIGN.md`
+  section 4). The 2x40 header covers TERM too: a 2-pin
   piece cut across the two rows is a 1x2.
 
 ## Bought elsewhere (auto parts / hardware)

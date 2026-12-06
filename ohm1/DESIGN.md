@@ -3,8 +3,8 @@
 One-channel resistance meter, 2-wire or 4-wire, 0 Ω to about 100 MΩ, with a
 short-circuit buzzer (threshold set over Modbus), OPEN / SHORT / LIVE / 4W
 lights, and the measuring side isolated from the RV's ground. Board type 8.
-The Pico, RS485 port, 12 V tabs and 5 V supply are the series block
-(`../lib/pico_rs485_block.py`).
+The Pico, RS485 port, the 12 V feed from the bus connector and the 5 V
+supply are the series block (`../lib/pico_rs485_block.py`).
 
 **Status: laid out (2026-12-04), not built.** Circuit checked against the
 datasheets (2026-12-03); layout notes under "Layout" at the end.
@@ -14,7 +14,7 @@ datasheets (2026-12-03); layout notes under "Layout" at the end.
 ```
  PICO SIDE (board GND)                  │ 3 mm gap │  ISOLATED SIDE (AGND, floats)
                                         │          │
- 12 V tabs ─ D80 ─ V+ ─ R-78E ─ 5V ───────► NME0509 ─► 9 V (1k preload) ┬─ LP2950-50 ─► AVDD 5.0 V (+1N4734A 5V6 clamp)
+ bus 12V ─ F80 ─ D80 ─ V+ ─ R-78E ─ 5V ───► NME0509 ─► 9 V (1k preload) ┬─ LP2950-50 ─► AVDD 5.0 V (+1N4734A 5V6 clamp)
                                         │          │                    └─ LP2950-33 ─► DVDD 3.3 V
  Pico GP10 SCK  ─────────────────────────► ISO7741 ─► SCLK ┐
  Pico GP11 MOSI ─────────────────────────►  A,B,C  ─► DIN  │  ADS1220 ─ AIN0 ← S+ (10k)
@@ -291,8 +291,14 @@ under "Pico pins"; channels 1 and 2 spare, inputs grounded).
 
 Why 12 V coils: pull-in is 8.4 V maximum at 20 °C and rises 0.4 %/°C, so
 9.7 V at 60 °C and 10.1 V at the relay's 70 °C limit. The coil gets V+
-(11.6-14.2 V after D80) less the ULN2003A's 0.7-0.9 V: 10.7-13.5 V, above
-pull-in at any temperature. The first draft's SIL05-1A72-71D (option D:
+less the ULN2003A's 0.7-0.9 V. Since 2026-12-06 V+ comes from the bus
+cable's pin 4 through F80 (MF-R025: 1.95 ohm new, 3.0 ohm at most after a
+trip, so up to 0.3 V at 0.1 A) and D80 (0.45 V): with 12.05-14.65 V at the
+bus's start, V+ is 11.3-14.2 V less the cable's drop, and the coil
+10.4-13.5 V less that drop. The cable drops about 0.1 V per amp of the
+chain's bus-fed current per metre (out and back, 22 AWG). Keep that under
+0.7 V at ohm1 (pull-in at 60 °C), e.g. 0.85 A (every bus-fed board at its
+maximum) over 8 m; nearer the bus's start is better. The first draft's SIL05-1A72-71D (option D:
 diode, no shield) got 4.1-4.3 V against a pull-in of 4.06 V at 60 °C: no
 margin.
 Pins: contacts 1 and 7 (the two ends), coil 3 (+) and 5 (−) in the middle,
@@ -369,7 +375,7 @@ burning (a repair, not a fire).
 |---|---|---|---|---|---|
 | F+, F- (jacks and XH-4 pins 1, 4) | 330R 2 W flameproof, BAV199 to the clamped rail | Up to 30 V DC: 34 mA into the 5V6 Zener (back-powering the ADS1220 to about 5.7 V, inside its rating; the 1N5819 keeps it out of the LDO); nothing hot. Up to 50 V: 330R at 1.4 W | Isolated side not involved | F+ / F- swapped: same reading (current direction only matters for diodes in the DUT) | Isolated: a terminal on the RV chassis does nothing. Terminals shorted together: reads 0, SHORT |
 | S+, S- (jacks and XH-4 pins 2, 3) | 10k 0.6 W, BAV199; 2k2 0.6 W in series with K1 / K2 | 30 V: 2.4 mA each | - | Sense clips on the wrong DUT ends with 2-wire selected, on a live circuit: K1 / K2 pass at most 14 mA through the 2k2. S+ / S- swapped in 4-wire: status "sense reversed", magnitude still right. Force and sense swapped (F+ ↔ S+): still a correct 4-wire reading | As above |
-| 12 V tabs, RS485 | Series standard (D80, RS485 module in U4) | Series standard | D80 blocks | A / B swapped: no comms, no damage | Series standard |
+| Bus J6 / J7 (12 V on pin 4, RS485) | F80 PTC 0.25 A, D80, RS485 module v2 in U4 | This board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board | D80 blocks a reversed pin 4 | A / B swapped: no comms, no damage. A mis-crimp with 12 V on A or B: the bus stops while it lasts, nothing harmed (module v2) | A short on this board trips F80; the rest of the chain keeps running |
 | Buzzer, LEDs | On the board only | - | - | - | - |
 
 Out of scope, recorded: mains or anything above about 58 V on the
@@ -385,6 +391,8 @@ jacks.
   50 % duty), driven by PWM on GP6 at holding 5's pitch (default
   2400 Hz) with duty = volume (holding 4, 0 = mute). The ULN's COM diode
   clamps its kick.
+- **Power LED** D90 (silk "PWR", 3 mm, optional fit) with R90 2k2 from V+,
+  about 4.4 mA: on when 12 V reaches the board, not from USB alone.
 - **LEDs**, 3 mm, from the Pico's pins through 1k (1.3 mA, the level8
   value):
 
@@ -410,7 +418,10 @@ jacks.
   fixed sensor: **1 F+, 2 S+, 3 S-, 4 F-** (outer pins force, inner pins
   sense, so a 2-wire cable on pins 1 and 4 works with sense unused in
   2-wire mode).
-- 12 V tabs and RS485 JSTs at the series positions.
+- The 4-pin bus connectors J6 / J7 (JST-XH B4B-XH-A: 1 A, 2 B, 3 GND,
+  4 +12 V, straight through) at the series positions, pin 1 at (95.5, 60.7)
+  and (95.5, 77.2). No 12 V tabs: the board runs from pin 4 through F80
+  (MF-R025 PTC, 0.25 A hold, above the RS485 module by J6) and D80.
 
 ## Pico pins
 
@@ -438,7 +449,9 @@ ISO7741's Pico-side pins. GP7 and GP12-15 are spare.
 At 5 V: Pico 25 mA, RS485 module 1 mA, buzzer 31 mA, LEDs 5 mA, isolated
 supply about 40 mA (15 mA at 9.3 V at 77 %, plus the NME0509's own loss) =
 about 100 mA, so about 50 mA from 12 V through the R-78E. The relays take
-48 mA straight from V+ with all four on: about 100 mA from 12 V in all. The silkscreen says **max 0.1 A, fuse 1 A** (like dc3).
+48 mA straight from V+ with all four on: about 100 mA from 12 V in all, plus
+4.4 mA for the power LED if fitted. The silkscreen says **max 0.1 A** (like
+dc3); F80 (MF-R025, 0.25 A hold) is the board's fuse on the bus's 12 V.
 
 ## Draft Modbus map (board type 8)
 

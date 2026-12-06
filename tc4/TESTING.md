@@ -3,8 +3,16 @@
 Do the common steps in [../TESTING.md](../TESTING.md) first (C1-C5). The
 outputs, inputs and RS485 test exactly like IO16's
 ([../io16/TESTING.md](../io16/TESTING.md)), with 8 outputs (`O FF`) and 8
-inputs (`I?` up to `FF`). This file adds the thermocouples. Circuits:
-[DESIGN.md](DESIGN.md).
+inputs (`I?` up to `FF`); there are no input or output LEDs on tc4 either,
+so states are read over USB / Modbus or with a meter, as there. This file
+adds the thermocouples. Circuits: [DESIGN.md](DESIGN.md).
+
+## Power and bus connector
+
+- [ ] Bus pass-through, power off: J6 pin 4 to J7 pin 4 0 ohm; J6 pin 4 to
+      V+ (D80's cathode) and to GND: open (pin 4 isn't used on this board).
+- [ ] D90 PWR (if fitted) lights with 12 V on the tabs, and stays off with
+      USB only.
 
 ## Before power: the MAX31855 chips
 
@@ -56,7 +64,7 @@ is the known limit (it can damage the MAX31855).
 
 | Measurement | Expected | Measured |
 |---|---|---|
-| 12 V current, idle | 40-70 mA | |
+| 12 V current, idle | 40-70 mA (+4.4 mA with D90 fitted) | |
 | TC1-TC4 at 0 C | -2 to +2 C | |
 | TC1-TC4 at boiling | 98-102 C (sea level) | |
 | Cold junctions | room + 1-5 C, within 1 C of each other | |

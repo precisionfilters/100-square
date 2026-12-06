@@ -47,7 +47,7 @@ edge), wired straight through so boards daisy-chain:
 - **TERM** jumper (120 R across A-B, on each board's RS485 module): fit it only on the two boards at the
   physical ends of the cable. For a short bench cable with one board, one
   terminated end is enough.
-- **BIAS** jumpers (330 R A to 3.3 V, B to GND, on the RS485 module; shunts along the rows): fit both on exactly one board
+- **BIAS** jumpers (2k7 A to 3.3 V, B to GND, on the RS485 module; shunts along the rows): needed only for the PC's USB adapter (the modules are fail-safe); fit both on exactly one board, and switch off the adapter's own 120 R
   per bus, or none if the adapter biases the line (many do, with 10k-ish
   resistors; that is fine on a short bench bus).
 - Boards with an RS485 port run from their 12 V input; the adapter does not power them.

@@ -8,7 +8,9 @@ series, built around a Raspberry Pi Pico (RP2040).
   - each probe: 100n DC block -> node biased to 1.65 V through 100k (RN1) ->
     10k (RN2) -> 74HC4051 -> Pico ADC0 (GP26).  The firmware samples both
     halves of the drive wave; the difference is the probe's signal.
-  - 8 LEDs (wet / slosh delay / fault) straight off GP2-GP9 for troubleshooting
+  - no per-channel LEDs (removed 2026-12-06): wet / slosh / fault read over
+    Modbus / USB; GP2-GP9 are free. D90 power LED: optional
+  - 12 V on pin 4 of the 4-pin bus connectors (F80 PTC -> D80), no tabs
   - RS485 (Modbus RTU) and 5 V supply: shared block ../lib/pico_rs485_block.py
 
 Run with KiCad's bundled Python:
@@ -48,9 +50,8 @@ HOLE = ("MountingHole", "MountingHole_3.2mm_M3")
 TB2 = ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal")
 
 # ---- Pico pin map -----------------------------------------------------------
-# left column: wet LEDs 1-8 (GP2-GP9), analog switch select (GP13-GP15)
-PICO_LEFT = {4: "LG1", 5: "LG2", 6: "LG3", 7: "LG4", 9: "LG5", 10: "LG6", 11: "LG7", 12: "LG8",
-             17: "MS0", 19: "MS1", 20: "MS2"}
+# left column: analog switch select (GP13-GP15); GP2-GP9 free (were the LEDs)
+PICO_LEFT = {17: "MS0", 19: "MS1", 20: "MS2"}
 # right column: RS485 (GP16-18), ADC0 (GP26), common-probe drive (GP27)
 PICO_RIGHT = {21: "DE485", 22: "RX485", 24: "TX485", 31: "AIN", 32: "COMD"}
 pico_nets = {str(p): "GND" for p in (3, 8, 13, 18, 23, 28, 33, 38)}
@@ -120,17 +121,14 @@ for n in range(1, 9):
     x0 = 78.3 if n % 2 else 82.6
     PARTS.append((f"C{10 + n}", CD3, "100n", (x0, ROW[n]), 0, {"1": f"PN{n}", "2": f"PRB{n}"}))
 
-# troubleshooting LEDs (left of the Pico): GPIO -> 1k -> LED -> GND.  The
-# column starts 2 mm below J5's finger room (the +12 V tab above it).
-LED_Y = {n: 24.0 + 5.08 * (n - 1) for n in range(1, 9)}
-for n, y in LED_Y.items():
-    PARTS += [
-        (f"D{n}", LED3, "LED", (19.5, y), 180, {"1": "GND", "2": f"LA{n}"}),
-        (f"R{10 + n}", RV, "1k", (24.5, y), 0, {"1": f"LA{n}", "2": f"LG{n}"}),
-    ]
-
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
 PSU_SILK = {"100n": (83.4, 12.8)}     # beside C82: R3 sits under the default spot
+# 4-pin bus connectors (12 V + RS485, series 2026-12-06): 12 V from pin 4
+# through F80 (PTC) and D80; no 12 V tabs
+BUS_POWER = True
+BUS_PTC = "MF-R025"
+BUS_POWER_POS = {"F80": (78.972, 92.0, 90), "D80": (85.272, 92.0, 90)}   # bottom right, by J7
+PWR_LED_AT = (70.0, 88.0)        # power LED (optional fit), left of F80
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router
@@ -149,14 +147,15 @@ ROUTE_ORDER += ["COM", "COMC", "COMD", "VMID"]
 ROUTE_ORDER += ["3V3@mux", "GND@mux"]       # its supply first, before its signals surround it
 ROUTE_ORDER += ["MS0", "MS1", "MS2"]
 ROUTE_ORDER += ["AIN", "PM8", "PM7", "PM6", "PM5", "PM4", "PM3", "PM2", "PM1"]
-for n in range(1, 9):
-    ROUTE_ORDER += [f"LA{n}", f"LG{n}"]
 ROUTE_ORDER += RS485_LOCAL_NETS + RS485_LONG_NETS
 ROUTE_ORDER += ["V+", "3V3", "GND"]
 ROUTE_ORDER = list(dict.fromkeys(ROUTE_ORDER))
 assert set(ROUTE_ORDER) >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18, 23, 28, 33, 38)]
+# the bus 12 V first: wide, along the right edge
+WID["+12V_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     if nn == "GND@pico":
         route_net("GND", only=PICO_GND)

@@ -8,11 +8,12 @@ mechanical and pinout rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
 ## 1. How the boards fit together
 
 ```
-   12 V battery / converter --- fuse --- 12 V tabs (J5, J50) on each board
+   12 V battery / converter --- fuse --- 12 V tabs (J5, J50: io16 tc4 ui2 bat1)
+                                 \-- 3 A fuse --- bus cable pin 4 (the other Pico boards)
                                                   |
    PC (USB) ---- Pico board ---- 20-pin ribbon ---- load board (relay4)
                     |
-   RS485 (Modbus RTU), 3-wire daisy chain: io16 -- tc4 -- ui2 -- level8 -- PC adapter
+   RS485 (Modbus RTU) + 12 V, 4-wire daisy chain: io16 -- tc4 -- ui2 -- level8 -- PC adapter
 ```
 
 - **Banks** (20-pin ribbon): eight channels plus a bank supply (pins 1 and 3)
@@ -28,11 +29,25 @@ mechanical and pinout rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
 
 ## 2. 12 V input
 
-Each board takes 12 V on two 6.35 mm (1/4") quick-connect tabs at the same
-spot, top left: **J50 = GND** (nearer the edge) and **J5 = +12 V**. A 1N5822
-Schottky diode (D80; D1 on relay4) in series with J5 feeds the board's **V+**.
-On the boards with output banks, V+ is the bank supply (bank pins 1 and 3),
-which also feeds the output LEDs and the ULN2803A flyback diodes.
+The Pico boards with output banks (io16, tc4, ui2, bat1), relay4 and the
+other non-Pico boards take 12 V on two 6.35 mm (1/4") quick-connect tabs at
+the same spot, top left: **J50 = GND** (nearer the edge) and **J5 = +12 V**.
+A 1N5822 Schottky diode (D80; D1 on relay4) in series with J5 feeds the
+board's **V+**. On the boards with output banks, V+ is the bank supply (bank
+pins 1 and 3), which also feeds the ULN2803A flyback diodes.
+
+The light Pico boards (level8, tank5, ac2, dc3, ohm1, tach2: 0.1-0.25 A)
+take 12 V from **pin 4 of the 4-pin bus connector** instead (no tabs):
+pin 4 -> F80 PTC -> D80 -> V+. One cable then carries RS485 and power, board
+to board. The bus cable's 12 V is fused once where it starts (3 A, the XH
+contacts' rating), and each board's PTC trips on a fault on that board
+without taking down the chain. The banked boards would use up that 3 A on
+their own, so they keep their tabs and only pass pin 4 on (BOARD_SERIES.md
+section 4).
+
+Every Pico board has an optional **power LED** (D90 + R90 2k2 from V+,
+4.4 mA): on when 12 V reaches the board, not from USB alone. Leave it off
+where the board's own draw matters (bat1).
 
 - **Why tabs:** a crimped receptacle on a tab holds up to vibration better
   than a screw terminal, and tow7 and relay4's relays use the same 1/4" size,
@@ -85,7 +100,7 @@ V+ --|>|-- VIN --[R-78E]-- +5V --|>|-- VSYS (Pico pin 39)
 ```
                      ┌──────── RS485 module (in U4) ────────┐
 Pico GPIO TX --> DI  ┐                                       │
-Pico GPIO RX <-- RO  ├ SP3485 (3.3 V) ─ A ──┬─ SM712 ─┬──────┼── J6 pin 1 ── J7 pin 1 ── (to the next board)
+Pico GPIO RX <-- RO  ├ THVD2410 (3.3 V) A ──┬─ SM24  ─┬──────┼── J6 pin 1 ── J7 pin 1 ── (to the next board)
 Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴──────┼── J6 pin 2 ── J7 pin 2
              └-> RE# ┘  + TERM, BIAS, pull-up / pull-down    │   GND ─ J6 pin 3 ── J7 pin 3
                      └───────────────────────────────────────┘
@@ -97,7 +112,9 @@ Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴───�
   standard 8-pin transceiver pinout. The main board has only the socket and J6 / J7. A
   transceiver killed by a wiring fault is a module swap, and an RS485 design
   fix is a new module rather than nine re-spun boards. Its parts (module
-  references): U1 SP3485EN, D1 SM712, C1 100n, R1-R5, JP1 TERM, JP2 BIAS.
+  references): U1 THVD2410, D1 SM24CANB, C1 100n, C2 100n, R1-R5, JP1 TERM,
+  JP2 BIAS. (Module v2, 2026-12-06; v1 had an SP3485EN and an SM712, see
+  "Wiring faults on the bus" below.)
 - **One transceiver, half-duplex.** DE (driver enable) and RE# (receiver
   enable, active low) are tied together. High means transmit; low means
   receive. **R4 (10k)** on the module pulls DE low, so a board that is
@@ -106,29 +123,36 @@ Pico GPIO DE --> DE  │                 B ──┴─ TVS  ──┴───�
 - **R5 (10k)** pulls RO up. While the transceiver transmits, its receiver
   output floats, and R5 keeps the Pico's RX line idle-high instead of
   picking up noise.
-- **D1 SM712** guards A and B against surges and static on the bus cable.
-  Its stand-off is the RS485 common-mode range (-7 / +12 V), so it stays off
-  in normal use; it conducts from about 13.3 V (or below about -7.5 V).
+- **U1 THVD2410** (TI): a 3.3 V half-duplex transceiver whose A and B
+  survive +-70 V DC, powered or not, with a +-25 V common-mode range, a
+  250 mA driver current limit and thermal shutdown. Its receivers are
+  fail-safe: an open, shorted or idle bus reads as a 1, so the modules need
+  no bias. 1/8 unit load, up to 500 kbps.
+- **D1 SM24CANB** (Littelfuse SM24CANB-02HTG, SOT-23, pin 3 common) guards A
+  and B against surges and static on the bus cable: 24 V stand-off, starts
+  to conduct at 26.7 V, clamps at 50 V (inside the THVD2410's 70 V). It
+  stays off with 14.6 V on the bus.
 - **J6 and J7 are the same bus**, wired straight through. The cable comes in
   on one and leaves on the other.
-- **Termination (module JP1, R1 120 ohm):** RS485 is a transmission line. A
-  120 ohm resistor across A-B at **each physical end** of the cable absorbs
-  reflections. Fit TERM on the first and last board only. At 19200 baud on
-  an RV-length bus, reflections barely matter, but termination is cheap.
-- **Bias (module JP2, R2/R3 330 ohm 1 %):** when nobody transmits, the bus
-  floats and receivers could see noise as data. Pulling A up and B down holds
-  the idle bus at a defined "1" (A above B). With both ends terminated (60
-  ohm across A-B), the idle voltage is
-
-      Vab = 3.3 V x 60 / (330 + 60 + 330) = 0.27 V
-
-  (0.26 V with ten receivers on the bus, 0.256 V with a 3.2 V rail and 1 %
-  parts), above the SP3485's 0.2 V threshold. 390 ohm gave only 0.23 V
-  with ten receivers, too close to it. The shunts go along JP2's rows
-  (pins 1-2 and 3-4, the two bars on the silkscreen): turned 90 degrees they
-  reverse the bias and the idle bus reads as a 0. Fit both BIAS shunts on
-  **exactly one** board per bus (or none, if the PC's adapter already
-  biases). Bias on several boards just loads the bus.
+- **Termination (module JP1, R1 120 ohm + C2 100n):** RS485 is a
+  transmission line. 120 ohm across A-B at **each physical end** of the
+  cable absorbs reflections. Fit TERM on the first and last board only. It
+  is AC termination: C2 in series passes the edges (120 ohm x 100n = 12 us,
+  far longer than the cable's round trip) but no DC, so 12 V on the bus
+  drives no current through R1, and an idle bus isn't loaded. At 19200
+  baud on an RV-length bus, reflections barely matter anyway.
+- **Bias (module JP2, R2/R3 2k7):** when nobody transmits, the bus floats.
+  The modules' THVD2410s don't care (fail-safe), but a PC's USB adapter on
+  the bus may read the noise as data. Pulling A up and B down holds the idle
+  bus at a defined "1" (A above B). With AC termination the only DC load is
+  the receivers (each THVD2410 about 96k, a 1-unit-load adapter 12k), so
+  2k7 still gives over 1 V idle, and 2k7 survives 14.6 V on the bus (79 mW
+  in an 0805). Fit both shunts on one board per bus, only if a PC adapter is
+  used (and switch off the adapter's own 120 ohm, which would pull the bias
+  under its 0.2 V threshold). The shunts go along JP2's rows (pins 1-2 and
+  3-4, the two bars on the silkscreen): turned 90 degrees they reverse the
+  bias. (Module v1 had 330 ohm bias and DC termination for its SP3485, which
+  needed 0.2 V with both ends terminated.)
 - **Cable:** A and B on a twisted pair, and always run the GND wire. The bus
   can span hundreds of metres, far more than an RV needs.
 
@@ -165,7 +189,7 @@ INn (bank) --[47k]--+-- Pico GPIO (internal ~50k pull-down)
         |          ===100n    ▲ 3V3 Zener (cathode to the GPIO)
         |           |         |
         |          GND       GND
-        +--[2k2]--|>|-- GND   (input LED, lit by the input itself)
+        +--[10k]-- GND        (input load)
 ```
 
 - **Threshold:** the 47k series resistor and the Pico's internal pull-down
@@ -185,17 +209,19 @@ INn (bank) --[47k]--+-- Pico GPIO (internal ~50k pull-down)
   over 10 mA for a full bank, which can half-power the Pico.)
 - **Filter:** 47k with 100n is about a 5 ms low-pass; the firmware adds a
   20 ms debounce (settable).
-- **The input LED** is powered by the input signal itself, so it shows what is
-  really on the wire even with the Pico dead.
+- **The input load** (10k to GND, 1.2 mA at 12 V) gives a leaky switch or a
+  long floating wire a defined low; on its own the input is about 100k to
+  GND. (Until 2026-12-06 an LED + 2k2 did this job and showed the input;
+  the states now read over Modbus / USB.)
 
 ## 6. OUT-SINK bank: ULN2803A outputs (io16, tc4, ui2)
 
 ```
-V+ (bank pins 1,3) ---+----------------+-------- load ---- OUTn (bank pin)
-                      |                |                     |
-                    [2k2]           COM (pin 10)        ULN2803A output
-                      |          flyback diodes              |
-                    LED --> OUTn                         Darlington to GND
+V+ (bank pins 1,3) ---+-------- load ---- OUTn (bank pin)
+                      |                     |
+                 COM (pin 10)          ULN2803A output
+                flyback diodes              |
+                                       Darlington to GND
 Pico GPIO / MCP23017 ---> ULN2803A input (2.7k inside)
 ```
 
@@ -207,12 +233,12 @@ Pico GPIO / MCP23017 ---> ULN2803A input (2.7k inside)
   about 300 mA (the datasheet's input-on voltage climbs above 3 V beyond
   that). The whole bank should stay under about 1 A: chip heat, plus about 1 A
   per ribbon wire.
-- **Output LED:** V+ -> 2k2 -> LED -> OUTn. It lights when the channel sinks,
-  so it shows the real output state, load or no load.
+- **No output LEDs** (since 2026-12-06): the state reads over Modbus / USB,
+  and relay4 shows each relay's state with its own LED.
 - **Voltage drop:** about 0.9-1.1 V across a saturated Darlington. A 12 V
   load sees about 11 V; relay coils (operate at 9 V) don't mind.
 
-## 7. Indicator LEDs, everywhere
+## 7. Indicator LEDs (power LED, relay4, tow7, psu1, ac2, ohm1, tach2, ui2's bank)
 
     R = (supply - LED forward voltage) / current
 
@@ -220,7 +246,7 @@ Pico GPIO / MCP23017 ---> ULN2803A input (2.7k inside)
 |---|---|---|
 | 12 V (14.4 V charging) | 2k2 | 4.5 mA (5.6 mA) |
 | 24 V | 4k7 | 4.7 mA |
-| 3.3 V (Pico pin, level8) | 1k | 1.3 mA |
+| 3.3 V (Pico pin: ac2, ohm1, tach2) | 1k | 1.3 mA |
 
 ## 8. Shared firmware habits
 
@@ -287,7 +313,7 @@ before it goes into the RV.
 ### What to mask on each board
 
 **Every board:**
-- the 12 V input tabs (J5, J50)
+- the 12 V input tabs (J5, J50), where fitted
 - the 20-pin box headers
 - the four mounting holes
 - the DIP sockets
@@ -351,30 +377,30 @@ between USB and 12 V; either can be present alone or both together.
 
 ### RS485 (J6 / J7: 1 A, 2 B, 3 GND)
 
-On the RS485 module: SP3485EN, A and B -7 to +12 V working (±15 V
-absolute); the driver is current-limited to 250 mA (the datasheet gives no
-thermal shutdown: a short to GND holds up to about 0.8 W in the SOIC-8, so
-it survives only because a node transmits briefly). D1 SM712 starts to
-conduct above about 13.3 V on A or B (or below about -7.5 V); its clamp
-voltage (19 V at 1 A) is above the SP3485's ±15 V rating, so it softens a
-surge but is not full protection. R1 (TERM) and R2 / R3 (BIAS) are 0805. The module replaced the series' earlier
-on-board MAX3485 (DIP-8) and its resistors and jumpers (2026-12-05): a
-cheaper transceiver, a TVS on the bus, and one part to swap.
+On the RS485 module (v2, 2026-12-06): THVD2410, A and B +-70 V DC
+absolute, powered or not, +-25 V common mode; the driver is current-limited
+to 250 mA and has thermal shutdown. D1 SM24CANB starts to conduct at 26.7 V
+and clamps at 50 V, inside the THVD2410's rating. R1 (TERM) is AC-coupled
+through C2 (100n 50 V); R2 / R3 (BIAS) are 2k7. All 0805. The module
+replaced the series' earlier on-board MAX3485 (DIP-8) and its resistors
+and jumpers (2026-12-05); v2 replaced v1's SP3485EN, SM712, 330R bias and
+DC termination when the bus-powered connector (tank5) made 12 V on A or B
+a real case: one wire in the wrong slot of the 4-pin housing.
 
 | Case | Result |
 |---|---|
-| N1, this board off, the bus live | The unpowered SP3485 stays high-impedance; nothing is harmed. If this board's module carries the BIAS jumpers, R2 (330R from A to 3V3) passes a few mA from the bus into its dead 3V3 rail: harmless, but the bus has no idle bias while the board is off. Put BIAS on a board that is powered whenever the bus is used |
+| N1, this board off, the bus live | The unpowered THVD2410 stays high-impedance; nothing is harmed. If this board's module carries the BIAS jumpers, R2 (2k7 from A to 3V3) passes under 1 mA into its dead 3V3 rail: harmless, but the bus has no idle bias while the board is off. Put BIAS on a board that is powered whenever the bus is used |
 | N2 | see 12 V input |
 | N3, A and B swapped | No communication; nothing is harmed |
 | N3, a cable with pin 1 and pin 3 swapped | One board's A or B lands on the other's GND: the driver current-limits, the bus is down, nothing is harmed |
-| N4, A or B shorted to GND | The same: bus down, driver current-limited |
-| Known, out of scope (decided 2026-12-05) | 12-14.6 V on A or B (a 12 V wire shorted onto the bus): the SP3485's receiver is inside its ±15 V rating (driving low into it is outside its current-limit range, but a dead bus isn't addressed). D1 SM712 has no maximum breakdown: a unit near its 13.3 V minimum conducts tens to hundreds of mA from the battery, overheats and usually fails short, holding the bus down. With BIAS fitted, R3 (B to GND) burns even at 12.0 V (0.44 W in an 0805; 0.65 W at 14.6 V) and R2 (A to 3V3) pushes up to about 35 mA into the main board's 3V3: the Pico's regulator can't sink current, so on a lightly loaded board 3V3 can rise toward the RP2040's limit. R1 (TERM) heats while a node transmits. Keep 12 V wiring away from the bus cable and put BIAS on a busy board; a damaged module is a plug-in swap. A ±70 V fault-protected transceiver (TI THVD2410 / THVD2450, same SOIC-8 pinout) with a 24 V TVS and larger resistors was considered and not taken |
+| N4, A or B shorted to GND | The same: bus down, driver current-limited (and thermal shutdown) |
+| 12-14.6 V on A or B (a 12 V wire shorted onto the bus, or on the 4-pin bus connector a wire in the wrong slot) | Bus down while it lasts; nothing is harmed. Every THVD2410 on the bus is inside its +-70 V; D1 stays off (26.7 V); no DC through R1 (C2 blocks it); with BIAS fitted, R3 takes 79 mW (B at 14.6 V) or R2 feeds 4 mA into that board's 3V3, which the Pico's own draw absorbs. A node that transmits into it current-limits and, if it goes on, shuts down thermally |
+| Known, out of scope | More than +-70 V on A or B, or a surge beyond the SM24CANB's 500 W: replace the module |
 
 ### OUT-SINK bank (io16, tc4, ui2, bat1)
 
 ULN2803A: 50 V, 500 mA per channel, flyback diodes to COM (= V+), **no
-current limit and no thermal shutdown**. Output LEDs: V+ -> 2k2 -> LED ->
-OUTn.
+current limit and no thermal shutdown**.
 
 | Case | Result |
 |---|---|
@@ -386,12 +412,12 @@ OUTn.
 
 ### IN bank (io16, tc4)
 
-INn -> 47k -> 3V3 Zener + 100n -> Pico; INn -> 2k2 -> LED -> GND.
+INn -> 47k -> 3V3 Zener + 100n -> Pico; INn -> 10k -> GND.
 
 | Case | Result |
 |---|---|
 | N1, board off, inputs at up to 14.6 V | 0.3 mA per input through the Pico's protection diode into its dead 3.3 V rail: inside the RP2040's limits, and too little to power it up (all 8 inputs: 2.4 mA) |
-| N2, installed | The board's GND sits at +12-14.6 V, so an input held at the system's 0 V (a lamp or load on it) is 14.6 V below the board: the Zener conducts forward through 47k (0.3 mA). The input's LED sees up to 14.6 V reverse through 2k2 against a 5 V rating; most LEDs block it, a weak one may fail. Nothing else is harmed. A floating (switched-off) input sees nothing |
+| N2, installed | The board's GND sits at +12-14.6 V, so an input held at the system's 0 V (a lamp or load on it) is 14.6 V below the board: the Zener conducts forward through 47k (0.3 mA). The 10k load passes 1.5 mA (21 mW). Nothing is harmed. A floating (switched-off) input sees nothing |
 | N3, an input swapped with another | Wrong channel reads; nothing is harmed |
 | N3, an input swapped with a GND pin | The switch's feed is shorted to GND: its own fuse must blow (fuse every field supply). The board's GND pin carries it until then |
 | N4, an input wire shorted to GND | Reads off |

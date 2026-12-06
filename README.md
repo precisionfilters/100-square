@@ -3,7 +3,7 @@
 A series of pin-compatible 99.5 x 99.5 mm circuit boards for RV control and
 monitoring.
 Every board has the same outline and M3 holes, the same 20-pin ribbon-cable
-bank pinout, 12 V input tabs in the same spot (reverse-polarity protected),
+bank pinout, 12 V input in the same spot (tabs, or pin 4 of the 4-pin RS485 bus connector on the light Pico boards; reverse-polarity protected),
 and (Pico boards) the
 same RS485 Modbus port. The rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
 tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
@@ -15,7 +15,8 @@ tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
 | [io16/](io16/) | IO16 v2: Pico, 16 outputs, 7 inputs, RS485 Modbus + USB | Layout + firmware 2.1 (host-tested); not built |
 | [tc4/](tc4/) | TC4 v2: Pico, 8 outputs, 8 inputs, 4 type-K thermocouples, RS485 Modbus + USB | Layout + firmware 2.2 (host-tested); not built |
 | [ui2/](ui2/) | UI2 v2: Pico, one 20x4 display (16x2 / 20x2 / 16x4 by setting) behind a 74AHCT541, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 2.0 (host-tested); not built |
-| [level8/](level8/) | Tank level: Pico, 8 conductive probes + common, per-channel LEDs, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
+| [level8/](level8/) | Tank level: Pico, 8 conductive probes + common, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
+| [tank5/](tank5/) | Every RV tank on one board: 16 conductive probes (3 holding tanks), 2 pressure sensors (fresh tanks) on an 18-bit ADC, tilt sensor, pump input; the first board on the 4-pin bus connector (12 V + RS485) | Layout; no firmware yet; not built |
 | [bat1/](bat1/) | Battery monitor: one shunt, state of charge for a 12 V LiFePO4, 2 temperatures, 8 alarm outputs, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
 | [relay4/](relay4/) | 4 x 30 A relays (TE T9A) on an output bank, with pass-through | Layout; not built |
 | [tow7/](tow7/) | TOW7 v2: 7-way trailer light pass-through on 1/4" quick-connect tabs, LED per line, fused extra outputs, breakaway switch tab (series outline and holes only) | Layout; not built |
@@ -24,7 +25,7 @@ tow7 (a wiring board) and psu1 (the supply) share only the outline and holes.
 | [ohm1/](ohm1/) | Resistance meter: 2-wire / 4-wire, 0 Ω to about 100 MΩ, isolated, short buzzer and OPEN / SHORT / LIVE / 4W lights, 4 mm sockets, RS485 Modbus + USB | Layout; no firmware yet; not built |
 | [tach2/](tach2/) | Two tach / pulse inputs: frequency, RPM, duty, pulse totals, 0.1 Hz-100 kHz, +/-60 V, DIP-switched conditioning (pull-ups, filters, hysteresis, single-ended / differential), sensor power, a pulse output per channel, RS485 Modbus + USB | Layout; no firmware yet; not built |
 | [psu1/](psu1/) | PSU1: 15 A backup supply for the 12 V system: off-board Mean Well LRS-200-15 (120 VAC in), battery takeover with no gap, 13.8 V float charger, battery cut-off at 11.6 V, 15 A auto-reset breaker, 7 LEDs (no Pico) | Layout; not built |
-| [rs485mod/](rs485mod/) | RS485 module: the RS485 port of every Pico board (SP3485, TERM / BIAS jumpers, SM712 TVS) on a 23 x 16 mm plug-in for the boards' U4 socket | Layout; not built |
+| [rs485mod/](rs485mod/) | RS485 module: the RS485 port of every Pico board (THVD2410 +-70 V transceiver, TERM / BIAS jumpers, SM24CANB TVS; v2) on a 23 x 16 mm plug-in for the boards' U4 socket | Layout; not built |
 
 Earlier designs are in [archive/](archive/).
 
@@ -116,11 +117,11 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 
 | Board | Board parts + PCB | Off board | Biggest costs |
 |---|---|---|---|
-| [io16](io16/README.md) | about $35 | ribbon cables | series core ($16) |
-| [tc4](tc4/README.md) | about $97 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
+| [io16](io16/README.md) | about $31 | ribbon cables | series core ($16) |
+| [tc4](tc4/README.md) | about $94 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
 | [ui2](ui2/README.md) | about $39 | display + cable, about $23 | encoders, series core |
-| [level8](level8/README.md) | about $28 | probes, about $10 | series core |
-| [bat1](bat1/README.md) | about $30 | shunt, NTCs, fuses: about $26 | series core |
+| [level8](level8/README.md) | about $26 | probes, about $10 | series core |
+| [bat1](bat1/README.md) | about $29 | shunt, NTCs, fuses: about $26 | series core |
 | [relay4](relay4/README.md) | about $30 | load receptacles | 4 relays ($18) |
 | [tow7](tow7/README.md) | about $35 | receptacles, WAGOs: about $10 | 20 tabs ($12), breakers ($9) |
 | [ac2](ac2/README.md) | about $52 | 2 CTs + line fuses: about $28 | AMC3330s ($13) |

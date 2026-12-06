@@ -4,8 +4,8 @@ Two pulse / tach inputs with a full signal-conditioning chain each, set by a
 DIP switch and a jumper per channel rather than by fitting different parts.
 Reads frequency, RPM, period, duty cycle and a pulse total (flow meters), and
 gives each channel a scaled open-collector pulse output (to drive a gauge, or
-as a test generator). Board type 9. The Pico, RS485 port, 12 V tabs and 5 V
-supply are the series block (`../lib/pico_rs485_block.py`).
+as a test generator). Board type 9. The Pico, RS485 port, the 12 V feed from
+the bus connector and the 5 V supply are the series block (`../lib/pico_rs485_block.py`).
 
 **Status: laid out (2026-12-04), not built; no firmware yet.** Parts checked
 against their datasheets and for lifecycle (all active, CHECKLIST 4a); the
@@ -41,6 +41,7 @@ same; everything below is per channel unless it says otherwise.
  N ── 100k / 150k ── GND: the same load on N, so both sides divide alike
  J1/J2 pin 1 PWR ── MF-R010 (100 mA) ── jumper: V+ (12 V) or +5 V
  J3 OUT1/OUT2 ── MF-R010 ── BC337 (base 1k from a GPIO); jumper OUT PU: 2k2 to V+
+ J6/J7 pin 4 +12V_BUS ── F80 MF-R040 (0.40 A) ── D80 1N5822 ── V+ ── 2k2 R90 ── D90 PWR (optional)
 ```
 
 ## The input chain
@@ -268,7 +269,7 @@ rating).
 | SIG+, SIG- (J1/J2 pins 2, 3) | 100k, BAT46 to GND and +5 V | 0.55 mA per wire into the unpowered 5 V rail (2.2 mA worst case: not enough to start the Pico); nothing hot | D80 blocks | SIG+ / SIG- swapped: a VR sensor reads the same frequency (the edge moves a little); a single-ended signal with SE on and swapped reads nothing | Reads no signal. With PU12 on: 6 mA through the 2k2 |
 | PWR (pin 1) | MF-R010 100 mA | - | D80 blocks | PWR and GND swapped (plug reversed): the PTC trips. PWR on SIG+: 100k limits it | PTC trips, resets afterwards |
 | OUT1, OUT2 (J3) | MF-R010 in the collector; BC337 45 V | Load voltage on an off transistor: nothing flows | - | OUT1 / OUT2 swapped: the wrong gauge moves | Off: nothing. On: it is already sinking. 12 V straight onto an output that's on (out of scope): the PTC trips |
-| 12 V tabs, RS485 | Series standard | Series standard | D80 blocks | A / B swapped: no comms | Series standard |
+| Bus J6 / J7 (12 V on pin 4, RS485) | F80 PTC 0.40 A, D80, RS485 module v2 | This board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board | D80 blocks a reversed pin 4 | A / B swapped: no comms. A mis-crimp with 12 V on A or B: the bus stops while it lasts, nothing harmed (module v2) | A short on this board trips F80; the rest of the chain keeps running |
 
 Out of scope, recorded: with PU12 on, more than about 16 V on SIG+ drives
 current back into V+ through the 2k2 (24 V: 5 mA, harmless; 60 V: 22 mA and
@@ -278,17 +279,22 @@ voltage.
 ## Own consumption
 
 At 5 V: Pico 25 mA, RS485 module 1 mA, LM2903 1 mA, MCP6024 0.5 mA, LEDs 3 mA,
-VB divider 0.2 mA = about 30 mA (15 mA from 12 V). Worst case adds both
+VB divider 0.2 mA = about 30 mA (15 mA from 12 V). The power LED D90 (silk
+"PWR", optional fit, R90 2k2 from V+) adds 4.4 mA at 12 V. Worst case adds both
 sensor supplies at 100 mA (from 12 V directly, or 5 V through the R-78E),
 both PU12 and both OUT PU pull-ups (24 mA): about **0.25 A from 12 V**.
-Silkscreen: **max 0.25 A, fuse 1 A**.
+Silkscreen: **max 0.25 A**. The 12 V comes from pin 4 of the bus connectors
+(no tabs) through F80 (MF-R040, 0.40 A hold: the 0.25 A maximum needs more
+than tank5's MF-R025) and D80 1N5822 to V+; a fault here trips F80 and the
+rest of the chain keeps running.
 
 ## Connectors
 
 - **J1, J2: JST-XH 4-pin** per channel: **1 PWR, 2 SIG+, 3 SIG-, 4 GND**. A
   3-wire Hall sensor uses 1, 2, 4 (SE on); a 2-wire VR pickup uses 2, 3.
 - **J3: JST-XH 3-pin**: **1 OUT1, 2 OUT2, 3 GND**.
-- 12 V tabs and RS485 JSTs at the series positions.
+- **J6, J7: JST-XH 4-pin bus** at the series positions (right edge):
+  **1 A, 2 B, 3 GND, 4 +12 V**, straight through. No 12 V tabs.
 - **LEDs:** one per channel, blinking with the pulses (below 10 Hz every
   pulse; above, a steady rate that says "signal present").
 

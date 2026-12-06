@@ -1,12 +1,14 @@
 # DC3 power-up and test
 
 Do the series' common steps first (`../TESTING.md`: 12 V input, reverse
-polarity, 5 V supply, RS485). Then, on a bench supply:
+polarity, 5 V supply, RS485). 12 V goes in on J6 or J7 pin 4 (GND pin 3):
+there are no 12 V tabs. Then, on a bench supply:
 
 ## Before the adapters go in
 
-1. With no adapters fitted, power from 12 V. Check 3.3 V on each socket's
-   pin 6 to pin 7.
+1. With no adapters fitted, power from 12 V on J6 pin 4. The same 12 V is
+   on J7 pin 4 (pass-through); D90 PWR (if fitted) lights. Check 3.3 V on
+   each socket's pin 6 to pin 7.
 2. Check the address straps with a meter, socket pins 1 / 2: CH1 GND / GND,
    CH2 GND / 3V3, CH3 3V3 / GND.
 3. Each adapter on its own, under a magnifier: no bridges between the 0.5 mm
@@ -40,8 +42,9 @@ polarity, 5 V supply, RS485). Then, on a bench supply:
 
 ## Protection
 
-Common step C7 for the 12 V input and RS485, then each channel. These use a
-second bench supply on the channel ("the channel supply").
+Common step C7 for the 12 V input (on J6 pin 4) and RS485, then each
+channel. These use a second bench supply on the channel ("the channel
+supply").
 
 12. **N1, board off with the channel live:** the channel supply at 48 V (or
     the highest you have) on CH1 IN with a load on OUT, 12 V off: nothing
@@ -54,11 +57,16 @@ second bench supply on the channel ("the channel supply").
     warm in 10 s. With the over-current limit set to 2.0 A, the flag and the
     event count come on.
 15. **N2 installed, the case the BAT46s are for** (one channel is enough):
-    the 12 V supply reversed (+ to J50, - to J5), limit 200 mA, and CH1 IN
-    joined to the supply's negative through a 10 ohm resistor (a source
-    that is off, with a load on it). The supply runs into its limit (in
-    use, the 12 V fuse blows). Measure the adapter's pin 10 (IN+) to pin 7
-    (GND): no lower than -0.5 V. Put the supply right: `SCAN` still finds
+    the 12 V supply reversed (+ to J6 pin 3, - to J6 pin 4), limit 200 mA,
+    and CH1 IN joined to the supply's negative through a 10 ohm resistor (a
+    source that is off, with a load on it). The supply runs into its limit
+    (in use, the bus's 3 A fuse blows). Measure the adapter's pin 10 (IN+)
+    to pin 7 (GND): no lower than -0.5 V. Put the supply right: `SCAN` still finds
     all three INA228s and CH1 reads normally.
-16. Don't put more than 85 V on a channel, or join a separate negative
-    more than 0.3 V below J50 (the known limits).
+16. **Bus:** two boards chained by one 4-pin cable, 12 V into the first:
+    both power up and answer on Modbus. Trip F80: supply limited to 1 A,
+    short V+ (D80's cathode, the band) to GND for 10 s: F80 cuts this
+    board, 12 V stays on J7 pin 4 for the next board; remove the short and
+    the board restarts within a minute.
+17. Don't put more than 85 V on a channel, or join a separate negative
+    more than 0.3 V below the board's GND, J6 pin 3 (the known limits).

@@ -189,7 +189,7 @@ PARTS += [
 # edge above the RS485 connectors, pins downwards like them; per line 10k
 # pull-up, 10k series, 10n to GND at the Pico (Bourns' filter), one column
 # per line (A, B, S) beside each connector
-ENC_Y = {1: 22.0, 2: 42.0}         # pin 1 of J8 / J9
+ENC_Y = {1: 20.0, 2: 39.7}         # pin 1 of J8 / J9
 FILT_X = (75.0, 80.0, 85.0)
 for e, y0 in ENC_Y.items():
     PARTS.append((f"J{7 + e}", JST5, f"ENC{e}", (95.5, y0), 270,
@@ -219,6 +219,11 @@ PSU_SILK = {"1u": (60.9, 8.2), "4001": (64.6, 8.2), "Pico 5V": (78.04, 3.2),
             "5819": (85.7, 8.2), "100n": (89.6, 8.2)}       # a value under each part
 
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
+# 4-pin bus connectors (12 V + RS485, series 2026-12-06): this board draws
+# too much for the bus's 3 A, so it keeps its 12 V tabs and only passes
+# pin 4 on from J6 to J7
+BUS_POWER = "thru"
+PWR_LED_AT = (80.772, 12.7)       # power LED (optional fit), under the 5 V supply
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router
@@ -306,6 +311,9 @@ ROUTE_ORDER = list(dict.fromkeys(ROUTE_ORDER))
 assert set(ROUTE_ORDER) | set(HAND_ROUTED) >= set(pad_info), set(pad_info) - set(ROUTE_ORDER) - set(HAND_ROUTED)
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18, 23, 28, 33, 38)]   # all joined early
+# the bus 12 V first: wide, along the right edge
+WID["+12V_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     if nn == "+5V@main":
         route_net("+5V", only=[(r, n) for r, n, *_ in pad_info["+5V"]

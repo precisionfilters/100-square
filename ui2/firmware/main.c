@@ -70,7 +70,7 @@
 //                   GPB6-0 = button 1-7 (pressed = low), GPB7 output low
 //                   (the board wires both ports in reverse: LED1 = GPA7,
 //                   button 1 = GPB6; mcp_led_bits / buttons_raw swap them)
-//   RS485 = GP18 TX (SP3485 DI), GP17 RX (RO), GP16 DE (DE + RE#)
+//   RS485 = GP18 TX (transceiver DI), GP17 RX (RO), GP16 DE (DE + RE#)
 //   LCD RS = GP7, E = GP6, D4-D7 = GP5, GP4, GP3, GP2, through the 74AHCT541
 //   (U6) to J11: the 5 V display wants 3.5 V high inputs (ST7066U), the
 //   buffer turns the Pico's 3.3 V into 5 V levels. Write-only: R/W is tied

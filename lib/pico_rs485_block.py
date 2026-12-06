@@ -1,4 +1,4 @@
-# Shared RS485 + 5 V supply block for the Pico boards (io16, tc4, ui2, level8,
+# Shared RS485 + 5 V supply block for the Pico boards (io16, tc4, ui2, level8, tank5,
 # bat1, ac2, dc3, ohm1, tach2).
 #
 # exec'd by their build scripts after their own PARTS list is set up (needs
@@ -8,14 +8,25 @@
 # RS485 (right edge, below the IN header):
 #   U4  socket for the RS485 plug-in module (../rs485mod/): two 1x4 female
 #       headers (square 0.64 mm pins, 1.0 mm holes) on the DIP-8 pattern.
-#       The module carries the whole transceiver circuit: SP3485 (3.3 V), its
-#       pull-up / pull-down and decoupling, the TERM and BIAS jumpers and an
-#       SM712 TVS on A/B. Standard 8-pin transceiver pinout: 1 RO -> RX485, 2 RE# and
+#       The module carries the whole transceiver circuit: THVD2410 (3.3 V, A / B
+#       +-70 V), its pull-up / pull-down and decoupling, the TERM and BIAS
+#       jumpers and an SM24CANB TVS on A/B (module v2). Standard 8-pin transceiver pinout: 1 RO -> RX485, 2 RE# and
 #       3 DE <- DE485, 4 DI <- TX485, 5 GND, 6 A, 7 B, 8 3V3. The module
 #       covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm, less a notch at
 #       x > 17.0, y < -0.4: U4's courtyard is that outline, so DRC keeps
 #       every other part out from under it.
 #   J6, J7  JST-XH 3-pin, wired straight through: 1 = A, 2 = B, 3 = GND
+#       With BUS_POWER = True (trial on tank5, 2026-12-06): JST-XH 4-pin, 4 =
+#       +12 V as well, so one cable daisy-chains power and the bus; the tabs
+#       go and F80 (PTC, per board) feeds D80 from the bus's 12 V.  The board
+#       sets BUS_POWER_POS = {"F80": (x, y, rot), "D80": (x, y, rot)} and
+#       BUS_PTC = its PTC's part number.  4 pins, not 5: two 5-pin housings
+#       with their finger room don't fit between the IN header and the
+#       corner standoff.
+#       With BUS_POWER = "thru" (boards that draw too much for the bus's 3 A:
+#       io16, tc4, ui2, bat1): the same 4-pin connectors, pin 4 only passed
+#       from J6 to J7 so the chain's cable is the same everywhere; the board
+#       keeps its 12 V tabs and takes nothing from pin 4.
 #
 # 5 V supply (top edge, right of the Pico, next to its VSYS pin):
 #   V+ -> D81 1N4001 (reverse protection) -> U5 R-78E5.0-0.5 -> D82 1N5819
@@ -32,6 +43,13 @@
 #   along Y, at (5.0, 14.0) and (17.0, 14.0)
 #   D80 1N5822 Schottky in series: +12V_IN -> V+, so a reversed supply is
 #   blocked for the whole board (output banks included)
+#
+# Power LED (optional fit, 2026-12-06): D90 3 mm LED + R90 2k2 from V+, on
+# when 12 V reaches the board (tabs or bus), not from USB alone. About
+# 4.4 mA: leave it off where the board's own draw matters (bat1). The board
+# sets PWR_LED_AT = (x, y): D90's pad 1 there, R90 (upright) 4.0 mm below,
+# both pads to the right; or PWR_LED_POS = {"D90": (x, y, rot), "R90": ...}.
+# PWR_LED_SILK = (x, y[, rot]) moves the "PWR" label (default: below R90).
 
 DIP8 = ("Package_DIP", "DIP-8_W7.62mm_Socket")      # U4: the RS485 module plugs in
 # U4 is two 1x4 female headers: their square 0.64 mm tails need 1.0 mm holes
@@ -43,6 +61,17 @@ DO41V = ("Diode_THT", "D_DO-41_SOD81_P2.54mm_Vertical_AnodeUp")
 RS485_X, RS485_Y = 64.5, 60.0          # U4 pin 1
 # bus connectors on the right edge, 16 mm apart, clear of the corner standoff
 JST_X, J6_Y, J7_Y = 95.5, 63.0, 79.0   # pin 1 of each bus connector
+BUS_POWER = globals().get("BUS_POWER", False)
+assert BUS_POWER in (False, True, "thru"), BUS_POWER
+BUS_FEED = BUS_POWER is True             # this board runs from pin 4
+if BUS_POWER:
+    # 4-pin housings are 2.5 mm longer: J6 just below the IN header's 4 mm
+    # pull room, J7 3 mm below J6, its finger room just above the standoff
+    J6_Y, J7_Y = 60.7, 77.2
+    JST4 = ("Connector_JST", "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical")
+    _BUS = (JST4, {"1": "RS_A", "2": "RS_B", "3": "GND", "4": "+12V_BUS"})
+else:
+    _BUS = (JST3, {"1": "RS_A", "2": "RS_B", "3": "GND"})
 
 # 5 V supply: top edge, right of the Pico (next to its VSYS pin). A board
 # that needs another arrangement sets PSU_POS = {ref: (x, y, rot)} and
@@ -73,8 +102,8 @@ PARTS += [
     ("U4", DIP8, "RS485MOD", (RS485_X, RS485_Y), 0,
      {"1": "RX485", "2": "DE485", "3": "DE485", "4": "TX485",
       "5": "GND", "6": "RS_A", "7": "RS_B", "8": "3V3"}),
-    ("J6", JST3, "RS485", (JST_X, J6_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
-    ("J7", JST3, "RS485", (JST_X, J7_Y), 270, {"1": "RS_A", "2": "RS_B", "3": "GND"}),
+    ("J6", _BUS[0], "RS485", (JST_X, J6_Y), 270, dict(_BUS[1])),
+    ("J7", _BUS[0], "RS485", (JST_X, J7_Y), 270, dict(_BUS[1])),
     # 5 V supply so the Pico runs from 12 V without USB
     ("U5", R78E, "R-78E5.0-0.5", _psu["U5"][:2], _psu["U5"][2], {"1": "VIN", "2": "GND", "3": "+5V"}),
     ("D81", DO41V, "1N4001", _psu["D81"][:2], _psu["D81"][2], {"1": "VIN", "2": "V+"}),
@@ -90,11 +119,36 @@ QC_TAB = (os.path.join(HERE, "..", "lib", "rv_series"), "Keystone_1287-ST_QuickF
 D201V = ("Diode_THT", "D_DO-201AD_P5.08mm_Vertical_AnodeUp")
 TAB_Y = 14.0
 PARTS = [p for p in PARTS if p[0] != "J5"]
-PARTS += [
-    ("J50", QC_TAB, "GND IN", (5.0, TAB_Y), 0, {"1": "GND"}),
-    ("J5", QC_TAB, "+12V IN", (17.0, TAB_Y), 0, {"1": "+12V_IN"}),
-    ("D80", D201V, "1N5822", (31.4, 16.0), 90, {"1": "V+", "2": "+12V_IN"}),
-]
+if BUS_FEED:
+    # 12 V from the bus connectors (pin 4, straight through J6 -> J7): a PTC
+    # per board, so a fault here trips this board, not the chain's fuse
+    # radial PTC: Bourns MF-R025 / MF-R040 bodies are 7.4 x 3.1 mm, 12.7-13.7 mm
+    # tall, 5.1 mm leads (datasheet); the 7.5 x 4.4 mm disc outline covers them
+    PTC5 = ("Capacitor_THT", "C_Disc_D7.5mm_W4.4mm_P5.00mm")
+    _f, _d = BUS_POWER_POS["F80"], BUS_POWER_POS["D80"]
+    PARTS += [
+        ("F80", PTC5, BUS_PTC, _f[:2], _f[2], {"1": "+12V_BUS", "2": "+12V_IN"}),
+        ("D80", D201V, "1N5822", _d[:2], _d[2], {"1": "V+", "2": "+12V_IN"}),
+    ]
+else:
+    PARTS += [
+        ("J50", QC_TAB, "GND IN", (5.0, TAB_Y), 0, {"1": "GND"}),
+        ("J5", QC_TAB, "+12V IN", (17.0, TAB_Y), 0, {"1": "+12V_IN"}),
+        ("D80", D201V, "1N5822", (31.4, 16.0), 90, {"1": "V+", "2": "+12V_IN"}),
+    ]
 
-RS485_LOCAL_NETS = ["+12V_IN", "RS_A", "RS_B", "VIN", "+5V", "VSYS"]
+if "PWR_LED_AT" in globals() or "PWR_LED_POS" in globals():
+    _x, _y = globals().get("PWR_LED_AT", (0, 0))
+    _pl = {"D90": (_x, _y, 0), "R90": (_x, _y + 4.0, 0)}
+    _pl.update(globals().get("PWR_LED_POS", {}))
+    PARTS += [
+        ("D90", ("LED_THT", "LED_D3.0mm"), "PWR", _pl["D90"][:2], _pl["D90"][2], {"1": "GND", "2": "PWRLED"}),
+        ("R90", ("Resistor_THT", "R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical"), "2k2",
+         _pl["R90"][:2], _pl["R90"][2], {"1": "V+", "2": "PWRLED"}),
+    ]
+    PWR_LED = _pl
+else:
+    PWR_LED = None
+
+RS485_LOCAL_NETS = (["+12V_BUS"] if BUS_POWER else []) + (["PWRLED"] if PWR_LED else []) + ["+12V_IN", "RS_A", "RS_B", "VIN", "+5V", "VSYS"]
 RS485_LONG_NETS = ["RX485", "TX485", "DE485"]

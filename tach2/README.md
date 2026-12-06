@@ -29,7 +29,7 @@ connector-room check and the schematic/netlist check.
 ```
 J1 CH1 / J2 CH2 (JST-XH 4, left edge):  1 PWR  2 SIG+  3 SIG-  4 GND
 J3 OUT (JST-XH 3, right edge):          1 OUT1  2 OUT2  3 GND
-12 V system: J5 +12V (max 0.25 A, fuse 1 A), J50 GND; RS485 on J6/J7 as every board
+12 V and RS485: the 4-pin bus cable on J6 / J7 (pin 4 = +12 V, max 0.25 A), as every Pico board
 ```
 
 | Sensor | Wires to | DIP | Jumper |
@@ -49,6 +49,30 @@ J3 OUT (JST-XH 3, right edge):          1 OUT1  2 OUT2  3 GND
 - **Outputs:** open collector, 30 V and 100 mA max, not for relays or other
   coils (use a relay board). The OUT PU jumper by J3 gives a 0 / 12 V square
   wave instead (2k2 to 12 V).
+
+## Bus connector and power
+
+One 4-pin JST-XH carries the RS485 pair, GND and 12 V; J6 / J7 are wired
+straight through (1 = A, 2 = B, 3 = GND, 4 = +12 V), so one cable runs
+board to board. The board takes its 12 V from pin 4 through F80 (MF-R040 PTC,
+0.40 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
+[../tank5/README.md](../tank5/README.md#bus-connector) (tank5 was the first
+board with it).
+
+- Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH
+  contacts' rating). A fault on this board trips F80, not the chain.
+- Add up the bus-fed boards' maximum currents on one chain (this one
+  0.25 A): under 3 A.
+- Unplugging a board's cable cuts RS485 and 12 V to every board beyond it.
+- **Cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded,
+  **A twisted with B** and **+12 V twisted with GND**. Don't use solid Cat5:
+  it crimps poorly. A shield is optional; connect it at one end only.
+- A mis-crimp that puts 12 V on A or B stops the bus while it lasts; the
+  RS485 module v2 (THVD2410) is not harmed.
+
+**Power LED.** D90 (silk "PWR", 3 mm, optional fit) with R90 2k2 from V+,
+about 4.4 mA: on when 12 V reaches the board from the bus, not from USB
+alone.
 
 ## Settings
 
@@ -83,8 +107,7 @@ input, -7.4 V to +7.4 V. The math is on the silkscreen:
 | J3 | Pulse outputs | 1 = OUT1, 2 = OUT2, 3 = GND (JST-XH 3) |
 | JP3 / JP4 | CH1 / CH2 sensor power | 12V or 5V (as the silkscreen) |
 | JP5 / JP6 | OUT1 / OUT2 pull-up | fit for a 0 / 12 V output |
-| J5 / J50 | 12 V in / GND | series standard (max 0.25 A, fuse 1 A) |
-| J6 / J7 | RS485 | 1 = A, 2 = B, 3 = GND |
+| J6 / J7 | Bus (JST-XH 4-pin, right edge, straight through) | 1 = A, 2 = B, 3 = GND, 4 = +12 V; this board runs from pin 4 (max 0.25 A; F80 0.40 A PTC is its fuse) |
 
 ## Pico pin map
 
@@ -107,12 +130,12 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, F80 PTC and diodes | $16 |
 | LM2903, MCP6024 + sockets | $3.70 |
 | 2 x 6-way DIP switches | $3 |
 | 4 x MF-R010 PTCs | $1.60 |
 | 8 BAT46 | $2.40 |
-| 40 resistors, 13 capacitors, LEDs, BC337s, headers, JST-XH | $7 |
+| 41 resistors, 13 capacitors, LEDs (+ optional power LED), BC337s, headers, JST-XH | $7 |
 | PCB (5 for $30) | $6 |
 | **Board** | **about $40** |
 
@@ -132,6 +155,9 @@ wires swapped within a connector, N4 a driven wire shorted to GND) are
 | SIG+, SIG- (J1 / J2 pins 2, 3) | 100k each; BAT46 to GND and +5 V | +/-60 V, board on or off: 0.6 mA per wire, nothing hot. Swapped: a VR sensor reads the same; a single-wire signal swapped with SE on reads nothing. Shorted: no signal (6 mA with PU12 on) |
 | PWR (J1 / J2 pin 1) | MF-R010 PTC, 100 mA | Shorted or plugged in reversed: the PTC trips and resets afterwards |
 | OUT1, OUT2 (J3) | MF-R010 in the collector; BC337 45 V | Swapped: the wrong gauge moves. 12 V straight onto an output that's on: the PTC trips |
+| J6 / J7 +12 V (pin 4) | F80 PTC 0.40 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2, 12 V reversed on pin 4: D80 blocks (and D81). N4, short on this board: F80 trips; the rest of the chain keeps running |
+| J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |
+| J1 / J2, a bus cable plugged in by mistake (out of scope: wrong connector) | | Also 4-pin XH. The bus's +12 V lands on pin 4 = this board's GND: a dead short across the chain's 12 V, so the bus's 3 A fuse blows (every bus-fed board loses power); A lands on PWR (the RS485 modules take it), B and GND on SIG+ / SIG-. Label the cables |
 | Known limits | | PU12 on with more than about 16 V on SIG+ (60 V burns the 2k2); more than 30 V on an output |
 
 ## Firmware

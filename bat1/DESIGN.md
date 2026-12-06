@@ -18,6 +18,8 @@ battery + sense ──[47k R15]──┬──[10k R16]── GND        ┐
 3V3 ──[10k R17]──┬── NTC1 (J3) ── GND, C16 ── ADC1 GP27 ├ Pico
 3V3 ──[10k R18]──┬── NTC2 (J4) ── GND, C17 ── ADC2 GP28 ┘
 GP15..GP8 ── ULN2803A ── J1 OUT1-8 (alarms, disconnect contactor via relay4)
+J5 12 V ── D80 ── V+ ── R90 2k2 ── D90 PWR (optional, not fitted by default)
+J6/J7 bus: 1 A, 2 B, 3 GND to the RS485 module; pin 4 (+12 V) J6 <──> J7 only
 ```
 
 ## Current: the shunt and the MCP3421
@@ -102,17 +104,21 @@ reported as faults, not temperatures.
 |---|---|
 | Pico at 125 MHz, through the switcher (about 85 % efficient) | about 9 mA |
 | Divider and NTCs | 0.25 mA + 0.3 mA |
-| RS485 module idle (SP3485 receiving: about 0.8 mA, 1.5 mA max, at 3.3 V) | about 0.4 mA |
+| RS485 module idle (THVD2410 receiving: about 1.8 mA, 3.5 mA max, at 3.3 V) | about 0.7 mA |
+| Power LED D90 (optional, not fitted by default; not in the total) | +4.4 mA if fitted |
 | **Total** | **about 10 mA, roughly 7 Ah a month** |
 
-The board is powered from the load side of the shunt, so this draw is counted
-like any other load. Slowing the Pico's clock when idle (a firmware option)
-can roughly halve it.
+The power LED D90 is optional and **not fitted by default** on bat1: if
+fitted it adds 4.4 mA (about 3 Ah a month). The board is powered from the
+load side of the shunt, so this draw is counted like any other load.
+Slowing the Pico's clock when idle (a firmware option) can roughly halve
+it.
 
 ## Alarm outputs
 
-The standard OUT-SINK bank: 8 outputs, up to about 300 mA each. Each output
-can be assigned to an alarm:
+The standard OUT-SINK bank: 8 outputs, up to about 300 mA each, with no
+LEDs of their own (their state is read over Modbus or USB). Each output can
+be assigned to an alarm:
 - low state of charge
 - low or high voltage
 - too cold to charge
@@ -122,3 +128,12 @@ A low-battery disconnect is an output driving a relay4 channel, whose 30 A
 contacts switch a contactor or the loads directly. The outputs only act
 when the battery monitor itself is powered, so the battery's own BMS remains
 the last line of protection.
+
+## 12 V feed and the bus connector
+
+bat1 keeps its 12 V tabs (J5 / J50, D80): with the output bank loaded it
+draws up to 1.05 A, too much to share the bus's 3 A. The 4-pin bus
+connectors J6 / J7 pass pin 4 (+12 V) from one to the other for the bus-fed
+boards further on; nothing on bat1 uses it. Make the J50 wire the heavier,
+shorter one, so the output bank's return current mostly stays off the bus
+cable's 22 AWG GND wire.

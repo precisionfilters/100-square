@@ -210,6 +210,12 @@ for n, y in LED_ROWS.items():
     ]
 
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
+# 4-pin bus connectors (12 V + RS485, series 2026-12-06): 12 V from pin 4
+# through F80 (PTC) and D80; no 12 V tabs
+BUS_POWER = True
+BUS_PTC = "MF-R025"
+BUS_POWER_POS = {"F80": (83.544, 22.352, 90), "D80": (89.844, 22.352, 90)}   # top right (the back notes fill the right edge below)
+PWR_LED_AT = (89.662, 29.972)       # power LED (optional fit), below D80
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router
@@ -555,6 +561,9 @@ for n in LED_ROWS:
 ROUTE_ORDER += RS485_LOCAL_NETS + ["V+"]
 ROUTE_ORDER += RS485_LONG_NETS + ["GND@pico", "3V3", "GND"]
 ROUTE_ORDER = list(dict.fromkeys(ROUTE_ORDER))
+# the bus 12 V first: wide, along the right edge
+WID["+12V_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
 _single = {n for n, p in pad_info.items() if len(p) < 2}
 _named = {n.split("@")[0] for n in ROUTE_ORDER}
 assert _named | _single >= set(pad_info), set(pad_info) - _named - _single

@@ -14,10 +14,12 @@ RS485 (Modbus RTU): plug-in module in U4 on GP27 (TX), GP28 (RX), GP7 (DE); U5 (
 feeds VSYS from the 12 V input.  The RS485/5 V block is shared with io16:
 ../lib/pico_rs485_block.py.
 
-Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND), LED per output fed
-from the load supply V+.  Inputs: IN1-8 -> 47k -> 3.3 V Zener + 100n -> Pico
-GP26, GP22, GP21, GP20, GP19, GP18, GP17, GP16 (pull-downs enabled in
-firmware), LED + 2k2 per input powered by the input itself.
+Outputs: Pico GP8-GP15 -> ULN2803A -> OUT1-8 (sink to GND).  Inputs: IN1-8 ->
+47k -> 3.3 V Zener + 100n -> Pico GP26, GP22, GP21, GP20, GP19, GP18, GP17,
+GP16 (pull-downs enabled in firmware), 10k load per input to GND (a defined
+low for a leaky or floating wire).  No per-channel LEDs (removed 2026-12-06:
+states read over Modbus / USB); an optional power LED (D90).  4-pin bus
+connectors, pin 4 passed through (this board keeps its 12 V tabs).
 
 Placement is fixed below; tracks are laid by the same grid maze router as the
 RV level board and checked by KiCad's DRC.  Output: tc4.kicad_pcb.
@@ -121,18 +123,13 @@ OUT_ROW = {n: J1_Y0 + 5.08 * ((9 - n) + 1) for n in range(1, 9)}   # OUT1 at the
 IN_ROW = {n: J2_Y1 - 5.08 * (8 - n) for n in range(1, 9)}
 for n in range(1, 9):
     y = OUT_ROW[n]
-    PARTS += [
-        # 1.5 mm+ clear of J1's shroud so the ribbon plug comes off easily
-        (f"R{n}", RV, "2k2", (14.5, y), 0, {"1": "V+", "2": f"LAO{n}"}),
-        (f"D{n}", LED3, "LED", (22.0, y), 180, {"1": f"OUT{n}", "2": f"LAO{n}"}),
-    ]
     y = IN_ROW[n]
     PARTS += [
         (f"C{10 + n}", CD3, "100n", (60.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
         (f"D{10 + n}", ZV, "3V3", (65.3, y), 0, {"1": f"SIG{n}", "2": "GND"}),
         (f"R{10 + n}", RV, "47k", (70.5, y), 0, {"1": f"SIG{n}", "2": f"IN{n}"}),
-        (f"R{20 + n}", RV, "2k2", (76.3, y), 0, {"1": f"IN{n}", "2": f"LAI{n}"}),
-        (f"D{20 + n}", LED3, "LED", (85.5, y), 180, {"1": "GND", "2": f"LAI{n}"}),
+        # input load: a defined low for a leaky or floating wire (was LED + 2k2)
+        (f"R{20 + n}", RV, "10k", (76.3, y), 0, {"1": f"IN{n}", "2": "GND"}),
     ]
 
 # thermocouples: Omega PCC-SMP sockets (plug face flush with the board edge).
@@ -174,6 +171,11 @@ for n in range(1, 5):
         (f"C{60 + n}", CD3, "100n", c6[:2], c6[2], {"1": "3V3", "2": "GND"}),
     ]
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
+# 4-pin bus connectors (12 V + RS485, series 2026-12-06): this board draws
+# too much for the bus's 3 A, so it keeps its 12 V tabs and only passes
+# pin 4 on from J6 to J7
+BUS_POWER = "thru"
+PWR_LED_AT = (31.242, 21.844)     # power LED (optional fit), below D80
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router
@@ -190,7 +192,7 @@ for n in range(1, 9):
 
 ROUTE_ORDER = []
 for n in range(1, 9):
-    ROUTE_ORDER += [f"LAO{n}", f"LAI{n}", f"IN{n}", f"SIG{n}"]
+    ROUTE_ORDER += [f"IN{n}", f"SIG{n}"]
 # thermocouple pairs first: short, symmetric and kept away from everything else
 for n in range(1, 5):
     ROUTE_ORDER += [f"TP{n}", f"TN{n}"]
@@ -214,6 +216,9 @@ ROUTE_ORDER += ["GND"]
 assert set(ROUTE_ORDER) | {"SO"} >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18)]      # joined early; the rest join last
+# the bus 12 V first: wide, along the right edge
+WID["+12V_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     if nn == "GND@pico18":
         route_net("GND", only=[("U1", "13"), ("U1", "18")])

@@ -153,6 +153,12 @@ SHUNT_PAD = {"CH1_IN": ("R1", "2"), "CH1_OUT": ("R1", "1"), "CH2_IN": ("R2", "2"
              "CH3_IN": ("R3", "1"), "CH3_OUT": ("R3", "2")}
 
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
+# 4-pin bus connectors (12 V + RS485, series 2026-12-06): 12 V from pin 4
+# through F80 (PTC) and D80; no 12 V tabs
+BUS_POWER = True
+BUS_PTC = "MF-R025"
+BUS_POWER_POS = {"F80": (78.972, 92.0, 90), "D80": (85.272, 92.0, 90)}   # bottom right, by J7
+PWR_LED_AT = (70.0, 88.0)        # power LED (optional fit)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router
@@ -179,6 +185,9 @@ ROUTE_ORDER = list(dict.fromkeys(ROUTE_ORDER))
 assert set(ROUTE_ORDER) | {"GND@pico"} >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18, 23, 28, 33, 38)]
+# the bus 12 V first: wide, along the right edge
+WID["+12V_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     if nn == "GND@pico":
         route_net("GND", only=PICO_GND)

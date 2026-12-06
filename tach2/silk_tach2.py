@@ -9,12 +9,16 @@ silk("2 x tach / pulse in, pulse out", 22.0, 4.7, 0.8)
 for _k, _t in enumerate(("RS485 Modbus", "inputs +/-60 V", "wiring: see back")):
     silk(_t, 82.5, 2.6 + 1.6 * _k, 0.8)
 
-# --- 12 V input (series standard) ---
-silk("GND", 9.3, TAB_Y, 0.8, rot=90)
-silk("+12V", 21.3, TAB_Y, 0.8, rot=90)
-silk("12V IN  max 0.25 A  fuse 1 A", 16.0, 7.4, 0.8)
-for _r in ("J5", "J50", "D80"):
+# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply ---
+silk("12V IN: J6 / J7 pin 4", 16.0, 7.4, 0.8)
+silk("max 0.25 A, F80 PTC 0.4 A", 16.0, 9.0, 0.8)
+for _r in ("F80", "D80"):
     fps[_r].Reference().SetVisible(False)
+    for item in list(fps[_r].GraphicalItems()):
+        if item.GetClass() in ("PCB_TEXT", "FP_TEXT") and item.GetText() in ("A", "K"):
+            fps[_r].Remove(item)
+silk("PTC", BUS_POWER_POS["F80"][0], BUS_POWER_POS["F80"][1] + 2.6, 0.8)
+silk("5822", BUS_POWER_POS["D80"][0], BUS_POWER_POS["D80"][1] + 3.9, 0.8)
 
 # BAT46 footprints carry an "A" by the bent lead: it collides with the next
 # part's outline in the dense columns (the body outline marks the cathode)
@@ -119,7 +123,7 @@ for ref, fp in fps.items():
 fps["U1"].Reference().SetPosition(P(38.61 + 8.89, 30.0))
 
 # --- RS485 + 5 V block (shared); its back notes go bottom right ---
-RS485_BACK = (73.0, 87.6)
+RS485_BACK = (73.75, 79.25)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 
 # --- notes on the back (right of the Pico) ---

@@ -45,7 +45,7 @@
 //   OUT1-8  = GP15 down to GP8 -> ULN2803A (U2)
 //   TC1-4   = MAX31855K on SPI0: SCK GP2, SO GP0; chip selects GP1, GP3, GP5, GP6
 //   IN1-8   = GP26, GP22, GP21, GP20, GP19, GP18, GP17, GP16
-//   RS485   = GP27 TX (SP3485 DI), GP28 RX (RO), GP7 DE (DE + RE#)
+//   RS485   = GP27 TX (transceiver DI), GP28 RX (RO), GP7 DE (DE + RE#)
 //   GP4 spare
 
 #include <ctype.h>

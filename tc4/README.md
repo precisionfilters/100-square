@@ -110,15 +110,37 @@ settings), except outputs are 8 bits and there are 8 inputs, plus:
 ## Wiring and power
 
 - J1 = OUT1-8 (left edge), J2 = IN1-8 (right edge): same series pinout as
-  the IO16 board. J6/J7 = RS485 (right edge, below J2): 1 = A, 2 = B,
-  3 = GND, daisy-chained.
+  the IO16 board. J6/J7 = bus (right edge, below J2): 1 = A, 2 = B,
+  3 = GND, 4 = +12 V, daisy-chained.
 - **Outputs:** up to about 300 mA per channel (ULN2803A driven from 3.3 V
   logic) and about 1 A for the whole bank.
-- **12 V current: 1.15 A max, fuse at 2 A** (the output bank at 1 A, the 8
-  output LEDs, and up to 0.1 A for the Pico, converters and RS485). D80
-  blocks a reversed supply for the whole board, output bank included.
-- Resistor math for the input threshold, the LEDs and the RS485 bias is on
-  the back of the board (same as the IO16 board).
+- **12 V current: 1.15 A max, fuse at 2 A** (the output bank at 1 A, and up
+  to 0.1 A for the Pico, converters, RS485 and the power LED). D80 blocks a
+  reversed supply for the whole board, output bank included.
+- J6 / J7 are the series' 4-pin JST-XH bus connectors, wired straight
+  through: 1 = A, 2 = B, 3 = GND, 4 = +12 V. This board draws too much for
+  the bus's 3 A (1.15 A max), so it keeps its 12 V tabs and **pin 4 is only
+  passed from J6 to J7** for the bus-fed boards further on (level8, tank5,
+  ac2, dc3, ohm1, tach2); nothing on this board uses it.
+- Make the **J50 GND wire the heavier, shorter one**, so the output bank's
+  return current mostly stays off the bus cable's thin GND wire.
+- **Bus cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG
+  stranded, **A twisted with B** and **+12 V twisted with GND**. Don't use
+  solid Cat5: it crimps poorly. A shield is optional; connect it at one end
+  only. The chain's 12 V is fused once where the bus cable starts (3 A).
+- Unplugging this board's bus cable cuts RS485 (and the 12 V for bus-fed
+  boards) to every board beyond it.
+- A mis-crimp that puts 12 V on A or B stops the bus while it lasts; the
+  RS485 module v2 (THVD2410) is not harmed.
+- **Inputs:** R21-R28 (10k) load each input to GND, a defined low for a
+  leaky or floating wire (1.2 mA at 12 V, 2.4 mA at 24 V).
+- **No input or output LEDs:** read the states over USB (`I?`, `O?`) or
+  Modbus, or put a meter on the header pin. Relay4 boards on the outputs
+  show their relays' state with their own LEDs.
+- **Power LED:** D90 (silk "PWR", 3 mm, optional fit) with R90 2k2 from V+,
+  about 4.4 mA: on when 12 V reaches the board, not from USB alone.
+- Resistor math for the input threshold, the input load, the power LED and
+  the RS485 bias is on the back of the board (same as the IO16 board).
 
 Not yet built or tested. The firmware's thermocouple decoding, Modbus
 handling and PIO serial timing are tested on a PC (simulated hardware), not on
@@ -130,14 +152,14 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | ULN2803A + socket | $1.30 |
 | 4 x MAX31855KASA+ | $26 |
 | 4 x Omega PCC-SMP-K sockets | $40 |
 | 2 x 20-pin box headers | $1.20 |
-| 16 LEDs, 24 resistors, 8 zeners, 18 capacitors | $7 |
+| 1 optional LED (power), 17 resistors, 8 zeners, 18 capacitors | $3.50 |
 | PCB (5 for $30) | $6 |
-| **Board** | **about $97** |
+| **Board** | **about $94** |
 
 **Off board:** Type-K probes with miniature plugs, about $10-15 each (up to 4). The thermocouple chips and sockets are two-thirds of the board.
 
@@ -148,5 +170,7 @@ The 12 V input, RS485, USB, the OUT-SINK bank (J1) and the IN bank (J2) are the 
 | Connection | Protection | Results |
 |---|---|---|
 | J1 OUT1-8 | ULN2803A, flyback diodes to V+ | N1-N4: nothing is harmed. **Known limit:** a shorted load, or 12 V on an output while it is on, burns the ULN2803A |
-| J2 IN1-8 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail. N2: the input LED may see 14.6 V reverse. N3 / N4: wrong reading only |
+| J2 IN1-8 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail (plus 1.2 mA in the 10k load). N2: a reversed 14.6 V on an input passes about 1.5 mA through the 10k load, harmless. N3 / N4: wrong reading only |
 | J11-J14 TC1-4 | 10n across the pair only; the MAX31855K reports open / short faults | N1: a thermocouple is a millivolt source, harmless. N2 with insulated probes: harmless. N3, T+ / T- swapped: reads wrong (backwards from the cold junction). N4, a lead touching ground: SCG fault, no reading. **Known limit:** a grounded-junction probe, or a lead on grounded metal with a ground offset over 0.3 V (or N2 installed: 14.6 V), damages the MAX31855. Use insulated-junction probes |
+| J6 / J7 +12 V (pin 4) | Passed J6 -> J7 only; not connected on this board | N1-N4: nothing on this board. The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
+| J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

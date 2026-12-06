@@ -7,9 +7,16 @@ only that socket and the two bus connectors (J6, J7); everything else is
 here.
 
 Why a module: the transceiver is the part a wiring fault kills, so it is a
-plug-in swap; a surface-mount SP3485 costs a fraction of a DIP transceiver;
+plug-in swap; a surface-mount transceiver costs a fraction of a DIP one;
 the module adds a TVS the main boards never had; and an RS485 fix is a new
 module, not nine re-spun boards.
+
+**v2 (2026-12-06):** 12 V on A or B (a short, or a wire in the wrong slot
+of the bus-powered 4-pin connector) harms nothing: the THVD2410 takes
++-70 V, the termination is AC (no DC through R1), the TVS stays off below
+26.7 V and the 2k7 bias resistors take it. The bus stops while the fault
+lasts. v1 (SP3485EN, SM712, 330R bias, DC termination) lost its TVS and
+bias resistors to that fault.
 
 ## Files
 
@@ -29,18 +36,18 @@ RS485 design (`../DESIGN.md` section 4) explains the values.
 
 | Ref | Part | Job |
 |---|---|---|
-| U1 | SP3485EN, SOIC-8 | 3.3 V half-duplex transceiver |
-| D1 | SM712, SOT-23 | TVS on A and B: stand-off -7 / +12 V (the RS485 common-mode range), conducts from about 13.3 V / -7.5 V |
+| U1 | THVD2410DR (TI), SOIC-8 | 3.3 V half-duplex transceiver; A / B +-70 V, powered or not; fail-safe receivers (open, shorted or idle bus reads 1); 250 mA current limit and thermal shutdown |
+| D1 | SM24CANB-02HTG (Littelfuse), SOT-23 | TVS on A and B: 24 V stand-off, conducts from 26.7 V, clamps at 50 V (inside U1's 70 V) |
 | C1 | 100n | Decoupling, right under U1 between its pins 5 (GND) and 8 (3V3) |
 | R5 | 10k | RO pull-up (RX idle-high while U1 transmits) |
 | R4 | 10k | DE pull-down (a booting board only listens) |
-| JP1, R1 | TERM, 120R | Termination: fit on the two boards at the ends of the bus |
-| JP2, R2, R3 | BIAS, 330R 1 % | A to 3V3, B to GND: fit both shunts on one board per bus, **along the rows** (pins 1-2 and 3-4: the two bars beside the header). 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them, but they reverse the bias and the idle bus reads as a 0 |
+| JP1, R1, C2 | TERM, 120R + 100n | AC termination: fit on the two boards at the ends of the bus. C2 passes the edges, blocks DC |
+| JP2, R2, R3 | BIAS, 2k7 | A to 3V3, B to GND, for a PC adapter on the bus (the THVD2410s need none): fit both shunts on one board per bus, **along the rows** (pins 1-2 and 3-4: the two bars beside the header). 3V3 and GND are on the diagonal, so shunts turned 90 degrees can't short them, but they reverse the bias and the idle bus reads as a 0 |
 | J1 | 2 x 1x4 male pin header | The plug, underneath: two 1x4 pieces of standard square-pin header, cut from a 1x40 strip |
 
 ## Building one
 
-- Every part is on top. U1 and D1 first (hand-solder pads), then the
+- Every part is on top. U1 (THVD2410: SOIC-8, check pin 1) and D1 first (hand-solder pads), then the
   0805s, then the two jumper headers.
 - The plug: two 1x4 pieces of standard male pin header (square 0.64 mm
   pins), cut from a single-row 1x40 strip, under the module with their

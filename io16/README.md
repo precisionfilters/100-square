@@ -87,15 +87,17 @@ b.write_bit(0, 1, functioncode=5)            # OUT1 on
 print(b.read_bits(0, 7, functioncode=2))     # IN1-7
 ```
 
-**Wiring the bus:** J6 and J7 are the same bus (straight through), so boards
-daisy-chain: 1 = A, 2 = B, 3 = GND. Use twisted pair for A/B, and run the GND
-wire too. The transceiver and the TERM and BIAS jumpers are on the RS485
+**Wiring the bus:** J6 and J7 are the same bus (straight through, 4-pin
+JST-XH), so boards daisy-chain: 1 = A, 2 = B, 3 = GND, 4 = +12 V (passed
+through only; see "Wiring and power"). Use twisted pair for A/B, and run the
+GND wire too. The transceiver and the TERM and BIAS jumpers are on the RS485
 module plugged into U4 (`../rs485mod/`). Fit the **TERM** jumper (120 R
 across A-B) only on the modules of the two boards at the physical ends of
-the cable. Fit both **BIAS** jumpers (330 R pull-up on A, pull-down on B,
-along the header's rows) on exactly one module per bus, or leave them off if
-the master already biases the line. With both ends terminated the bias gives
-3.3 V x 60 / (2 x 330 + 60) = 0.27 V across A-B, above the receivers' 0.2 V.
+the cable. Fit both **BIAS** jumpers (2k7 pull-up on A, pull-down on B,
+along the header's rows) on one module per bus, and only when a PC adapter
+is on the bus: the modules' THVD2410s are fail-safe and need none. Switch
+off the adapter's own termination; with the modules' AC termination the
+idle bus then sits at 1-2 V across A-B.
 
 ## USB serial protocol (any language or a terminal)
 
@@ -140,9 +142,14 @@ real thresholds run a little lower (up to ~25 % at high R values). A higher
 threshold rejects noise and leakage on long 12 V runs; 100k (about 6 V) is a
 good choice for 12 V switches.
 
-**Indicator LEDs:** R = (supply - 2 V) / 4 mA. Input LEDs R21-R27 use the
-input voltage, output LEDs R1-R8 and R31-R38 use V+. 2k2 suits 12 V; use 4k7
-for 24 V.
+**Input load** (R21-R27, fitted 10k from each input to GND): a defined low
+for a leaky or floating wire, 1.2 mA at 12 V, 2.4 mA at 24 V (I = V / R).
+There are no input or output LEDs: read the states over USB (`I?`, `O?`) or
+Modbus, or put a meter on the header pin. Relay4 boards on the outputs show
+their relays' state with their own LEDs.
+
+**Power LED:** R90 = (12 V - 0.4 V - 2 V) / 4.4 mA = 2k2 (D90, silk "PWR",
+optional fit; on when 12 V reaches the board, not from USB alone).
 
 ## Wiring and power
 
@@ -163,18 +170,35 @@ ribbon plugged into the wrong bank can't short the load supply:
 D81 (1N4001) and U5 (R-78E5.0-0.5 switching regulator), the Pico (D82 1N5819 into VSYS). The board
 runs from 12 V alone; USB can be plugged in at the same time.
 
-**12 V current: 2.2 A max, fuse at 4 A** (1.5 x 2.2 A, the series rule) (two output banks at 1 A each, the
-16 output LEDs, and up to 0.1 A for the Pico and RS485).
+**12 V current: 2.2 A max, fuse at 4 A** (1.5 x 2.2 A, the series rule) (two
+output banks at 1 A each, and up to 0.1 A for the Pico, RS485 and the power
+LED).
 D80 blocks a reversed supply for the whole board, output banks included
 (see Protection).
 
+- J6 / J7 are the series' 4-pin JST-XH bus connectors, wired straight
+  through: 1 = A, 2 = B, 3 = GND, 4 = +12 V. This board draws too much for
+  the bus's 3 A (2.2 A max), so it keeps its 12 V tabs and **pin 4 is only
+  passed from J6 to J7** for the bus-fed boards further on (level8, tank5,
+  ac2, dc3, ohm1, tach2); nothing on this board uses it.
+- Make the **J50 GND wire the heavier, shorter one**, so the output banks'
+  return current mostly stays off the bus cable's thin GND wire.
+- **Bus cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG
+  stranded, **A twisted with B** and **+12 V twisted with GND**. Don't use
+  solid Cat5: it crimps poorly. A shield is optional; connect it at one end
+  only. The chain's 12 V is fused once where the bus cable starts (3 A).
+- Unplugging this board's bus cable cuts RS485 (and the 12 V for bus-fed
+  boards) to every board beyond it.
+- A mis-crimp that puts 12 V on A or B stops the bus while it lasts; the
+  RS485 module v2 (THVD2410) is not harmed.
+
 On a ribbon cable every signal wire sits next to a ground wire. J1 = OUT1-8
 (left edge), J3 = OUT9-16 (bottom edge), J2 = IN1-7 (right edge), J6/J7 =
-RS485 (right edge, below J2). The ground row is always the one along the board
+bus, RS485 + passed-through 12 V (right edge, below J2). The ground row is always the one along the board
 edge; pin 1 is marked.
 
 - **Outputs:** the load goes between V+ and OUTn. V+ is your load supply
-  (also feeds the output LEDs and the ULN2803As' flyback diodes); load supply
+  (also feeds the ULN2803As' flyback diodes); load supply
   negative to GND. Each output header carries V+ on two pins and GND on ten.
   Up to about 300 mA per output (the ULN2803A driven from the Pico's 3.3 V
   logic doesn't saturate reliably above that), and keep each bank of 8 to
@@ -192,12 +216,12 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 
 | Part group | Approx. |
 |---|---|
-| Series core: Pico, RS485 (module + socket, JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
+| Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, 12 V tabs and diodes, inline fuse | $16 |
 | 2 x ULN2803A + sockets | $2.60 |
 | 3 x 20-pin box headers | $1.80 |
-| 23 LEDs, 30 resistors, 7 zeners, 9 capacitors | $8 |
+| 1 optional LED (power), 15 resistors, 7 zeners, 9 capacitors | $4 |
 | PCB (5 for $30) | $6 |
-| **Board** | **about $35** |
+| **Board** | **about $31** |
 
 **Off board:** Ribbon cables for the banks, about $3 each.
 
@@ -208,5 +232,7 @@ The 12 V input, RS485, USB, the OUT-SINK banks (J1, J3) and the IN bank (J2) are
 | Connection | Protection | Results |
 |---|---|---|
 | J1 / J3 OUT1-16 | ULN2803A, flyback diodes to V+; V+ pins behind D80 | N1-N4: nothing is harmed. **Known limit:** a shorted load, or 12 V on an output while it is on, burns the ULN2803A |
-| J2 IN1-7 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail. N2: the input LED may see 14.6 V reverse. N3 / N4: wrong reading only |
+| J2 IN1-7 | 47k, 3V3 Zener, 100n | N1: 0.3 mA per input into the dead rail (plus 1.2 mA in the 10k load). N2: a reversed 14.6 V on an input passes about 1.5 mA through the 10k load, harmless. N3 / N4: wrong reading only |
 | J2 pins 1, 3, 19 | not connected | anything |
+| J6 / J7 +12 V (pin 4) | Passed J6 -> J7 only; not connected on this board | N1-N4: nothing on this board. The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
+| J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

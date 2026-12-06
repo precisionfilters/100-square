@@ -24,8 +24,8 @@ Encoders,2,24-detent rotary encoder with push switch (Bourns PEC11R-4220F-S0024 
 R31-R36,6,10k,1/4 W axial mounted upright,Encoder pull-ups (A / B / switch)
 R41-R46,6,10k,1/4 W axial mounted upright,Encoder series resistors
 C31-C36,6,10n,Ceramic disc 2.5 mm pitch,Encoder filter caps
-U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (SP3485EN), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM712 TVS on A/B. Build the module from its own BOM"
-J6 J7,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,RS485 in/out (same bus): 1 = A  2 = B  3 = GND
+U4,2,RS485 module socket (rs485mod),"1x4 female header 2.54 mm, vertical (e.g. Sullins PPPC041LFBN-RC)","Series RS485 block: two 1x4 female headers on the DIP-8 pattern (1.0 mm holes), the socket for the plug-in RS485 module (../rs485mod/), which carries the transceiver (THVD2410, module v2), its pull-up / pull-down / decoupling, the TERM and BIAS jumpers and an SM24CANB TVS on A/B. Build the module from its own BOM"
+J6 J7,2,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Bus in / out: 1 = A  2 = B  3 = GND  4 = +12 V, straight through. This board keeps its 12 V tabs (it draws too much for the bus) and only passes pin 4 on. Cable side: XHP-4 housing + SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded (A twisted with B, +12 V with GND)"
 U5,1,R-78E5.0-0.5 (Recom) or TSR 0.5-2450 (Traco),SIP-3 (11.6 x 8.5 x 10.4 mm; body toward the top edge),0.5 A switching 5 V regulator (the series module): backlight + display + U6 + Pico (about 0.2 A worst case)
 D81,1,1N4001,DO-41 mounted upright,Reverse-polarity protection for the regulator; band = square pad
 D82,1,1N5819 (Schottky),DO-41 mounted upright,5 V -> Pico VSYS (OR'd with USB inside the Pico); band = square pad
@@ -33,3 +33,5 @@ C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,Regulator input (330n-1u all work)
 C82,1,100n,Ceramic disc 2.5 mm pitch,Regulator output
 F1,1,2 A blade fuse,Inline holder,Off-board in the +12 V feed (board max 1.15 A)
 H1-H4,4,M3 mounting hole,3.2 mm,
+D90,1,3 mm LED,LED_D3.0mm,"Power LED (optional fit): on when 12 V reaches the board, not from USB alone. Flat side / short lead = cathode (square pad)"
+R90,1,2k2,1/4 W axial mounted upright,"Power LED resistor from V+: (12 V - 0.4 V - 2 V) / 2k2 = 4.4 mA"

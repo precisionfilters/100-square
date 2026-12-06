@@ -17,12 +17,16 @@ silk("AC monitor: 2 legs, V A W", 22.0, 4.7, 0.8)
 for _k, _t in enumerate(("120/240 V split phase", "RS485 Modbus", "CTs: 1 V output", "wiring: see back")):
     silk(_t, 84.5, 2.6 + 1.6 * _k, 0.8)
 
-# --- 12 V input (series standard): J50 GND and J5 +12V tabs, D80 blocks a reversed supply ---
-silk("GND", 9.3, TAB_Y, 0.8, rot=90)
-silk("+12V", 21.3, TAB_Y, 0.8, rot=90)
-silk("12V IN  0.15 A max  fuse 1 A", 16.0, 7.4, 0.8)
-for _r in ("J5", "J50", "D80"):
+# --- 12 V input: pin 4 of J6 / J7 (bus power), F80 PTC, D80 blocks a reversed supply ---
+silk("12V IN: J6 / J7 pin 4", 16.0, 7.4, 0.8)
+silk("max 0.15 A, F80 PTC 0.25 A", 16.0, 9.0, 0.8)
+for _r in ("F80", "D80"):
     fps[_r].Reference().SetVisible(False)
+    for item in list(fps[_r].GraphicalItems()):
+        if item.GetClass() in ("PCB_TEXT", "FP_TEXT") and item.GetText() in ("A", "K"):
+            fps[_r].Remove(item)
+silk("PTC", BUS_POWER_POS["F80"][0], BUS_POWER_POS["F80"][1] + 2.6, 0.8)
+silk("5822", BUS_POWER_POS["D80"][0], BUS_POWER_POS["D80"][1] + 3.9, 0.8)
 
 # --- mains section: boundary of the isolation keep-out, tab names, warning ---
 _x0, _y0, _x1, _y1 = LV_KEEPOUT
@@ -76,7 +80,7 @@ fps["U6"].Reference().SetTextAngleDegrees(90)
 fps["U7"].Reference().SetVisible(False)
 
 # --- RS485 + 5 V block (shared) ---
-RS485_BACK = (78.0, 85.0)
+RS485_BACK = (72.0, 79.5)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 
 # --- notes on the back ---

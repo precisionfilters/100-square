@@ -10,7 +10,10 @@ a Raspberry Pi Pico (RP2040).
   - J3, J4 NTC1, NTC2 (JST-XH 2): 10k NTC to GND, 10k pull-up + 100n ->
     Pico ADC1, ADC2 (GP27, GP28)
   - J1 OUT-SINK bank (alarms / disconnect contactor via relay4): U2 ULN2803A
-    from GP15..GP8, one LED per output (as IO16)
+    from GP15..GP8 (no per-output LEDs since 2026-12-06: the alarm states
+    read over Modbus / USB, and relay4 shows its relays)
+  - D90 power LED: optional, not fitted by default (4.4 mA from the battery)
+  - 4-pin bus connectors, pin 4 passed through (this board keeps its tabs)
   - RS485 (Modbus RTU) and 5 V supply: shared block ../lib/pico_rs485_block.py,
     U5 = R-78E5.0-0.5 switcher so the board's own draw stays low
 
@@ -124,15 +127,13 @@ PARTS = [
     ("H4", HOLE, "M3", (W - 4.0, H - 4.0), 0, {}),
 ]
 OUT_ROW = {n: J1_Y0 + 5.08 * ((9 - n) + 1) for n in range(1, 9)}   # OUT1 at the bottom
-for n in range(1, 9):
-    y = OUT_ROW[n]
-    PARTS += [
-        # 1.5 mm+ clear of J1's shroud so the ribbon plug comes off easily (as IO16)
-        (f"R{n}", RV, "2k2", (14.3, y), 0, {"1": "V+", "2": f"LAO{n}"}),
-        (f"D{n}", LED3, "LED", (22.0, y), 180, {"1": f"OUT{n}", "2": f"LAO{n}"}),
-    ]
 
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
+# 4-pin bus connectors (12 V + RS485, series 2026-12-06): this board draws
+# too much for the bus's 3 A, so it keeps its 12 V tabs and only passes
+# pin 4 on from J6 to J7
+BUS_POWER = "thru"
+PWR_LED_AT = (31.242, 21.844)     # power LED: optional, not fitted by default on bat1 (4.4 mA)
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_block.py")).read())
 
 # ---------------------------------------------------------------- placement + router
@@ -149,8 +150,6 @@ ROUTE_ORDER = []
 # the analog front end first: short, symmetric, away from everything else
 ROUTE_ORDER += ["SHB", "SHS", "AINP", "AINN", "VBATS", "VBATD", "NTC1", "NTC2", "SDA", "SCL"]
 ROUTE_ORDER += RS485_LOCAL_NETS
-for n in range(1, 9):
-    ROUTE_ORDER += [f"LAO{n}"]
 ROUTE_ORDER += ["V+"]
 for n in range(1, 9):
     ROUTE_ORDER += [f"OUT{n}", f"DRV{n}"]
@@ -159,6 +158,9 @@ ROUTE_ORDER = list(dict.fromkeys(ROUTE_ORDER))
 assert set(ROUTE_ORDER) | {"GND@pico"} >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 
 PICO_GND = [("U1", str(p)) for p in (3, 8, 13, 18, 23, 28, 33, 38)]
+# the bus 12 V first: wide, along the right edge
+WID["+12V_BUS"] = 1.5
+ROUTE_ORDER = ["+12V_BUS", "PWRLED"] + [n for n in ROUTE_ORDER if n not in ("+12V_BUS", "PWRLED")]
 for nn in ROUTE_ORDER:
     if nn == "GND@pico":
         route_net("GND", only=PICO_GND)
