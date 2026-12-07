@@ -141,13 +141,19 @@ sensors' 5 V** (each divided by 3: 20k over 10k).
 
 ## Handling the SCL3300
 
-- MSL3: once its bag is open, solder it within a week, or bake it first
-  (125 C, 24 h).
-- **No conformal coating** on or near it, and no flux left under it (its
-  datasheet).
-- Hand-solder pads: tin one corner pad, place it, then the rest with plenty
-  of flux. Its ground pins (1, 3, 11, 12, on the edges; it has no centre
-  pad) are joined under the body by tracks.
+- MSL3: once its bag is open, solder it within a week (168 h floor life),
+  or bake it first as J-STD-033 gives for MSL3 (its body is 3.3 mm thick),
+  out of the tape: cut tape won't take an oven at 125 C. Murata's assembly
+  note APP 2702 has the details. An iron heats it far less than hot air.
+- **No conformal coating** on or near it, **no ultrasonic** cleaning or
+  welding, and no solvent wash near it: Murata forbids
+  solvents that react with silicones and ionic contamination (datasheet
+  Table 4 and section 7.2). Use a no-clean flux, sparingly. A part that
+  has been dropped is scrap (Table 5).
+- Hand-solder pads: tin one corner pad, place it (pin 1 at the chamfered
+  corner of the body and the fab outline), then the rest. Its ground pins
+  (1, 3, 11, 12, on the edges; it has no centre pad) are joined under the
+  body by tracks.
 - Zero it (`ZERO T`) at least 12 h after soldering (Murata).
 
 ## Firmware
@@ -166,11 +172,12 @@ channels against `build_fresh2.py`.
   volume from a fill table of up to 10 points. Held while the RV moves (and
   10 s after), and while the pump runs if asked.
 - **Tilt:** the SCL3300 is started per Murata's sequence (SW reset, mode,
-  angle outputs, settle, STATUS x3, WHOAMI = C1h), then read every 20 ms;
+  angle outputs, settle, STATUS, STATUS, WHOAMI, STATUS, then WHOAMI = C1h), then read every 20 ms;
   every frame's CRC and return status are checked, and a sensor that resets
-  or reports an error is started again. Mode 4 (default) needs the board
-  within 10 degrees of flat: mounted on edge, set mode 1 and the two
-  horizontal axes.
+  or reports an error (or changes mode by itself) is started again.
+  Modes 3 and 4 (default 4) work within 10 degrees of an axis being
+  vertical (Murata Figure 9); the firmware and this README assume Z (the
+  board flat). Mounted on edge, set mode 1 and the two horizontal axes.
 - **Level LEDs:** from pitch and roll after the learned zero, with about
   0.05 degree of hysteresis at each band edge so an LED doesn't flicker on
   the line. Mode (holding 12): 0 off, 1 level (default), 2 manual (holding

@@ -29,12 +29,13 @@
 // "still time" after), and while the pump runs if holding 9 = 1; the head
 // at the sensor and the ratio always follow the sensor.
 //
-// ---- Tilt (SCL3300-D01 on SPI0, 2 MHz, mode 0) -------------------------------
+// ---- Tilt (SCL3300-D01 on SPI0, 3 MHz, mode 0) -------------------------------
 // Start-up per Murata's datasheet (Rev. 4, Table 11): SW reset, wait 3 ms,
 // set the mode (holding 8, default 4: inclination, 10 Hz, low noise), enable
 // the angle outputs (ANG_CTRL = 1Fh), wait 25 / 15 / 100 / 100 ms (mode 1 / 2 /
-// 3 / 4), read STATUS three times (the third response must have RS = 01),
-// then WHOAMI must read C1h. Then every 20 ms: ACC_X/Y/Z, ANG_X/Y/Z,
+// 3 / 4), read STATUS, STATUS, WHOAMI, STATUS (Table 11 steps 7-9: the
+// response to the third frame must have RS = 01, and the last STATUS read
+// clears the start-up flags), then WHOAMI must read C1h. Then every 20 ms: ACC_X/Y/Z, ANG_X/Y/Z,
 // temperature, STATUS (and WHOAMI again, checked on the next round). Every
 // response's CRC, return status and address are checked. 25 samples (0.5 s)
 // make a window: its mean angles are the tilt; if any acceleration axis moved
@@ -431,8 +432,8 @@ static void mcp_task(uint32_t now) {
 
 // ---- SCL3300 inclinometer (SPI0) ----------------------------------------------
 #define TILT_SPI spi0
-#define TILT_BAUD 2000000u       // the datasheet recommends 2-4 MHz
-#define TILT_GAP_US 10u          // CSB high between frames, at least 10 us
+#define TILT_BAUD 3000000u       // the datasheet recommends 2-4 MHz; asking 3 MHz gives about 2.98 MHz at 125 MHz
+#define TILT_GAP_US 15u          // CSB high between frames, at least 10 us (margin for the 1 us timer)
 #define TILT_PERIOD_US 20000u    // one round of readings
 #define TILT_WINDOW 25           // rounds per window (0.5 s)
 #define TILT_BAD_MAX 25          // bad rounds in a row before a restart
@@ -459,7 +460,8 @@ static const uint16_t SCL_LSB_PER_G[4] = {6000, 3000, 12000, 12000};
 // STATUS bits: 9 DIGI1, 8 DIGI2, 7 CLK, 6 SAT, 5 TEMP, 4 PWR, 3 MEM, 2 PD,
 // 1 MODE_CHANGE, 0 PIN_CONTINUITY
 #define SCL_ST_SAT 0x0040u
-#define SCL_ST_RESTART 0x039Du   // DIGI1, DIGI2, CLK, PWR, MEM, PD, PIN_CONTINUITY
+#define SCL_ST_RESTART 0x039Fu   // DIGI1, DIGI2, CLK, PWR, MEM, PD, MODE_CHANGE (not asked for after
+                                 // start-up: Table 27 wants a reset), PIN_CONTINUITY
 
 enum { TS_POWER, TS_RESET, TS_SETTLE, TS_RUN, TS_FAIL };
 

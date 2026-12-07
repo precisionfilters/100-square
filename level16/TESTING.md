@@ -12,7 +12,9 @@ check calibration on the bench before going near a tank. Circuits:
 
 - [ ] Before power: D1 / D2 (BAT46) bands on their square pads. Diode
       test, red on GND, black on C3's R3 side (the COMC node): about
-      0.2-0.3 V (D2).
+      0.25-0.4 V (D2). Red on COMC, black on 3V3 (C4 pin 1): about
+      0.25-0.4 V (D1). A D1 in backwards holds COMC near 3 V and every
+      probe reads dry.
 - [ ] Before power: ohmmeter, J6 pin 4 to J7 pin 4: 0 ohm (the 12 V
       pass-through); J6 pin 4 to GND: open.
 - [ ] 12 V on J6 pin 4, limit 100 mA: idle current under 50 mA.

@@ -229,9 +229,10 @@ def ground_spine(ref, pins, vias):
 fanout("U7", skip=("1", "3", "11", "12"))
 ground_spine("U7", ("1", "3", "11", "12"), (1.5,))
 # nothing but U7's own ground under its body, on either layer (Murata's
-# layout rule; the bottom stays solid ground pour): a keep-out the size of
-# the 8.6 x 7.6 mm body
-U7_BODY = (24.5, 25.0, 4.3, 3.8)
+# layout rule; the bottom stays solid ground pour): a keep-out over the
+# 7.0 x 8.6 mm body (8.6 mm along the pin rows, here along Y), widened in X
+# to the pads' outer ends and 0.1 mm past the body's ends in Y
+U7_BODY = (24.5, 25.0, 4.3, 4.4)
 shapes.append(("r", (0, 1), "__keepout__", U7_BODY, 0.0))
 ground_spine("U6", ("2", "4", "5", "9", "10", "12", "14"), (-1.905, 1.905))
 

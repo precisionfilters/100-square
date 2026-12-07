@@ -66,10 +66,13 @@ A tank 5 in deep and 4 ft long: 1 degree of tilt along it is 0.84 in from end
 to end, about 6 gal at one end. The sensor reads depth at one point, so the
 firmware needs the RV's tilt to turn depth there into gallons.
 
-The SCL3300-D01 is a 3-axis inclinometer with 0.0055 degree resolution in its
-inclination modes. Its offset changes by up to +-0.57 degree over its full
--40 to +125 C range (datasheet); over an RV's real range it is much less, and
-the learned zero (parked level) takes out the rest at that temperature. A
+The SCL3300-D01 is a 3-axis inclinometer whose angle outputs have 0.0055
+degree resolution (182 LSB per degree, in every mode). Its X / Y offset
+changes by up to +-0.57 degree over its full -40 to +125 C range (Z +-0.86,
+which matters for a board on edge); over an RV's real range it is much
+less, and the learned zero (parked level) takes out the rest at that
+temperature. Over its life the offset can drift up to +-0.46 degree (X, Z)
+or +-0.69 (Y) (datasheet): learn the zero again now and then. A
 sensor 2 ft from the tank's centre sees 0.1 in per 0.25 degree of error,
 about 0.7 gal. It also shows driving (vibration): the firmware holds the
 reading.

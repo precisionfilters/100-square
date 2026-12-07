@@ -142,9 +142,10 @@ PARTS = [
     # BAT46 clamps on COMC to 3V3 and GND: with 12 V reversed while a tank's
     # liquid touches grounded metal, the board's GND steps 14.6 V and C3
     # passes the step to COMC. The clamps take it (a 14.6 uC pulse), so R3
-    # feeds GP27 from a node held within 0.4 V of the rails.
-    ("D1", DV, "BAT46", (80.0, 20.5), 0, {"1": "3V3", "2": "COMC"}),
-    ("D2", DV, "BAT46", (80.0, 24.0), 0, {"1": "COMC", "2": "GND"}),
+    # feeds GP27 from a node held within about 1 V of the rails (0.4 V
+    # below about 10 mA).
+    ("D1", DV, "BAT46", (81.5, 20.5), 0, {"1": "3V3", "2": "COMC"}),
+    ("D2", DV, "BAT46", (81.5, 24.0), 0, {"1": "COMC", "2": "GND"}),
     ("J2", IDC20, "PROBES 9-16", (J2_X, J2_Y), 180, j2),
     ("RN3", SIP9, "100k x8 bussed", (24.65, ROW2[1] + 2.54), 90, rn_bias(9)),
     ("RN4", DIP16, "10k x8 isolated", (24.0, 57.0), 0, rn_series(9)),
@@ -192,6 +193,7 @@ ROUTE_ORDER += [f"PM{n}" for n in range(1, 9)]       # RN2 -> U2: the tightest r
 ROUTE_ORDER += ["GND@c4"]                            # C4 (U2 pin 16) to the Pico's pin 23, before it is boxed in
 ROUTE_ORDER += ["DE485", "RX485", "TX485"]           # then the Pico -> RS485 module gap
 ROUTE_ORDER += ["COM", "COMC", "COMD", "VMID"]
+ROUTE_ORDER += ["AIN1"]                              # U2 -> GP26 before U2's ground track to C4 walls it in
 ROUTE_ORDER += ["3V3@mux", "GND@mux", "GND@pico"]     # pin 18 before MS0-2 wall it in
 ROUTE_ORDER += ["MS0", "MS1", "MS2"]
 ROUTE_ORDER += [f"PM{n}" for n in range(1, 9)] + ["AIN1"]
@@ -209,7 +211,9 @@ for nn in ROUTE_ORDER:
     elif nn == "GND@c4":
         route_net("GND", only=[("C4", "2"), ("U1", "23")])
     elif nn == "GND@mux":
-        route_net("GND", only=[("U2", "8"), ("U2", "7"), ("U2", "6"), ("C2", "2")])
+        # U2's ground pins to its decoupling cap C4 (at pin 16, the far corner
+        # of the turned DIP): the cap's return to U2 is a track, not the pour
+        route_net("GND", only=[("U2", "8"), ("U2", "7"), ("U2", "6"), ("C4", "2")])
     else:
         route_net(nn)
     print("routed", nn)

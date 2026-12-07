@@ -609,6 +609,15 @@ int main(void) {
         run_ms(300);
         OKF(tl.starts == s0 + 1 && tl.ok && tl.mode == 4, "sensor reset itself: noticed, started again in mode 4 "
             "(%lu starts, ok %d, mode %d)", (unsigned long)(tl.starts - s0), tl.ok, tl.mode);
+        // the sensor changes mode by itself (MODE_CHANGE flag, not asked for):
+        // Table 27 wants a reset, so it is started again in its own mode
+        s0 = tl.starts;
+        scl.mode = 1;
+        scl.mode_us = T_us;
+        scl.status |= 0x0002;
+        run_ms(300);
+        OKF(tl.starts == s0 + 1 && tl.ok && scl.mode == 4, "unasked mode change: started again in mode 4 "
+            "(%lu starts, ok %d, sensor mode %d)", (unsigned long)(tl.starts - s0), tl.ok, scl.mode);
         // wrong WHOAMI
         s0 = tl.starts;
         scl.whoami_bad = true;
