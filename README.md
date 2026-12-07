@@ -124,7 +124,7 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [tc4](tc4/README.md) | about $94 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
 | [ui2](ui2/README.md) | about $39 | display + cable, about $23 | encoders, series core |
 | [level16](level16/README.md) | about $30 | probes, about $15 | series core |
-| [fresh2](fresh2/README.md) | about $46 | 2 pressure sensors, $25-60 each; level panel (tilt6) about $9 with its PCB | SCL3300 ($15), series core |
+| [fresh2](fresh2/README.md) | about $70 | 2 pressure sensors, $25-60 each; level panel (tilt6) about $9 with its PCB | SCL3300 ($39), series core |
 | [bat1](bat1/README.md) | about $29 | shunt, NTCs, fuses: about $26 | series core |
 | [tilt6](tilt6/README.md) | about $9 | ribbon, clear-lid box: about $18 | 10 mm LEDs |
 | [relay4](relay4/README.md) | about $30 | load receptacles | 4 relays ($18) |
@@ -136,18 +136,18 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [psu1](psu1/README.md) | about $52 | supply, inlet, fuses: $45-60 (+ battery) | MOSFETs + heatsinks ($15) |
 | [lps1](lps1/README.md) | about $37 | toroid, inlet, heatsink: $65-100 | snap-in capacitors ($8) |
 | [rs485mod](rs485mod/README.md) | about $6 (its PCB: the parts are in each Pico board's series core) | - | one per Pico board: order 10 PCBs if the price is the same as 5 |
-| **One of each** | **about $690** | **about $405** | |
+| **One of each** | **about $715** | **about $405** | |
 
 What one of each board actually costs you:
 
 - **PCBs:** every design is its own order, so 16 x $30 = **$480** (the RS485
   module included). That buys 5 of each, not one. Later copies cost only
   their parts.
-- **Parts:** about $590 without the PCBs.
+- **Parts:** about $615 without the PCBs.
 - **Off board:** about $405 (no battery).
 - **Shared:** a USB-RS485 adapter (about $10) and the bank ribbon cables
   (about $3 each).
-- **Total: about $1,485-1,535 plus shipping.**
+- **Total: about $1,510-1,560 plus shipping.**
 
 Buying for all the boards at once brings the parts down by roughly 10-15 %.
 Ten boards share the Pico, the RS485 module, the 5 V module and JST-XH parts, and the

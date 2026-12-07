@@ -32,7 +32,7 @@ been built yet.
 |---|---|
 | J1 PROBES 1-8 (right edge, standard PROBE bank) | pins 1, 3 = common; 5, 7 ... 19 = probes 1-8; even pins GND. level8's (and level4's) pinout, so their probe cables fit |
 | J2 PROBES 9-16 (left edge, standard PROBE bank, pin 1 at the bottom) | the same for probes 9-16 |
-| J6, J7 BUS (JST-XH **4-pin**, right edge) | 1 = A, 2 = B, 3 = GND, **4 = +12 V**, straight through (daisy chain). This board runs from pin 4 (no 12 V tabs). **12 V current: 0.1 A max**; F80 (0.25 A PTC) is this board's fuse. U4 takes the plug-in RS485 module, with its TERM and BIAS jumpers, as on the other Pico boards |
+| J6, J7 BUS (JST-XH **4-pin**, right edge) | 1 = A, 2 = B, 3 = GND, **4 = +12 V**, straight through (daisy chain). This board runs from pin 4 (no 12 V tabs). **12 V current: 0.1 A max**; F80 (0.25 A PTC) is this board's fuse. U4 takes the plug-in RS485 module, with its TERM and BIAS jumpers, as on the other Pico boards; on this board it sits in the bottom middle, below the Pico, to give the right-hand bank's parts room |
 
 ## Bus connector and power
 
@@ -180,7 +180,7 @@ The 12 V input, RS485, USB are the series' shared circuits; their results are in
 
 | Connection | Protection | Results |
 |---|---|---|
-| J1 / J2 COM (pins 1, 3) | C3 1u 50 V DC block, R3 1k to GP27 | N1: the probes are driven by this board only, so nothing is live. N3, COM swapped with a probe: readings wrong. N4, COM on grounded metal: every probe reads dry, so all four tanks read empty with no fault (one common drive feeds them all), 3.3 mA peaks. **Known, N2 installed:** if a tank's liquid touches grounded metal, the board's GND jumping by 14.6 V steps through C3 into GP27 (about 11 mA for 1 ms, past the RP2040's rating). A plastic tank with plastic fittings sees nothing |
+| J1 / J2 COM (pins 1, 3) | C3 1u 50 V DC block, R3 1k to GP27, D1 / D2 BAT46 clamps from the R3 / C3 node to 3V3 and GND | N1: the probes are driven by this board only, so nothing is live. N3, COM swapped with a probe: readings wrong. N4, COM on grounded metal: every probe reads dry, so all four tanks read empty with no fault (one common drive feeds them all), 3.3 mA peaks. N2 installed, a tank's liquid touching grounded metal: the board's GND jumps by 14.6 V and C3 passes the step to the R3 / C3 node, where D1 / D2 take it (a 14.6 uC pulse, far inside a BAT46's surge rating). The node stays within about 1 V of the rails, so R3 lets well under 1 mA reach GP27 (without the clamps: about 11 mA for 1 ms, past the RP2040's rating). A plastic tank with plastic fittings sees nothing |
 | J1 / J2 probes 1-16 | C 100n, 100k to VMID, 10k to the 74HC4051, then GP26 / GP28 | N1: nothing live. N3: wrong levels read. N4: reads dry. N2 installed, as COM but about 1.2 mA |
 | J1 / J2 GND (even pins) | GND | Not used by the probes |
 | J6 / J7 +12 V (pin 4) | F80 PTC 0.25 A, D80 1N5822 | N1, this board off (F80 tripped) with the bus live: fine, 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or a cable with pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path (a grounded sensor, a laptop on USB) shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 (V+ or its loads) trips F80 and the rest of the chain keeps running; a hard short may blow the chain's fuse too, and a short on pin 4 or its track to F80 always does |

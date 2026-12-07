@@ -190,7 +190,10 @@ per board and kept in flash). USB stays as a second port where a board has it.
   RS485 fix is a new module, not a re-spun board. The main board has only
   the socket: the module covers U4 pin 1 + (-1.4 .. 22.0, -1.4 .. 14.8) mm,
   less a 5 x 1 mm notch at the top right, and U4's courtyard is that outline,
-  so DRC keeps every other part out from under it.
+  so DRC keeps every other part out from under it. A board whose right side
+  is full may move the module (`RS485_AT` in its build script; J6 / J7 stay
+  put and A / B run further): level16 has it in the bottom middle, below the
+  Pico.
 - **Termination:** 120 R + 100n in series (AC termination: no DC current,
   even with 12 V on the bus) across A-B on the module's **TERM** jumper,
   fitted only on the two boards at the physical ends of the cable.

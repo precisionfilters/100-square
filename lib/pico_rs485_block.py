@@ -62,7 +62,10 @@ JST3 = ("Connector_JST", "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical")
 R78E = ("Converter_DCDC", "Converter_DCDC_RECOM_R-78E-0.5_THT")   # also fits R-78E5.0-1.0
 DO41V = ("Diode_THT", "D_DO-41_SOD81_P2.54mm_Vertical_AnodeUp")
 
-RS485_X, RS485_Y = 64.5, 60.0          # U4 pin 1
+# U4 pin 1. The series spot is below the right-edge bank, beside J6 / J7; a
+# board whose right side is full sets RS485_AT = (x, y) to move the module
+# (J6 / J7 stay at their standard spot; A / B just run further)
+RS485_X, RS485_Y = globals().get("RS485_AT", (64.5, 60.0))
 # bus connectors on the right edge, 16 mm apart, clear of the corner standoff
 JST_X, J6_Y, J7_Y = 95.5, 63.0, 79.0   # pin 1 of each bus connector
 BUS_POWER = globals().get("BUS_POWER", False)

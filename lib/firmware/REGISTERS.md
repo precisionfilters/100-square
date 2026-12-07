@@ -429,7 +429,7 @@ work as tank5's, at new addresses. How it measures and drives the LEDs:
 | Holding | 8 | SCL3300 mode 1-4 (default 4, inclination, low noise). Modes 3 and 4 only within 10° of the board lying flat: a board mounted on edge needs mode 1. A change restarts the sensor |
 | Holding | 9 | Hold the fresh readings while the pump runs: 0 no (default), 1 yes |
 | Holding | 10 | Fresh-tank averaging, readings (1-16, default 4; one reading about every 1.07 s) |
-| Holding | 11 | Command (reads 0): 1 learn the tilt zero (RV parked level, not moving), 2 zero fresh tank 1 (empty), 3 zero fresh tank 2, 99 load defaults; 0 does nothing. Other values, or a command that can't run now: exception 03 |
+| Holding | 11 | Command (reads 0): 1 learn the tilt zero (RV parked level, not moving), 2 zero fresh tank 1 (empty), 3 zero fresh tank 2, 99 load defaults; 0 does nothing. Other values, or a command that can't run now: exception 03 (1: no tilt reading, moving, or an angle beyond +-90.00°; 2 / 3: no reading from that tank, or its sensor ratio above 0.5, which is not an empty tank) |
 | Holding | 12 | LED mode: 0 off, 1 level indicator (default), 2 manual (OUT1-6 follow holding 13 bits 0-5) |
 | Holding | 13 | Manual output bits, 0-255 (bit n-1 = OUTn; default 0). OUT1-6 use them in mode 2 only; OUT7 and OUT8 (spares) follow bits 6 and 7 in every mode |
 | Holding | 14 | Level band, 0.01° (1-1000, default 30 = 0.30°); must stay below holding 15 |
@@ -468,6 +468,11 @@ Level indicator (mode 1), per axis, with a = the axis angle minus its zero
 
 Mode 0: OUT1-6 off. In every mode OUT7 / OUT8 follow holding 13 bits 6 / 7,
 and all eight are dimmed by holding 16 and darkened by the auto-off.
+
+Without a tilt reading (the SCL3300 not answering, or no 0.5 s mean yet)
+inputs 20-25 and 27 read 0.
+A fill-table entry takes any value on write; the table is checked when it
+is used (an unusable table gives volume 0 and tank status bit 6).
 
 Holding 0-10 and 12-69 are saved in flash (2 s after the last change).
 

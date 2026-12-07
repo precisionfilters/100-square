@@ -126,15 +126,20 @@ PARTS = [
     ("D1", ZV, "3V3", (63.5, 85.0), 0, {"1": "PUMP", "2": "GND"}),
     ("R22", RV, "47k", (69.0, 85.0), 0, {"1": "PUMP", "2": "PUMP_IN"}),
     ("C12", CD3, "100n", (74.5, 82.5), 0, {"1": "PUMP", "2": "GND"}),   # up, clear of F80
-    # SCL3300 inclinometer, top left: 3.3 V, SPI0; 100n
-    # on A_EXTC (2) and VDD (4) left of it, D_EXTC (10) and DVIO (9) right
-    ("U7", SCL, "SCL3300-D01", (24.5, 25.0), 0,
+    # SCL3300 inclinometer, top left: 3.3 V, SPI0. Turned 180 degrees so its
+    # four SPI pins (top of each row) face up toward the Pico's GP2-GP5 and
+    # leave the lower pins for the caps: Murata wants the 100n right at the
+    # pins and nothing but ground under the body (a keep-out, below). Right
+    # row (pins 6..1, top down): C14 on VDD (4), C13 on A_EXTC (2); left row
+    # (7..12): C16 on DVIO (9), C15 on D_EXTC (10). Each cap's pin 1 sits
+    # level with its pin's fan-out, ground pad outward.
+    ("U7", SCL, "SCL3300-D01", (24.5, 25.0), 180,
      {"1": "GND", "2": "AEXTC", "3": "GND", "4": "3V3", "5": "CSB", "6": "MISO",
       "7": "MOSI", "8": "SCK", "9": "3V3", "10": "DEXTC", "11": "GND", "12": "GND"}),
-    ("C13", CD3, "100n", (17.5, 21.5), 270, {"1": "AEXTC", "2": "GND"}),
-    ("C14", CD3, "100n", (14.7, 23.5), 270, {"1": "3V3", "2": "GND"}),
-    ("C15", CD3, "100n", (31.8, 22.0), 270, {"1": "DEXTC", "2": "GND"}),
-    ("C16", CD3, "100n", (34.6, 23.5), 270, {"1": "3V3", "2": "GND"}),
+    ("C14", CD3, "100n", (31.75, 25.4), 0, {"1": "3V3", "2": "GND"}),
+    ("C13", CD3, "100n", (31.75, 28.2), 0, {"1": "AEXTC", "2": "GND"}),
+    ("C16", CD3, "100n", (17.25, 25.4), 180, {"1": "3V3", "2": "GND"}),
+    ("C15", CD3, "100n", (17.25, 28.2), 180, {"1": "DEXTC", "2": "GND"}),
     ("H1", HOLE, "M3", (4.0, 4.0), 0, {}),
     ("H2", HOLE, "M3", (W - 4.0, 4.0), 0, {}),
     ("H3", HOLE, "M3", (4.0, H - 4.0), 0, {}),
@@ -203,9 +208,7 @@ def fanout(ref, depth=0.4, run=0.7, pitch=4 * G, row_pitch=1.0, skip=()):
 def ground_spine(ref, pins, vias):
     """Join a chip's ground pins under its body: each pad's inner end to a
     bar down the middle, with vias to the bottom ground pour. Inner pins
-    boxed in by signal pins need no route of their own. (The SCL3300 asks
-    for nothing else under it on the top layer: not met yet, 3V3 / CSB / SCK
-    still pass under it; see DESIGN.md.)"""
+    boxed in by signal pins need no route of their own."""
     c = fps[ref].GetPosition()
     cx, cy = pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)
     pads = {p.GetNumber(): p for p in fps[ref].Pads()}
@@ -224,7 +227,12 @@ def ground_spine(ref, pins, vias):
 
 
 fanout("U7", skip=("1", "3", "11", "12"))
-ground_spine("U7", ("1", "3", "11", "12"), (-1.5,))
+ground_spine("U7", ("1", "3", "11", "12"), (1.5,))
+# nothing but U7's own ground under its body, on either layer (Murata's
+# layout rule; the bottom stays solid ground pour): a keep-out the size of
+# the 8.6 x 7.6 mm body
+U7_BODY = (24.5, 25.0, 4.3, 3.8)
+shapes.append(("r", (0, 1), "__keepout__", U7_BODY, 0.0))
 ground_spine("U6", ("2", "4", "5", "9", "10", "12", "14"), (-1.905, 1.905))
 
 # the bottom-edge sensor front end and the SCL3300 first: short, local nets
@@ -241,7 +249,8 @@ assert set(ROUTE_ORDER) >= set(pad_info), set(pad_info) - set(ROUTE_ORDER)
 
 for nn in ROUTE_ORDER:
     if nn == "3V3@u7":
-        route_net("3V3", only=[("U7", "4"), ("U7", "9"), ("C14", "1"), ("C16", "1")])
+        route_net("3V3", only=[("U7", "4"), ("C14", "1")])
+        route_net("3V3", only=[("U7", "9"), ("C16", "1")])
     else:
         route_net(nn)
     print("routed", nn)

@@ -1,7 +1,7 @@
 Refs,Qty,Value,Package,Notes
 U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
 U2 U3,2,74HC4051 (8-channel analog switch),DIP-16 + 16-pin socket,"Select one probe for the Pico's ADC (U2 probes 1-8 -> GP26, U3 probes 9-16 -> GP28); 3.3 V, VEE and enable to GND"
-C2 C5,2,100n 50 V,Ceramic disc 2.5 mm pitch,U2 / U3 decoupling
+C2 C4 C5,3,100n 50 V,Ceramic disc 2.5 mm pitch,"Decoupling: C4 at U2 pin 16, C5 at U3, C2 on the RS485 module's 3V3"
 RN1 RN3,2,100k x8 bussed (e.g. Bourns 4609X-101-104),SIP-9,Bias each probe node to 1.65 V; pin 1 (dot) = common
 RN2 RN4,2,10k x8 isolated (e.g. Bourns 4116R-1-103),DIP-16,Probe node -> analog switch (protection)
 C21-C28 C31-C38,16,100n 50 V,Ceramic disc 2.5 mm pitch,Probe DC blocks: no DC ever reaches the liquid
@@ -9,6 +9,7 @@ R1 R2,2,10k,1/4 W axial mounted upright,1.65 V mid-supply divider
 C1,1,100 uF 16 V,"Radial electrolytic, 5 mm, 2 mm pitch (+ to the square pad)",Mid-supply (VMID) filter: 16 probe nodes load it (a single 8-probe bank needs 47u)
 R3,1,1k,1/4 W axial mounted upright,Common-probe drive series resistor (from GP27)
 C3,1,1u 50 V,Ceramic (MLCC) or film 2.5 mm pitch,Common-probe DC block (both banks' common)
+D1 D2,2,BAT46 (100 V Schottky),DO-35 mounted upright,"Clamp the R3 / C3 node (COMC) to 3V3 (D1) and GND (D2), so a ground step through C3 can't reach GP27; band (cathode) = square pad"
 J1 J2,2,20-pin (2x10) shrouded box header,2.54 mm vertical,PROBES (series PROBE bank): 1+3 = common probe; 5-19 odd = probes 1-8 (J1) / 9-16 (J2); evens GND
 J6 J7,2,JST XH B4B-XH-A (4-pin),2.5 mm vertical,"Bus in / out: 1 = A  2 = B  3 = GND  4 = +12 V, straight through; this board runs from pin 4. Cable side: XHP-4 housing + SXH-001T-P0.6 crimps, 2-pair 22 AWG stranded (A twisted with B, +12 V with GND)"
 F80,1,Bourns MF-R025,"Radial PTC, 0.25 A hold (0.16 A at 60 C), 5.1 mm leads; 7.4 x 3.1 mm, 12.7 mm tall: a dab of RTV against a neighbour holds it",This board's fuse on the bus's 12 V (board max 0.1 A)

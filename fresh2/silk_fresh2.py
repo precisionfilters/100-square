@@ -50,6 +50,8 @@ for ref, fp in fps.items():
 fps["U1"].Reference().SetPosition(P(38.61 + 8.89, 30.0))
 fps["U2"].Reference().SetPosition(P(33.5 - 3.81, 52.0 - 10.16))     # inside the ULN2803A's socket
 fps["U2"].Reference().SetTextAngleDegrees(90)
+fps["U7"].Reference().SetPosition(P(24.5, 19.8))                  # above the SCL3300 (turned 180, its own spot is on U2)
+fps["U7"].Reference().SetTextAngleDegrees(0)
 
 # --- RS485 + 5 V block (shared) ---
 RS485_BACK = (76.5, 69.6)        # under the RS485 module, right of its pins

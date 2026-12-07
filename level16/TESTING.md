@@ -10,6 +10,9 @@ check calibration on the bench before going near a tank. Circuits:
 
 ## Power and bias (no firmware needed)
 
+- [ ] Before power: D1 / D2 (BAT46) bands on their square pads. Diode
+      test, red on GND, black on C3's R3 side (the COMC node): about
+      0.2-0.3 V (D2).
 - [ ] Before power: ohmmeter, J6 pin 4 to J7 pin 4: 0 ohm (the 12 V
       pass-through); J6 pin 4 to GND: open.
 - [ ] 12 V on J6 pin 4, limit 100 mA: idle current under 50 mA.

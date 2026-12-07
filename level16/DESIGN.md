@@ -10,8 +10,9 @@ here; its Modbus map is in
 ## Block diagram
 
 ```
-GP27 ─[1k R3]─||─ COM ──> J1 pins 1,3 and J2 pins 1,3 (every tank's bottom screw)
-               1u C3
+GP27 ─[1k R3]─┬─||─ COM ──> J1 pins 1,3 and J2 pins 1,3 (every tank's bottom screw)
+         COMC │ 1u C3
+              └─ D1 / D2 BAT46 clamps to 3V3 / GND
 probe 1-8  ─> J1 ─||─ PN ─[10k RN2]─ U2 74HC4051 ─ GP26 (ADC0)
 probe 9-16 ─> J2 ─||─ PN ─[10k RN4]─ U3 74HC4051 ─ GP28 (ADC2)
                 100n  └[100k RN1 / RN3]─ VMID 1.65 V (R1/R2 10k, C1 100u)
@@ -79,6 +80,14 @@ drive with GP27 held high.
 - **100n DC blocks (C21-C38)** with the 100k bias give a 16 Hz high-pass, far
   below the 1 kHz drive, so the full swing passes. **1u (C3)** on the common
   drives both banks' commons.
+- **D1 / D2 (BAT46)** clamp COMC, the node between R3 and C3, to 3V3
+  and GND. In use COMC stays between 0 and 3.3 V (it is GP27 less R3's
+  drop), so they never conduct. They are there for a ground step: with
+  12 V reversed (BOARD_SERIES 3b, N2) the board's GND moves by 14.6 V,
+  and if a tank's liquid touches grounded metal, C3 passes that step to
+  COMC. Without them it went through R3 into GP27's own protection
+  diodes, about 11 mA for 1 ms. With them it goes into the rails, and R3
+  lets well under 1 mA reach GP27.
 - **The analog switch** runs on 3.3 V (74HC, not 4000-series), with VEE and
   enable tied to GND. Its on-resistance (about 100-200 ohm) is negligible
   next to the 10k.

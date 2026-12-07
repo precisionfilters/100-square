@@ -52,7 +52,7 @@ resistors' mismatch between the SIG and S5V dividers (up to about 2.7 %
 worst case, 1.3 % per divider) is a fixed gain error that the fill-table
 calibration removes.
 
-**F1** (MF-R010, 0.1 A hold) feeds S5V from the Pico's 5 V: two sensors take
+**F1** (MF-R010, 0.1 A hold) feeds S5V from U5's 5 V (the R-78E's output, ahead of D82, so the sensors run only with 12 V on, not from USB): two sensors take
 about 10-20 mA. A shorted sensor cable trips it instead of dragging down the
 5 V that runs the Pico.
 
@@ -74,13 +74,13 @@ sensor 2 ft from the tank's centre sees 0.1 in per 0.25 degree of error,
 about 0.7 gal. It also shows driving (vibration): the firmware holds the
 reading.
 
-Layout: 100n on VDD, DVIO, A_EXTC and D_EXTC, the four ground pins (1, 3,
-11, 12) joined under the body to a solid ground (vias to the bottom pour).
-MSL3; no conformal coating. **Not met yet (review 2026-12-07):** Murata asks
-for no signal or power tracks under it on the top layer and the caps right
-at the pins, but 3V3 (pin 4 to pin 9), CSB and SCK pass under the body on
-the top layer, V+ runs under it on the bottom, and the caps are 6-7 mm of
-track away. To re-route before ordering.
+Layout, as Murata asks: the four ground pins (1, 3, 11, 12) joined under
+the body to a solid ground (a via to the bottom pour), and **nothing else
+under the body on either layer** (a keep-out in `build_fresh2.py`), so the
+bottom under it is unbroken ground. U7 is turned 180 degrees so its four
+SPI pins face up toward the Pico and the 100n caps sit right beside their
+pins: C14 on VDD (pin 4) and C13 on A_EXTC (2) to its right, C16 on DVIO
+(9) and C15 on D_EXTC (10) to its left. MSL3; no conformal coating.
 
 The same sensor drives the level panel: the trailer's pitch and roll after
 the learned zero (parked level, `ZERO T`), so the panel and the tank

@@ -203,8 +203,13 @@ USB serial commands (any terminal, lines ending in CR or LF):
 
 The host test `../lib/firmware/hosttest/test_fresh2.c` runs the real
 firmware against a simulated MCP3424 and SCL3300, with a model tank for the
-tilt correction, and checks the LED outputs. Not done yet: a fresh2 tab in
-`../tools/square_test` and a virtual board.
+tilt correction, and checks the LED outputs. The desktop test program
+`../tools/square_test` has a fresh2 tab (both tanks, tilt, the level panel,
+every setting, the fill table and the zero commands) and runs its self test
+on fresh2. A virtual board, the real firmware on the PC with simulated tanks,
+tilt, pump and AUX, serves RS485 on 127.0.0.1:5029
+(`../lib/firmware/hosttest/vboard_fresh2.c`); the self test passes all 15
+checks against it.
 
 ## Cost (estimate)
 
@@ -213,13 +218,13 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 | Part group | Approx. |
 |---|---|
 | Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, F80 PTC and diodes | $16 |
-| SCL3300-D01 tilt sensor | $15 |
+| SCL3300-D01 tilt sensor (order SCL3300-D01-1, cut tape; checked 2026-12-07, lead times can be long) | $39 |
 | MCP3424 | $4 |
 | ULN2803A + socket | $1.30 |
 | 20-pin box header | $0.60 |
 | 4 JST-XH (J3, J4, J8, J9), F1 PTC, D1 Zener, 1 optional LED (power), about 13 resistors, 9 capacitors | $3 |
 | PCB (5 for $30) | $6 |
-| **Board** | **about $46** |
+| **Board** | **about $70** |
 
 **Off board:** 2 pressure transmitters (0-5 kPa, 316L, 0.5-4.5 V), about $25-60 each; the level panel, [tilt6](../tilt6/README.md), about $9 with its PCB, plus a ribbon (about $3) and a clear-lid box.
 

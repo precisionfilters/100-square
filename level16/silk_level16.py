@@ -31,12 +31,12 @@ for ref, fp in fps.items():
     if not ref.startswith("U"):
         r.SetVisible(False)
 fps["U1"].Reference().SetPosition(P(38.61 + 8.89, 30.0))
-fps["U2"].Reference().SetPosition(P(61.22 + 8.89, 56.134 - 3.81))
+fps["U2"].Reference().SetPosition(P(61.22 + 8.89, 62.484 - 3.81))
 fps["U3"].Reference().SetPosition(P(11.5 + 3.81, 66.0 + 8.89))
 fps["U3"].Reference().SetTextAngleDegrees(90)
 
 # --- RS485 + 5 V block (shared) ---
-RS485_BACK = (76.5, 69.6)        # under the RS485 module, right of its pins
+RS485_BACK = (48.0, 85.4)        # under the RS485 module, below its pins
 exec(open(os.path.join(HERE, "..", "lib", "pico_rs485_silk.py")).read())
 
 # --- notes on the back: top left (no tabs on this board) ---
