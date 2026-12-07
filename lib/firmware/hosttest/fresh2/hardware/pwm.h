@@ -1,5 +1,5 @@
 // fresh2 host-test stand-in for the Pico SDK's hardware/pwm.h (the functions the
-// fresh2 firmware uses, real SDK signatures). Bodies are in test_fresh2.c.
+// fresh2 firmware uses, real SDK signatures). Bodies are in fresh2_sim.c.
 #ifndef FRESH2_STUB_PWM_H
 #define FRESH2_STUB_PWM_H
 #include <stdint.h>

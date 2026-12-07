@@ -66,17 +66,19 @@ pub enum BoardType {
     Bat1 = 5,
     Ac2 = 6,
     Dc3 = 7,
+    Fresh2 = 11,
     Level16 = 12,
 }
 
 impl BoardType {
-    pub const ALL: [BoardType; 7] = [
+    pub const ALL: [BoardType; 8] = [
         BoardType::Io16,
         BoardType::Tc4,
         BoardType::Ui2,
         BoardType::Bat1,
         BoardType::Ac2,
         BoardType::Dc3,
+        BoardType::Fresh2,
         BoardType::Level16,
     ];
 
@@ -88,6 +90,7 @@ impl BoardType {
             5 => Some(BoardType::Bat1),
             6 => Some(BoardType::Ac2),
             7 => Some(BoardType::Dc3),
+            11 => Some(BoardType::Fresh2),
             12 => Some(BoardType::Level16),
             _ => None,
         }
@@ -105,6 +108,7 @@ impl BoardType {
             BoardType::Bat1 => "bat1",
             BoardType::Ac2 => "ac2",
             BoardType::Dc3 => "dc3",
+            BoardType::Fresh2 => "fresh2",
             BoardType::Level16 => "level16",
         }
     }
@@ -118,6 +122,7 @@ impl BoardType {
             BoardType::Bat1 => Layout { coils: 8, discrete: 7, input: 14, holding: 28 },
             BoardType::Ac2 => Layout { coils: 0, discrete: 16, input: 26, holding: 14 },
             BoardType::Dc3 => Layout { coils: 0, discrete: 24, input: 49, holding: 32 },
+            BoardType::Fresh2 => Layout { coils: 0, discrete: 10, input: 29, holding: 70 },
             BoardType::Level16 => Layout { coils: 0, discrete: 16, input: 28, holding: 36 },
         }
     }
@@ -921,6 +926,11 @@ pub mod ac2 {
             let r = if self.def.signed { s16(raw) as i32 } else { raw as i32 };
             (self.min..=self.max).contains(&r).then_some(raw)
         }
+        /// Whether a raw register value is within the firmware's range.
+        pub fn raw_ok(&self, raw: u16) -> bool {
+            let r = if self.def.signed { s16(raw) as i32 } else { raw as i32 };
+            (self.min..=self.max).contains(&r)
+        }
         pub fn min_value(&self) -> f64 {
             self.min as f64 * self.def.scale
         }
@@ -1255,6 +1265,779 @@ pub mod dc3 {
         pub fn is_destructive(self) -> bool {
             !matches!(self, Command::ClearOverCurrent)
         }
+    }
+}
+
+// ---- fresh2 -----------------------------------------------------------------
+
+pub mod fresh2 {
+    //! Two fresh-water tanks on 0.5-4.5 V pressure sensors, an SCL3300 tilt
+    //! sensor that corrects them and drives a 6-LED level panel (OUT-SINK bank),
+    //! a pump-running input and a spare AUX input.
+    use super::*;
+    pub use super::ac2::Setting;
+    pub use super::bat1::SettingDef;
+    pub use super::dc3::StatusKind;
+
+    pub const TANKS: usize = 2;
+    pub const OUTS: usize = 8;
+    /// Fill-table points per tank.
+    pub const POINTS: usize = 10;
+
+    /// Discrete inputs.
+    pub const DISC_PUMP: u16 = 0;
+    pub const DISC_MOVING: u16 = 1;
+    /// 2-9: OUT1-8 driven (on or blinking).
+    pub const DISC_OUT: u16 = 2;
+    pub const DISCRETE: u16 = 10;
+
+    /// Input registers.
+    pub const INPUT_STATUS: u16 = 0;
+    /// Tank n's block starts at 1 + 8 (n - 1).
+    pub const INPUT_TANK: u16 = 1;
+    pub const TANK_INPUTS: u16 = 8;
+    pub const INPUT_AUX_MV: u16 = 17;
+    pub const INPUT_AUX_RATIO: u16 = 18;
+    pub const INPUT_S5V_MV: u16 = 19;
+    pub const INPUT_PITCH: u16 = 20;
+    pub const INPUT_ROLL: u16 = 21;
+    /// 22-24: SCL3300 angle X, Y, Z before the zero.
+    pub const INPUT_ANGLE: u16 = 22;
+    pub const INPUT_TEMP: u16 = 25;
+    pub const INPUT_SCL_STATUS: u16 = 26;
+    pub const INPUT_MOTION: u16 = 27;
+    pub const INPUT_LEDS: u16 = 28;
+    pub const INPUTS: u16 = 29;
+
+    /// Offsets in a tank's input block.
+    pub const TI_VOLUME: u16 = 0;
+    pub const TI_PERCENT: u16 = 1;
+    pub const TI_DEPTH: u16 = 2;
+    pub const TI_HEAD: u16 = 3;
+    pub const TI_RATIO: u16 = 4;
+    pub const TI_SIGNAL: u16 = 5;
+    pub const TI_STATUS: u16 = 6;
+    pub const TI_READINGS: u16 = 7;
+
+    /// Holding registers.
+    pub const HOLD_AXIS_LENGTH: u16 = 0;
+    pub const HOLD_AXIS_WIDTH: u16 = 1;
+    /// 2-4: zero of angle X, Y, Z.
+    pub const HOLD_ZERO: u16 = 2;
+    pub const HOLD_TILT_LIMIT: u16 = 5;
+    pub const HOLD_MOTION: u16 = 6;
+    pub const HOLD_STILL: u16 = 7;
+    pub const HOLD_MODE: u16 = 8;
+    pub const HOLD_PUMP_HOLD: u16 = 9;
+    pub const HOLD_AVERAGING: u16 = 10;
+    pub const HOLD_COMMAND: u16 = 11;
+    pub const HOLD_LED_MODE: u16 = 12;
+    pub const HOLD_LED_MANUAL: u16 = 13;
+    pub const HOLD_LEVEL_BAND: u16 = 14;
+    pub const HOLD_NEAR_BAND: u16 = 15;
+    pub const HOLD_BRIGHTNESS: u16 = 16;
+    pub const HOLD_AUTO_OFF: u16 = 17;
+    /// Tank n's block starts at 18 + 26 (n - 1).
+    pub const HOLD_TANK: u16 = 18;
+    pub const TANK_REGS: u16 = 26;
+    pub const HOLDING: u16 = 70;
+
+    /// Offsets in a tank's holding block.
+    pub const T_IN_USE: u16 = 0;
+    pub const T_FULL_SCALE: u16 = 1;
+    pub const T_ZERO: u16 = 2;
+    pub const T_POS_LENGTH: u16 = 3;
+    pub const T_POS_WIDTH: u16 = 4;
+    pub const T_POINTS: u16 = 5;
+    /// 6-15: depth at the centre of point 1-10, 0.1 mm.
+    pub const T_DEPTH: u16 = 6;
+    /// 16-25: volume of point 1-10, 0.1 unit.
+    pub const T_VOLUME: u16 = 16;
+
+    /// Holding 11 commands (the register reads 0).
+    pub const CMD_TILT_ZERO: u16 = 1;
+    /// 2 / 3: zero fresh tank 1 / 2 (empty).
+    pub const CMD_ZERO_TANK: u16 = 2;
+    pub const CMD_DEFAULTS: u16 = 99;
+
+    pub const AXIS_MAX: u16 = 5;
+    pub const MODE_MIN: u16 = 1;
+    pub const MODE_MAX: u16 = 4;
+    pub const LED_OFF: u16 = 0;
+    pub const LED_LEVEL: u16 = 1;
+    pub const LED_MANUAL: u16 = 2;
+    /// OUT7 and OUT8 (bits 6, 7) follow holding 13 in every mode.
+    pub const OUT_SPARE: u8 = 0xC0;
+    /// OUT2 and OUT5, the greens: both blink fast while there is no tilt reading.
+    pub const OUT_GREENS: u8 = 0b01_0010;
+    /// Level indicator: back in past a band edge by this much, 0.01 deg.
+    pub const LED_HYST: i32 = 5;
+
+    /// A 0.5-4.5 V sensor on 5 V spans 0.8 of its supply.
+    pub const SENSOR_SPAN: f64 = 0.8;
+    /// Fresh water: Pa per mm of head.
+    pub const WATER_PA_PER_MM: f64 = 9.80665;
+
+    /// Input register `offset` of tank `tank` (0-1).
+    pub fn tank_input(tank: usize, offset: u16) -> u16 {
+        INPUT_TANK + tank as u16 * TANK_INPUTS + offset
+    }
+    /// Holding register `offset` of tank `tank` (0-1).
+    pub fn tank_reg(tank: usize, offset: u16) -> u16 {
+        HOLD_TANK + tank as u16 * TANK_REGS + offset
+    }
+    /// Command that zeroes tank `tank` (0-1).
+    pub fn cmd_zero(tank: usize) -> u16 {
+        CMD_ZERO_TANK + tank as u16
+    }
+    /// Values holding 11 takes (whether a command can run now is the board's call).
+    pub fn is_command(v: u16) -> bool {
+        matches!(v, 0 | CMD_TILT_ZERO | CMD_DEFAULTS) || (CMD_ZERO_TANK..CMD_ZERO_TANK + TANKS as u16).contains(&v)
+    }
+
+    /// Board status bits (input 0).
+    pub const ST_MCP: u16 = 0x01;
+    pub const ST_SCL: u16 = 0x02;
+    pub const ST_MOVING: u16 = 0x04;
+    pub const ST_PUMP: u16 = 0x08;
+    pub const ST_TILT: u16 = 0x10;
+    pub const ST_S5V: u16 = 0x20;
+    pub const ST_SAT: u16 = 0x40;
+    pub const ST_DARK: u16 = 0x80;
+    pub const STATUS_NAMES: [&str; 8] = [
+        "MCP3424 answering",
+        "SCL3300 started and answering",
+        "moving",
+        "pump running",
+        "tilted beyond the tilt limit",
+        "S5V outside 4.5-5.5 V",
+        "SCL3300 saturated",
+        "LEDs timed out (auto-off)",
+    ];
+    pub fn status_kind(n: usize) -> StatusKind {
+        match n {
+            0 | 1 => StatusKind::Good,
+            2 | 3 | 7 => StatusKind::Info,
+            4 | 6 => StatusKind::Warning,
+            _ => StatusKind::Fault,
+        }
+    }
+
+    /// Tank status bits (input +6).
+    pub const FS_OK: u16 = 0x01;
+    pub const FS_HELD: u16 = 0x02;
+    pub const FS_TILT: u16 = 0x04;
+    pub const FS_DRY_END: u16 = 0x08;
+    pub const FS_OVER: u16 = 0x10;
+    pub const FS_NO_TILT: u16 = 0x20;
+    pub const FS_TABLE: u16 = 0x40;
+    pub const FS_UNUSED: u16 = 0x80;
+    pub const TANK_STATUS_NAMES: [&str; 8] = [
+        "reading OK",
+        "held (moving, or pumping)",
+        "tilted beyond the limit",
+        "sensor end may be dry (reads low)",
+        "above the fill table's top point",
+        "not tilt-corrected",
+        "fill table not increasing (volume 0)",
+        "not in use",
+    ];
+    pub fn tank_status_kind(n: usize) -> StatusKind {
+        match n {
+            0 => StatusKind::Good,
+            1 | 7 => StatusKind::Info,
+            6 => StatusKind::Fault,
+            _ => StatusKind::Warning,
+        }
+    }
+
+    /// SCL3300 STATUS bits (input 26), bit 0 first.
+    pub const SCL_STATUS_NAMES: [&str; 10] =
+        ["PIN_CONTINUITY", "MODE_CHANGE", "PD", "MEM", "PWR", "TEMP", "SAT", "CLK", "DIGI2", "DIGI1"];
+
+    /// Axis codes of holding 0 / 1.
+    pub const AXIS_NAMES: [&str; 6] = ["+X", "+Y", "+Z", "-X", "-Y", "-Z"];
+    /// LED modes (holding 12).
+    pub const LED_MODE_NAMES: [&str; 3] = ["off", "level indicator", "manual (holding 13)"];
+    /// SCL3300 modes 1-4 (holding 8).
+    pub const MODE_NAMES: [&str; 4] =
+        ["mode 1", "mode 2", "mode 3 (inclination; board flat)", "mode 4 (inclination, low noise; board flat)"];
+    /// What OUT1-8 do on the level panel (tilt6).
+    pub const OUT_ROLES: [&str; OUTS] = [
+        "width axis: + end low (red)",
+        "width axis: level (green)",
+        "width axis: - end low (red)",
+        "length axis: + end low (red)",
+        "length axis: level (green)",
+        "length axis: - end low (red)",
+        "spare (holding 13 bit 6)",
+        "spare (holding 13 bit 7)",
+    ];
+
+    pub fn axis_name(code: u16) -> String {
+        AXIS_NAMES.get(code as usize).map_or(format!("code {}", code), |s| s.to_string())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    const fn set(
+        addr: u16,
+        name: &'static str,
+        unit: &'static str,
+        scale: f64,
+        signed: bool,
+        default: i32,
+        min: i32,
+        max: i32,
+        calibration: bool,
+    ) -> Setting {
+        Setting { def: SettingDef { addr, name, unit, scale, signed, default, calibration }, min, max }
+    }
+
+    /// The numeric settings outside the tank blocks (the axes, SCL3300 mode,
+    /// pump hold, LED mode and manual bits are choices, see [`setting_ok`]).
+    pub const SETTINGS: [Setting; 11] = [
+        set(2, "Zero of angle X", "\u{b0}", 0.01, true, 0, -9000, 9000, true),
+        set(3, "Zero of angle Y", "\u{b0}", 0.01, true, 0, -9000, 9000, true),
+        set(4, "Zero of angle Z", "\u{b0}", 0.01, true, 0, -9000, 9000, true),
+        set(5, "Tilt limit", "\u{b0}", 0.1, false, 30, 1, 100, false),
+        set(6, "Motion threshold (peak to peak in 0.5 s)", "mg", 1.0, false, 20, 1, 1000, false),
+        set(7, "Still time after motion", "s", 1.0, false, 10, 0, 3600, false),
+        set(10, "Fresh-tank averaging (about 1.07 s a reading)", "readings", 1.0, false, 4, 1, 16, false),
+        set(14, "Level band (green within)", "\u{b0}", 0.01, false, 30, 1, 1000, false),
+        set(15, "Near band (red steady beyond)", "\u{b0}", 0.01, false, 100, 2, 3000, false),
+        set(16, "Brightness", "%", 1.0, false, 100, 1, 100, false),
+        set(17, "Auto-off (0 = always on)", "min", 1.0, false, 0, 0, 1440, false),
+    ];
+
+    /// A tank's settings at their offsets in its block (= tank 1's offsets from 18).
+    pub const TANK_SETTINGS: [Setting; 6] = [
+        set(0, "In use (1 = yes)", "", 1.0, false, 1, 0, 1, false),
+        set(1, "Sensor full scale", "Pa", 1.0, false, 5000, 100, 65535, true),
+        set(2, "Zero (ratio with the tank empty)", "", 0.0001, false, 1000, 0, 5000, true),
+        set(3, "Sensor position along (+ toward the length axis' + end)", "mm", 1.0, true, 0, -5000, 5000, false),
+        set(4, "Sensor position across (+ toward the width axis' + end)", "mm", 1.0, true, 0, -5000, 5000, false),
+        set(5, "Fill-table points", "", 1.0, false, 2, 2, POINTS as i32, false),
+    ];
+
+    pub fn setting(addr: u16) -> Option<&'static Setting> {
+        SETTINGS.iter().find(|s| s.def.addr == addr)
+    }
+
+    /// Setting at `offset` (0-5) of tank `tank` (0-1), with its real address.
+    pub fn tank_setting(tank: usize, offset: u16) -> Option<Setting> {
+        if tank >= TANKS {
+            return None;
+        }
+        let mut s = *TANK_SETTINGS.get(offset as usize)?;
+        s.def.addr = tank_reg(tank, offset);
+        Some(s)
+    }
+
+    /// Whether the firmware takes `v` in holding register `a` (0-69) on its
+    /// own. The level band must also stay below the near band (see
+    /// [`Settings::accepts`]); fill-table entries take any value (checked
+    /// when used: status bit 6).
+    pub fn setting_ok(a: u16, v: u16) -> bool {
+        if (HOLD_TANK..HOLDING).contains(&a) {
+            let off = (a - HOLD_TANK) % TANK_REGS;
+            return TANK_SETTINGS.get(off as usize).is_none_or(|s| s.raw_ok(v));
+        }
+        match a {
+            HOLD_AXIS_LENGTH | HOLD_AXIS_WIDTH => v <= AXIS_MAX,
+            HOLD_MODE => (MODE_MIN..=MODE_MAX).contains(&v),
+            HOLD_PUMP_HOLD => v <= 1,
+            HOLD_COMMAND => is_command(v),
+            HOLD_LED_MODE => v <= LED_MANUAL,
+            HOLD_LED_MANUAL => v <= 0xFF,
+            _ => setting(a).is_some_and(|s| s.raw_ok(v)),
+        }
+    }
+
+    /// Angle of the RV along sensor axis `code` (0 +X ... 5 -Z) after the
+    /// zero, 0.01 deg, from the raw angles (0.01 deg), as the firmware.
+    pub fn axis_angle(angle: [f64; 3], zero: [i16; 3], code: u16) -> f64 {
+        let a = (code % 3) as usize;
+        let s = if code >= 3 { -1.0 } else { 1.0 };
+        s * (angle[a] - zero[a] as f64)
+    }
+
+    /// Round and clamp as the firmware's `s16_of` / `u16_of`.
+    pub fn s16_of(v: f64) -> u16 {
+        (v.round().clamp(-32767.0, 32767.0) as i16) as u16
+    }
+    pub fn u16_of(v: f64) -> u16 {
+        v.round().clamp(0.0, 65535.0) as u16
+    }
+
+    /// One tank's input block.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+    pub struct Tank {
+        /// 0.1 of the fill table's unit.
+        pub volume: u16,
+        /// 0.1 % of the fill table's top point (0-1000).
+        pub percent: u16,
+        /// Depth at the centre of the floor, tilt-corrected, 0.1 mm.
+        pub depth: i16,
+        /// Head at the sensor, 0.1 mm (live: neither held nor corrected).
+        pub head: i16,
+        /// SIG / S5V, averaged, 0.0001.
+        pub ratio: u16,
+        /// Signal at the connector, mV.
+        pub signal_mv: u16,
+        pub status: u16,
+        /// Sensor readings (wraps).
+        pub readings: u16,
+    }
+
+    impl Tank {
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < TANK_INPUTS as usize {
+                return None;
+            }
+            Some(Tank {
+                volume: r[0],
+                percent: r[1],
+                depth: s16(r[2]),
+                head: s16(r[3]),
+                ratio: r[4],
+                signal_mv: r[5],
+                status: r[6],
+                readings: r[7],
+            })
+        }
+        pub fn encode(&self) -> [u16; TANK_INPUTS as usize] {
+            [
+                self.volume,
+                self.percent,
+                self.depth as u16,
+                self.head as u16,
+                self.ratio,
+                self.signal_mv,
+                self.status,
+                self.readings,
+            ]
+        }
+        pub fn flag(&self, n: usize) -> bool {
+            bit(self.status, n)
+        }
+        pub fn ok(&self) -> bool {
+            self.status & FS_OK != 0
+        }
+        pub fn in_use(&self) -> bool {
+            self.status & FS_UNUSED == 0
+        }
+        /// Volume in the fill table's unit.
+        pub fn volume_units(&self) -> f64 {
+            self.volume as f64 / 10.0
+        }
+        pub fn percent_value(&self) -> f64 {
+            self.percent as f64 / 10.0
+        }
+        pub fn depth_mm(&self) -> f64 {
+            self.depth as f64 / 10.0
+        }
+        pub fn head_mm(&self) -> f64 {
+            self.head as f64 / 10.0
+        }
+        pub fn ratio_value(&self) -> f64 {
+            self.ratio as f64 / 10000.0
+        }
+    }
+
+    /// Input registers 0-28.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Inputs {
+        pub status: u16,
+        pub tanks: [Tank; TANKS],
+        pub aux_mv: u16,
+        /// AUX / S5V, 0.0001.
+        pub aux_ratio: u16,
+        pub s5v_mv: u16,
+        /// 0.01 deg, + = the length axis' + end up.
+        pub pitch: i16,
+        /// 0.01 deg, + = the width axis' + end up.
+        pub roll: i16,
+        /// SCL3300 angle X, Y, Z before the zero, 0.01 deg.
+        pub angle: [i16; 3],
+        /// 0.1 deg C.
+        pub temp: i16,
+        pub scl_status: u16,
+        /// Largest peak-to-peak acceleration in the last 0.5 s, mg.
+        pub motion_mg: u16,
+        /// Bits 0-7 OUT1-8 driven, 8-15 the same blinking.
+        pub leds: u16,
+    }
+
+    impl Inputs {
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < INPUTS as usize {
+                return None;
+            }
+            let t = |k: usize| Tank::decode(&r[tank_input(k, 0) as usize..]).expect("8 registers");
+            Some(Inputs {
+                status: r[INPUT_STATUS as usize],
+                tanks: [t(0), t(1)],
+                aux_mv: r[INPUT_AUX_MV as usize],
+                aux_ratio: r[INPUT_AUX_RATIO as usize],
+                s5v_mv: r[INPUT_S5V_MV as usize],
+                pitch: s16(r[INPUT_PITCH as usize]),
+                roll: s16(r[INPUT_ROLL as usize]),
+                angle: std::array::from_fn(|k| s16(r[INPUT_ANGLE as usize + k])),
+                temp: s16(r[INPUT_TEMP as usize]),
+                scl_status: r[INPUT_SCL_STATUS as usize],
+                motion_mg: r[INPUT_MOTION as usize],
+                leds: r[INPUT_LEDS as usize],
+            })
+        }
+        pub fn flag(&self, n: usize) -> bool {
+            bit(self.status, n)
+        }
+        pub fn pitch_deg(&self) -> f64 {
+            self.pitch as f64 / 100.0
+        }
+        pub fn roll_deg(&self) -> f64 {
+            self.roll as f64 / 100.0
+        }
+        pub fn angle_deg(&self, k: usize) -> f64 {
+            self.angle[k] as f64 / 100.0
+        }
+        pub fn temp_c(&self) -> f64 {
+            self.temp as f64 / 10.0
+        }
+        pub fn aux_ratio_value(&self) -> f64 {
+            self.aux_ratio as f64 / 10000.0
+        }
+        /// OUT n+1 driven (on or blinking).
+        pub fn driven(&self, n: usize) -> bool {
+            bit(self.leds, n)
+        }
+        /// OUT n+1 blinking.
+        pub fn blinking(&self, n: usize) -> bool {
+            bit(self.leds, 8 + n)
+        }
+    }
+
+    /// A tank's holding block (26 registers).
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct TankSettings {
+        pub in_use: u16,
+        pub full_scale_pa: u16,
+        /// Ratio with the tank empty, 0.0001.
+        pub zero: u16,
+        /// Sensor position from the centre of the floor, mm.
+        pub pos_length: i16,
+        pub pos_width: i16,
+        /// Fill-table points in use, 2-10.
+        pub points: u16,
+        /// Depth at the centre of each point, 0.1 mm.
+        pub depth: [u16; POINTS],
+        /// Volume of each point, 0.1 unit.
+        pub volume: [u16; POINTS],
+    }
+
+    impl Default for TankSettings {
+        /// The firmware's defaults: 0-5 kPa sensor, zero 0.1 (0.5 V on 5 V),
+        /// table 0 mm = 0, 127 mm (5 in) = 34.0 gal.
+        fn default() -> Self {
+            let mut depth = [0; POINTS];
+            let mut volume = [0; POINTS];
+            depth[1] = 1270;
+            volume[1] = 340;
+            TankSettings { in_use: 1, full_scale_pa: 5000, zero: 1000, pos_length: 0, pos_width: 0, points: 2, depth, volume }
+        }
+    }
+
+    impl TankSettings {
+        pub fn decode(h: &[u16]) -> Option<Self> {
+            if h.len() < TANK_REGS as usize {
+                return None;
+            }
+            Some(TankSettings {
+                in_use: h[T_IN_USE as usize],
+                full_scale_pa: h[T_FULL_SCALE as usize],
+                zero: h[T_ZERO as usize],
+                pos_length: s16(h[T_POS_LENGTH as usize]),
+                pos_width: s16(h[T_POS_WIDTH as usize]),
+                points: h[T_POINTS as usize],
+                depth: std::array::from_fn(|i| h[T_DEPTH as usize + i]),
+                volume: std::array::from_fn(|i| h[T_VOLUME as usize + i]),
+            })
+        }
+        pub fn encode(&self) -> [u16; TANK_REGS as usize] {
+            let mut h = [0u16; TANK_REGS as usize];
+            h[T_IN_USE as usize] = self.in_use;
+            h[T_FULL_SCALE as usize] = self.full_scale_pa;
+            h[T_ZERO as usize] = self.zero;
+            h[T_POS_LENGTH as usize] = self.pos_length as u16;
+            h[T_POS_WIDTH as usize] = self.pos_width as u16;
+            h[T_POINTS as usize] = self.points;
+            h[T_DEPTH as usize..T_VOLUME as usize].copy_from_slice(&self.depth);
+            h[T_VOLUME as usize..].copy_from_slice(&self.volume);
+            h
+        }
+        /// The zero as a ratio (0.1 = 0.5 V on 5 V).
+        pub fn zero_ratio(&self) -> f64 {
+            self.zero as f64 / 10000.0
+        }
+        /// Points in use, kept within 2-10 so a bad value can't run off the table.
+        pub fn n(&self) -> usize {
+            (self.points as usize).clamp(2, POINTS)
+        }
+        /// The table's top volume (0.1 unit): 100 %.
+        pub fn top_volume(&self) -> u16 {
+            self.volume[self.n() - 1]
+        }
+        /// Depths increasing, volumes not decreasing, top above the first
+        /// point: the firmware's test (else volume 0 and status bit 6).
+        pub fn table_ok(&self) -> bool {
+            let n = self.n();
+            (1..n).all(|i| self.depth[i] > self.depth[i - 1] && self.volume[i] >= self.volume[i - 1])
+                && self.volume[n - 1] != self.volume[0]
+        }
+        /// The first point (1-based) where the table stops increasing, if any.
+        pub fn table_fault(&self) -> Option<usize> {
+            let n = self.n();
+            if let Some(i) = (1..n).find(|&i| self.depth[i] <= self.depth[i - 1] || self.volume[i] < self.volume[i - 1]) {
+                return Some(i + 1);
+            }
+            (self.volume[n - 1] == self.volume[0]).then_some(n)
+        }
+        /// Depth at the centre (mm) -> volume (0.1 unit), percent (0.1 %) and
+        /// whether it is above the top point; `None` if the table isn't
+        /// increasing. Straight lines between points, as the firmware.
+        pub fn table_volume(&self, depth_mm: f64) -> Option<(f64, f64, bool)> {
+            if !self.table_ok() {
+                return None;
+            }
+            let n = self.n();
+            let (d, v) = (&self.depth, &self.volume);
+            let x = depth_mm * 10.0;
+            let over = x > d[n - 1] as f64;
+            let vol = if x <= d[0] as f64 {
+                v[0] as f64
+            } else if x >= d[n - 1] as f64 {
+                v[n - 1] as f64
+            } else {
+                let mut i = 1;
+                while x > d[i] as f64 {
+                    i += 1;
+                }
+                v[i - 1] as f64 + (v[i] as f64 - v[i - 1] as f64) * (x - d[i - 1] as f64) / (d[i] as f64 - d[i - 1] as f64)
+            };
+            let pct = (vol - v[0] as f64) * 1000.0 / (v[n - 1] as f64 - v[0] as f64);
+            Some((vol, pct, over))
+        }
+        /// Head at the sensor, mm, from the averaged ratio (a fraction, not 0.0001).
+        pub fn head_mm(&self, ratio: f64) -> f64 {
+            (ratio - self.zero as f64 / 10000.0) / SENSOR_SPAN * self.full_scale_pa as f64 / WATER_PA_PER_MM
+        }
+        /// Depth at the centre of the floor (mm) from the head at the sensor,
+        /// corrected for pitch and roll, and how far the sensor sits above the
+        /// centre (mm).
+        pub fn tilt_correct(&self, head_mm: f64, pitch_deg: f64, roll_deg: f64) -> (f64, f64) {
+            let sp = pitch_deg.to_radians().sin();
+            let sr = roll_deg.to_radians().sin();
+            let h = self.pos_length as f64 * sp + self.pos_width as f64 * sr;
+            let nz2 = 1.0 - sp * sp - sr * sr;
+            ((head_mm + h) * nz2.max(0.0).sqrt(), h)
+        }
+    }
+
+    /// Holding registers 0-69 (11, the command, reads 0 and is not kept).
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct Settings {
+        /// SCL3300 axis along the RV (0 +X ... 5 -Z).
+        pub axis_length: u16,
+        pub axis_width: u16,
+        /// Zero of angle X, Y, Z, 0.01 deg.
+        pub zero: [i16; 3],
+        /// 0.1 deg.
+        pub tilt_limit: u16,
+        pub motion_mg: u16,
+        pub still_s: u16,
+        /// SCL3300 mode 1-4.
+        pub mode: u16,
+        pub pump_hold: u16,
+        pub averaging: u16,
+        pub led_mode: u16,
+        pub led_manual: u16,
+        /// 0.01 deg.
+        pub level_band: u16,
+        /// 0.01 deg.
+        pub near_band: u16,
+        pub brightness: u16,
+        pub auto_off_min: u16,
+        pub tanks: [TankSettings; TANKS],
+    }
+
+    impl Default for Settings {
+        /// The firmware's defaults (what command 99 loads).
+        fn default() -> Self {
+            Settings {
+                axis_length: 0,
+                axis_width: 1,
+                zero: [0; 3],
+                tilt_limit: 30,
+                motion_mg: 20,
+                still_s: 10,
+                mode: 4,
+                pump_hold: 0,
+                averaging: 4,
+                led_mode: LED_LEVEL,
+                led_manual: 0,
+                level_band: 30,
+                near_band: 100,
+                brightness: 100,
+                auto_off_min: 0,
+                tanks: [TankSettings::default(); TANKS],
+            }
+        }
+    }
+
+    impl Settings {
+        /// Decode holding registers 0-69.
+        pub fn decode(h: &[u16]) -> Option<Self> {
+            if h.len() < HOLDING as usize {
+                return None;
+            }
+            let t = |k: usize| TankSettings::decode(&h[tank_reg(k, 0) as usize..]).expect("26 registers");
+            Some(Settings {
+                axis_length: h[HOLD_AXIS_LENGTH as usize],
+                axis_width: h[HOLD_AXIS_WIDTH as usize],
+                zero: std::array::from_fn(|k| s16(h[HOLD_ZERO as usize + k])),
+                tilt_limit: h[HOLD_TILT_LIMIT as usize],
+                motion_mg: h[HOLD_MOTION as usize],
+                still_s: h[HOLD_STILL as usize],
+                mode: h[HOLD_MODE as usize],
+                pump_hold: h[HOLD_PUMP_HOLD as usize],
+                averaging: h[HOLD_AVERAGING as usize],
+                led_mode: h[HOLD_LED_MODE as usize],
+                led_manual: h[HOLD_LED_MANUAL as usize],
+                level_band: h[HOLD_LEVEL_BAND as usize],
+                near_band: h[HOLD_NEAR_BAND as usize],
+                brightness: h[HOLD_BRIGHTNESS as usize],
+                auto_off_min: h[HOLD_AUTO_OFF as usize],
+                tanks: [t(0), t(1)],
+            })
+        }
+        /// Holding registers 0-69 (the command register as 0).
+        pub fn encode(&self) -> [u16; HOLDING as usize] {
+            let mut h = [0u16; HOLDING as usize];
+            h[HOLD_AXIS_LENGTH as usize] = self.axis_length;
+            h[HOLD_AXIS_WIDTH as usize] = self.axis_width;
+            for k in 0..3 {
+                h[HOLD_ZERO as usize + k] = self.zero[k] as u16;
+            }
+            h[HOLD_TILT_LIMIT as usize] = self.tilt_limit;
+            h[HOLD_MOTION as usize] = self.motion_mg;
+            h[HOLD_STILL as usize] = self.still_s;
+            h[HOLD_MODE as usize] = self.mode;
+            h[HOLD_PUMP_HOLD as usize] = self.pump_hold;
+            h[HOLD_AVERAGING as usize] = self.averaging;
+            h[HOLD_LED_MODE as usize] = self.led_mode;
+            h[HOLD_LED_MANUAL as usize] = self.led_manual;
+            h[HOLD_LEVEL_BAND as usize] = self.level_band;
+            h[HOLD_NEAR_BAND as usize] = self.near_band;
+            h[HOLD_BRIGHTNESS as usize] = self.brightness;
+            h[HOLD_AUTO_OFF as usize] = self.auto_off_min;
+            for k in 0..TANKS {
+                let s = tank_reg(k, 0) as usize;
+                h[s..s + TANK_REGS as usize].copy_from_slice(&self.tanks[k].encode());
+            }
+            h
+        }
+        /// Whether the firmware takes `v` in holding `a` now: in range, and
+        /// the level band staying below the near band.
+        pub fn accepts(&self, a: u16, v: u16) -> bool {
+            setting_ok(a, v)
+                && (a != HOLD_LEVEL_BAND || v < self.near_band)
+                && (a != HOLD_NEAR_BAND || v > self.level_band)
+        }
+        /// Each setting within the range the firmware accepts; the first
+        /// offending holding register and its value otherwise.
+        pub fn check(&self) -> Result<(), (u16, u16)> {
+            for (a, &v) in self.encode().iter().enumerate() {
+                if !setting_ok(a as u16, v) {
+                    return Err((a as u16, v));
+                }
+            }
+            if self.near_band <= self.level_band {
+                return Err((HOLD_LEVEL_BAND, self.level_band));
+            }
+            Ok(())
+        }
+        pub fn tilt_limit_deg(&self) -> f64 {
+            self.tilt_limit as f64 / 10.0
+        }
+        /// Pitch and roll (0.01 deg) from the raw angles (0.01 deg).
+        pub fn pitch_roll(&self, angle: [f64; 3]) -> (f64, f64) {
+            (axis_angle(angle, self.zero, self.axis_length), axis_angle(angle, self.zero, self.axis_width))
+        }
+    }
+
+    /// Where an axis' angle is for the level panel.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+    pub enum Zone {
+        /// Within the level band: the green on.
+        Level,
+        /// Between the bands: the low end's red blinks.
+        Near,
+        /// Beyond the near band: the low end's red on.
+        Far,
+    }
+
+    /// The zone of axis angle `a` (0.01 deg) for an axis that was in `prev`,
+    /// as the firmware: out past a band edge at once, back in only
+    /// [`LED_HYST`] inside it (at most half the band).
+    pub fn led_zone(prev: Zone, a: i32, level_band: u16, near_band: u16) -> Zone {
+        let (m, lb, nb) = (a.abs(), level_band as i32, near_band as i32);
+        let hl = (lb / 2).min(LED_HYST);
+        let hn = ((nb - lb) / 2).min(LED_HYST);
+        let zone = |l: i32, n: i32| if m > n { Zone::Far } else if m > l { Zone::Near } else { Zone::Level };
+        let out = zone(lb, nb);
+        if out >= prev {
+            return out;
+        }
+        zone(lb - hl, nb - hn).min(prev)
+    }
+
+    /// Which outputs (bit 0 = OUT1) are on and which blink, before the
+    /// auto-off, as the firmware drives the panel. `pitch` / `roll` as input
+    /// 20 / 21; `tilt` = the SCL3300 has angles (else both greens blink);
+    /// `zones` = [width, length], carried from call to call.
+    pub fn led_pattern(s: &Settings, pitch: i16, roll: i16, tilt: bool, zones: &mut [Zone; 2]) -> (u8, u8) {
+        let man = s.led_manual as u8;
+        if s.led_mode == LED_MANUAL {
+            return (man, 0);
+        }
+        let mut on = man & OUT_SPARE;
+        if s.led_mode != LED_LEVEL {
+            return (on, 0);
+        }
+        if !tilt {
+            *zones = [Zone::Level; 2];
+            return (on, OUT_GREENS);
+        }
+        let mut blink = 0u8;
+        for (k, a) in [roll, pitch].into_iter().enumerate() {
+            let a = a as i32;
+            let z = led_zone(zones[k], a, s.level_band, s.near_band);
+            zones[k] = z;
+            let base = 3 * k;
+            let red = 1u8 << if a > 0 { base + 2 } else { base };
+            match z {
+                Zone::Level => on |= 2 << base,
+                Zone::Near => blink |= red,
+                Zone::Far => on |= red,
+            }
+        }
+        (on, blink)
+    }
+
+    /// Input 28 from a pattern: bits 0-7 driven (on or blinking), 8-15
+    /// blinking; 0 while the LEDs have timed out.
+    pub fn led_bits(on: u8, blink: u8, dark: bool) -> u16 {
+        if dark { 0 } else { (on | blink) as u16 | (blink as u16) << 8 }
     }
 }
 

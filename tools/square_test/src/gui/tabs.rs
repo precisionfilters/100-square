@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Color32, ComboBox, ProgressBar, RichText, TextEdit, TextStyle, Ui};
 
-use square_test::boards::{self, BoardType, ac2, bat1, dc3, level16, tc4, ui2};
+use square_test::boards::{self, BoardType, ac2, bat1, dc3, fresh2, level16, tc4, ui2};
 use square_test::modbus::{Request, Table};
 
 use super::widgets::*;
@@ -25,6 +25,7 @@ pub fn show_board(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<A
         Some(BoardType::Bat1) => bat1_tab(ui, b, acts),
         Some(BoardType::Ac2) => ac2_tab(ui, b, acts),
         Some(BoardType::Dc3) => dc3_tab(ui, b, acts),
+        Some(BoardType::Fresh2) => fresh2_tab(ui, b, acts),
         Some(BoardType::Level16) => level16_tab(ui, b, acts),
         None => {
             ui.label(format!(
@@ -88,7 +89,8 @@ fn common(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<Action>) 
                 .on_hover_text(
                     "Reads every range, writes a setting and reads it back (then restores it), \
                      toggles each output, and for ui2 writes and reads back text. \
-                     Never changes the address, baud rate, or bat1, ac2 or dc3 calibration.",
+                     Never changes the address, baud rate, bat1, ac2 or dc3 calibration, \
+                     or fresh2 zeros and fill tables.",
                 )
                 .clicked()
         {
@@ -1239,4 +1241,582 @@ fn level16_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
             actions: vec![Action::write_reg(a, level16::HOLD_COMMAND, level16::CMD_DEFAULTS, "load default settings")],
         }));
     }
+}
+
+// ---- fresh2 -----------------------------------------------------------------
+
+fn kind_color(k: dc3::StatusKind) -> Color32 {
+    match k {
+        dc3::StatusKind::Good => GREEN,
+        dc3::StatusKind::Info => BLUE,
+        dc3::StatusKind::Warning => AMBER,
+        dc3::StatusKind::Fault => RED,
+    }
+}
+
+/// One row of a settings grid (name, board value, editor, default, calibration
+/// mark), as on ac2 / dc3. Calibration rows ask before writing.
+fn setting_row(ui: &mut Ui, b: &mut BoardEntry, s: &fresh2::Setting, what: &str, acts: &mut Vec<Action>) {
+    let a = b.address;
+    let d = &s.def;
+    let dec = d.decimals();
+    ui.label(d.name).on_hover_text(format!(
+        "holding {}, {:.*} to {:.*} {}",
+        d.addr,
+        dec,
+        s.min_value(),
+        dec,
+        s.max_value(),
+        d.unit
+    ));
+    let cur = b.cache.h(d.addr).map(|r| d.to_value(r));
+    ui.label(format!("{} {}", opt_num(cur, dec), d.unit));
+    let suffix = if d.unit.is_empty() { String::new() } else { format!(" {}", d.unit) };
+    if let Some(v) = num_edit(ui, &mut b.ui.edits, d.addr, cur, s.min_value()..=s.max_value(), dec, &suffix) {
+        match s.to_raw(v) {
+            Some(raw) if d.calibration => acts.push(Action::Confirm(Confirm {
+                title: "Change calibration".into(),
+                text: format!(
+                    "{} is a calibration value.\nWrite {:.*} {} (raw {}) to holding {}?",
+                    what,
+                    dec,
+                    v,
+                    d.unit,
+                    if d.signed { boards::s16(raw) as i32 } else { raw as i32 },
+                    d.addr
+                ),
+                ok_label: "Write".into(),
+                actions: vec![Action::write_reg(a, d.addr, raw, what)],
+            })),
+            Some(raw) => acts.push(Action::write_reg(a, d.addr, raw, what)),
+            None => acts.push(Action::Status(format!("{}: value out of range", what), true)),
+        }
+    }
+    ui.weak(format!("{:.*} {}", dec, d.default_value(), d.unit));
+    if d.calibration {
+        ui.colored_label(AMBER, "calibration");
+    } else {
+        ui.label("");
+    }
+    ui.end_row();
+}
+
+/// A settings-grid row for a register that takes one of a few values.
+#[allow(clippy::too_many_arguments)]
+fn choice_row(
+    ui: &mut Ui,
+    b: &BoardEntry,
+    reg: u16,
+    name: &str,
+    hint: &str,
+    options: &[(u16, String)],
+    default: u16,
+    acts: &mut Vec<Action>,
+) {
+    let a = b.address;
+    let text = |v: u16| options.iter().find(|o| o.0 == v).map_or(format!("? ({})", v), |o| o.1.clone());
+    let l = ui.label(name);
+    l.on_hover_text(format!("holding {}{}{}", reg, if hint.is_empty() { "" } else { ": " }, hint));
+    let cur = b.cache.h(reg);
+    ui.label(cur.map_or("--".into(), text));
+    ComboBox::from_id_salt(("fresh2_choice", a, reg)).selected_text(cur.map_or("--".into(), text)).show_ui(ui, |ui| {
+        for (v, label) in options {
+            if ui.selectable_label(cur == Some(*v), label).clicked() && cur != Some(*v) {
+                acts.push(Action::write_reg(a, reg, *v, format!("{}: {}", name.to_lowercase(), label)));
+            }
+        }
+    });
+    ui.weak(text(default));
+    ui.label("");
+    ui.end_row();
+}
+
+fn settings_header(ui: &mut Ui) {
+    ui.label("Setting");
+    ui.label("Board value");
+    ui.label("New value");
+    ui.label("Default");
+    ui.label("");
+    ui.end_row();
+}
+
+/// A level-panel lamp: steady, blinking (drawn flashing) or off.
+fn out_lamp(ui: &mut Ui, driven: Option<bool>, blinking: bool, color: Color32) -> egui::Response {
+    let lit = match driven {
+        Some(true) if blinking => {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+            Some(ui.input(|i| i.time) % 1.0 < 0.5)
+        }
+        other => other,
+    };
+    led(ui, lit, color)
+}
+
+fn fresh2_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    use fresh2::{Inputs, Settings, TANKS};
+    let a = b.address;
+    let inp = b.cache.regs(Table::InputRegisters, 0, fresh2::INPUTS).and_then(|r| Inputs::decode(&r));
+    let i = inp.as_ref();
+    let set = b.cache.regs(Table::HoldingRegisters, 0, fresh2::HOLDING).and_then(|r| Settings::decode(&r));
+    let flag = |n: usize| i.map(|x| x.flag(n));
+    let scl_ok = flag(1);
+
+    // -- on top: the two tanks, pitch and roll --------------------------------
+    ui.horizontal_wrapped(|ui| {
+        for k in 0..TANKS {
+            let t = i.map(|x| x.tanks[k]);
+            ui.vertical(|ui| {
+                let (text, col) = match t {
+                    None => ("--".to_string(), BLUE),
+                    Some(t) if !t.in_use() => ("not in use".into(), GREY),
+                    Some(t) if !t.ok() => ("no reading".into(), RED),
+                    Some(t) if t.flag(6) => (format!("{:.1}", t.volume_units()), RED),
+                    Some(t) if (1..=5).any(|n| t.flag(n)) => (format!("{:.1}", t.volume_units()), AMBER),
+                    Some(t) => (format!("{:.1}", t.volume_units()), BLUE),
+                };
+                big_value(ui, &format!("Fresh tank {} (input {})", k + 1, fresh2::tank_input(k, 0)), text, Some(col));
+                let pct = t.filter(|t| t.ok()).map(|t| t.percent_value());
+                ui.add(
+                    ProgressBar::new(pct.map_or(0.0, |p| (p / 100.0) as f32))
+                        .desired_width(170.0)
+                        .fill(col)
+                        .text(pct.map_or("--".into(), |p| format!("{:.1} %", p))),
+                );
+                match t {
+                    Some(t) if t.ok() && t.flag(1) => ui.colored_label(AMBER, "held (moving or pumping)"),
+                    Some(t) if t.ok() => ui.label(format!("depth {:.1} mm", t.depth_mm())),
+                    _ => ui.label(""),
+                };
+            });
+            ui.add_space(14.0);
+        }
+        let tilted = flag(4) == Some(true);
+        let angle = |v: Option<i16>| match (v, scl_ok) {
+            (_, Some(false)) => "no sensor".to_string(),
+            (Some(x), _) => format!("{:+.2}\u{b0}", x as f64 / 100.0),
+            (None, _) => "--".into(),
+        };
+        let col = if scl_ok == Some(false) { Some(RED) } else if tilted { Some(AMBER) } else { None };
+        big_value(ui, "Pitch (length axis, input 20)", angle(i.map(|x| x.pitch)), col);
+        ui.add_space(10.0);
+        big_value(ui, "Roll (width axis, input 21)", angle(i.map(|x| x.roll)), col);
+    });
+    ui.weak(
+        "Volume in the fill table's unit (default table: gallons), percent of the table's top point. \
+         Depth, volume and percent hold while the RV moves (and the still time after), and while the \
+         pump runs if 'hold while pumping' is set. + angle = that axis' + end up.",
+    );
+
+    // -- tanks ------------------------------------------------------------------
+    ui.add_space(6.0);
+    ui.strong("Fresh tanks (inputs 1-16)");
+    let big = |t: String| RichText::new(t).size(18.0).strong();
+    // a tank's value: "--" when not read, "off" when not in use, "no reading" without a reading
+    let val = |k: usize, f: &dyn Fn(&fresh2::Tank) -> String| -> String {
+        match i {
+            None => "--".into(),
+            Some(x) if !x.tanks[k].in_use() => "off".into(),
+            Some(x) if !x.tanks[k].ok() => "no reading".into(),
+            Some(x) => f(&x.tanks[k]),
+        }
+    };
+    egui::Grid::new(("fresh2_tanks", a)).striped(true).num_columns(3).min_col_width(140.0).show(ui, |ui| {
+        ui.label("");
+        for k in 0..TANKS {
+            ui.strong(format!("Tank {} (J{})", k + 1, k + 3));
+        }
+        ui.end_row();
+        ui.label("Reading");
+        for k in 0..TANKS {
+            match i.map(|x| x.tanks[k]) {
+                None => ui.label("--"),
+                Some(t) if !t.in_use() => ui.colored_label(GREY, "not in use"),
+                Some(t) if !t.ok() => ui.colored_label(RED, "no reading (sensor, S5V or ADC)"),
+                Some(_) => ui.colored_label(GREEN, "OK"),
+            };
+        }
+        ui.end_row();
+        ui.label("Volume").on_hover_text("0.1 of the fill table's unit; input +0");
+        for k in 0..TANKS {
+            ui.label(big(val(k, &|t| format!("{:.1}", t.volume_units()))));
+        }
+        ui.end_row();
+        ui.label("Percent").on_hover_text("of the fill table's top point; input +1");
+        for k in 0..TANKS {
+            ui.label(big(val(k, &|t| format!("{:.1} %", t.percent_value()))));
+        }
+        ui.end_row();
+        ui.label("Depth at the floor's centre").on_hover_text("tilt-corrected, held while moving; input +2");
+        for k in 0..TANKS {
+            ui.label(val(k, &|t| format!("{:.1} mm", t.depth_mm())));
+        }
+        ui.end_row();
+        ui.label("Head at the sensor").on_hover_text("live: neither held nor corrected; input +3");
+        for k in 0..TANKS {
+            ui.label(val(k, &|t| format!("{:.1} mm", t.head_mm())));
+        }
+        ui.end_row();
+        ui.label("Sensor ratio SIG / S5V").on_hover_text(
+            "averaged; 0.1 = 0.5 V on 5 V (empty, for a 0.5-4.5 V sensor); a sensor reads as missing below 0.05 or above 0.95; input +4",
+        );
+        for k in 0..TANKS {
+            let z = set.map(|s| s.tanks[k].zero_ratio());
+            ui.label(val(k, &|t| format!("{:.4} (zero {})", t.ratio_value(), opt_num(z, 4))));
+        }
+        ui.end_row();
+        ui.label("Sensor signal").on_hover_text("mV at the connector, shown even without a reading; input +5");
+        for k in 0..TANKS {
+            ui.label(i.map_or("--".into(), |x| format!("{} mV", x.tanks[k].signal_mv)));
+        }
+        ui.end_row();
+        ui.label("Readings").on_hover_text("sensor readings so far, about one every 1.07 s (wraps); input +7");
+        for k in 0..TANKS {
+            ui.label(i.map_or("--".into(), |x| x.tanks[k].readings.to_string()));
+        }
+        ui.end_row();
+    });
+    ui.add_space(4.0);
+    ui.label("Tank status (input 7 / 15)");
+    ui.columns(TANKS, |cols| {
+        for (k, col) in cols.iter_mut().enumerate() {
+            col.label(format!("Tank {}", k + 1));
+            for (n, name) in fresh2::TANK_STATUS_NAMES.iter().enumerate() {
+                let st = i.map(|x| x.tanks[k].flag(n));
+                led_label(col, st, kind_color(fresh2::tank_status_kind(n)), format!("{}: {}", n, name));
+            }
+        }
+    });
+
+    // -- tilt ---------------------------------------------------------------------
+    ui.add_space(6.0);
+    ui.strong("Tilt (SCL3300, inputs 20-27)");
+    egui::Grid::new(("fresh2_tilt", a)).striped(true).num_columns(2).min_col_width(140.0).show(ui, |ui| {
+        let axis = |reg: u16| b.cache.h(reg).map_or("--".into(), fresh2::axis_name);
+        ui.label("Pitch / roll");
+        ui.label(match i {
+            Some(x) => format!(
+                "{:+.2}\u{b0} (axis {}) / {:+.2}\u{b0} (axis {}); tilt limit {}",
+                x.pitch_deg(),
+                axis(fresh2::HOLD_AXIS_LENGTH),
+                x.roll_deg(),
+                axis(fresh2::HOLD_AXIS_WIDTH),
+                set.map_or("--".into(), |s| format!("{:.1}\u{b0}", s.tilt_limit_deg()))
+            ),
+            None => "--".into(),
+        });
+        ui.end_row();
+        ui.label("Angle X / Y / Z").on_hover_text("0.5 s means before the zero (inputs 22-24); the zero is holding 2-4");
+        ui.label(match i {
+            Some(x) => {
+                let z = |k: usize| set.map_or("--".into(), |s| format!("{:+.2}", s.zero[k] as f64 / 100.0));
+                format!(
+                    "{:+.2} / {:+.2} / {:+.2}\u{b0} (zero {} / {} / {}\u{b0})",
+                    x.angle_deg(0),
+                    x.angle_deg(1),
+                    x.angle_deg(2),
+                    z(0),
+                    z(1),
+                    z(2)
+                )
+            }
+            None => "--".into(),
+        });
+        ui.end_row();
+        ui.label("Motion").on_hover_text("largest peak-to-peak acceleration of any axis in the last 0.5 s (input 27)");
+        ui.label(match i {
+            Some(x) => format!(
+                "{} mg (moving above {} mg)",
+                x.motion_mg,
+                set.map_or("--".into(), |s| s.motion_mg.to_string())
+            ),
+            None => "--".into(),
+        });
+        ui.end_row();
+        ui.label("Temperature");
+        ui.label(i.map_or("--".into(), |x| format!("{:.1} \u{b0}C", x.temp_c())));
+        ui.end_row();
+        ui.label("STATUS").on_hover_text("the SCL3300's STATUS register, last read (input 26)");
+        ui.label(match i {
+            Some(x) => {
+                let set_bits: Vec<&str> =
+                    (0..10).filter(|&n| boards::bit(x.scl_status, n)).map(|n| fresh2::SCL_STATUS_NAMES[n]).collect();
+                format!("{:#06x} {}", x.scl_status, if set_bits.is_empty() { String::new() } else { set_bits.join(" ") })
+            }
+            None => "--".into(),
+        });
+        ui.end_row();
+        ui.label("AUX (J8)").on_hover_text("spare input: mV at the connector (input 17) and AUX / S5V (input 18)");
+        ui.label(i.map_or("--".into(), |x| format!("{} mV, ratio {:.4}", x.aux_mv, x.aux_ratio_value())));
+        ui.end_row();
+        ui.label("S5V (sensor supply)").on_hover_text("input 19; should be 4.5-5.5 V");
+        let s5v = i.map_or("--".into(), |x| format!("{:.3} V", x.s5v_mv as f64 / 1000.0));
+        if flag(5) == Some(true) {
+            ui.colored_label(RED, s5v);
+        } else {
+            ui.label(s5v);
+        }
+        ui.end_row();
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Status (input 0, discrete inputs 0-1)");
+    ui.columns(2, |cols| {
+        for (n, name) in fresh2::STATUS_NAMES.iter().enumerate() {
+            // pump and moving also as discrete 0 / 1
+            let st = match n {
+                2 => b.cache.di(fresh2::DISC_MOVING).or(flag(2)),
+                3 => b.cache.di(fresh2::DISC_PUMP).or(flag(3)),
+                _ => flag(n),
+            };
+            led_label(&mut cols[n / 4], st, kind_color(fresh2::status_kind(n)), format!("{}: {}", n, name));
+        }
+    });
+
+    // -- level panel ------------------------------------------------------------
+    ui.add_space(6.0);
+    ui.strong("Level panel (J1 OUT1-8, input 28, discrete inputs 2-9)");
+    let driven = |n: usize| b.cache.di(fresh2::DISC_OUT + n as u16).or(i.map(|x| x.driven(n)));
+    let blinking = |n: usize| i.is_some_and(|x| x.blinking(n));
+    let man = b.cache.h(fresh2::HOLD_LED_MANUAL);
+    let colors = [RED, GREEN, RED, RED, GREEN, RED, AMBER, AMBER];
+    ui.horizontal(|ui| {
+        // tilt6: D4 on the top arm, D1 / D3 left / right, the greens in the middle, D6 at the bottom
+        ui.group(|ui| {
+            let lamp = |ui: &mut Ui, n: usize, where_: &str| {
+                out_lamp(ui, driven(n), blinking(n), colors[n]).on_hover_text(format!("OUT{}: {} ({})", n + 1, fresh2::OUT_ROLES[n], where_));
+            };
+            egui::Grid::new(("fresh2_panel", a)).show(ui, |ui| {
+                ui.label("");
+                lamp(ui, 3, "top arm: front low");
+                ui.label("");
+                ui.end_row();
+                lamp(ui, 0, "left arm: left low");
+                ui.horizontal(|ui| {
+                    lamp(ui, 1, "centre: level side to side");
+                    lamp(ui, 4, "centre: level front to back");
+                });
+                lamp(ui, 2, "right arm: right low");
+                ui.end_row();
+                ui.label("");
+                lamp(ui, 5, "bottom arm: rear low");
+                ui.label("");
+                ui.end_row();
+            });
+            ui.weak("tilt6 panel");
+        });
+        egui::Grid::new(("fresh2_outs", a)).striped(true).num_columns(4).show(ui, |ui| {
+            ui.label("Output");
+            ui.label("On the panel");
+            ui.label("Now");
+            ui.label("Manual bit (holding 13)");
+            ui.end_row();
+            for (n, &color) in colors.iter().enumerate() {
+                ui.label(format!("OUT{}", n + 1));
+                ui.label(fresh2::OUT_ROLES[n]);
+                ui.horizontal(|ui| {
+                    out_lamp(ui, driven(n), blinking(n), color);
+                    ui.label(match driven(n) {
+                        None => "--",
+                        Some(true) if blinking(n) => "blinking",
+                        Some(true) => "on",
+                        Some(false) => "off",
+                    });
+                });
+                let bit = man.map(|m| boards::bit(m, n));
+                if output_button(ui, &format!("bit {}", n), bit).clicked()
+                    && let Some(m) = man
+                {
+                    acts.push(Action::write_reg(a, fresh2::HOLD_LED_MANUAL, m ^ (1 << n), format!("manual bit {}", n)));
+                }
+                ui.end_row();
+            }
+        });
+    });
+    ui.weak(
+        "Level indicator, per axis: the green within the level band; between the bands the low end's red \
+         blinks (1 Hz); beyond the near band it is on. Both greens blinking fast: no tilt reading. In manual \
+         mode OUT1-6 follow holding 13 bits 0-5; OUT7 / OUT8 follow bits 6 / 7 in every mode. Any write to \
+         holding 12-17 lights the LEDs again after an auto-off.",
+    );
+    egui::Grid::new(("fresh2_led_settings", a)).striped(true).num_columns(5).show(ui, |ui| {
+        settings_header(ui);
+        let modes: Vec<(u16, String)> =
+            fresh2::LED_MODE_NAMES.iter().enumerate().map(|(v, n)| (v as u16, format!("{}: {}", v, n))).collect();
+        choice_row(ui, b, fresh2::HOLD_LED_MODE, "LED mode", "", &modes, fresh2::LED_LEVEL, acts);
+        for reg in [fresh2::HOLD_LEVEL_BAND, fresh2::HOLD_NEAR_BAND, fresh2::HOLD_BRIGHTNESS, fresh2::HOLD_AUTO_OFF] {
+            let s = fresh2::setting(reg).expect("LED setting");
+            setting_row(ui, b, s, s.def.name, acts);
+        }
+    });
+    if let Some(s) = set
+        && s.near_band <= s.level_band
+    {
+        ui.colored_label(RED, "the level band is not below the near band");
+    }
+    ui.weak("The level band must stay below the near band: to widen both past the present near band, write the near band first.");
+
+    // -- settings ---------------------------------------------------------------
+    ui.add_space(6.0);
+    ui.strong("Tilt and tank settings (holding 0-10, saved in flash)");
+    egui::Grid::new(("fresh2_settings", a)).striped(true).num_columns(5).show(ui, |ui| {
+        settings_header(ui);
+        let axes: Vec<(u16, String)> =
+            fresh2::AXIS_NAMES.iter().enumerate().map(|(v, n)| (v as u16, format!("{}: {}", v, n))).collect();
+        let hint = "the SCL3300 axis along / across the RV; board flat: +X along, +Y across. \
+                    Flip the sign (0 <-> 3, 1 <-> 4, 2 <-> 5) if the panel's red lights on the wrong side";
+        choice_row(ui, b, fresh2::HOLD_AXIS_LENGTH, "Length axis (pitch)", hint, &axes, 0, acts);
+        choice_row(ui, b, fresh2::HOLD_AXIS_WIDTH, "Width axis (roll)", hint, &axes, 1, acts);
+        let modes: Vec<(u16, String)> =
+            fresh2::MODE_NAMES.iter().enumerate().map(|(v, n)| (v as u16 + 1, n.to_string())).collect();
+        choice_row(
+            ui,
+            b,
+            fresh2::HOLD_MODE,
+            "SCL3300 mode",
+            "modes 3 and 4 only within 10 degrees of the board lying flat: a board mounted on edge needs mode 1. \
+             A change restarts the sensor",
+            &modes,
+            4,
+            acts,
+        );
+        for reg in [2, 3, 4, 5, 6, 7] {
+            let s = fresh2::setting(reg).expect("setting");
+            setting_row(ui, b, s, s.def.name, acts);
+        }
+        let hold = [(0, "no".to_string()), (1, "yes (a sensor on the pump's suction line)".to_string())];
+        choice_row(
+            ui,
+            b,
+            fresh2::HOLD_PUMP_HOLD,
+            "Hold the readings while the pump runs",
+            "depth, volume and percent hold while J9 sees the pump running",
+            &hold,
+            0,
+            acts,
+        );
+        let s = fresh2::setting(fresh2::HOLD_AVERAGING).expect("setting");
+        setting_row(ui, b, s, s.def.name, acts);
+    });
+
+    for k in 0..TANKS {
+        let base = fresh2::tank_reg(k, 0);
+        egui::CollapsingHeader::new(format!(
+            "Fresh tank {} settings and fill table (holding {}-{})",
+            k + 1,
+            base,
+            base + fresh2::TANK_REGS - 1
+        ))
+        .id_salt(("fresh2_tank_set", a, k))
+        .show(ui, |ui| {
+            egui::Grid::new(("fresh2_tank_settings", a, k)).striped(true).num_columns(5).show(ui, |ui| {
+                settings_header(ui);
+                let use_opts = [(0, "no".to_string()), (1, "yes".to_string())];
+                choice_row(ui, b, base + fresh2::T_IN_USE, "In use", "a tank not in use reads 0", &use_opts, 1, acts);
+                for off in fresh2::T_FULL_SCALE..=fresh2::T_POINTS {
+                    let s = fresh2::tank_setting(k, off).expect("tank setting");
+                    setting_row(ui, b, &s, &format!("tank {} {}", k + 1, s.def.name.to_lowercase()), acts);
+                }
+            });
+            let ts = set.map(|s| s.tanks[k]);
+            let t = i.map(|x| x.tanks[k]);
+            // the depth now, for "use the depth now" (as USB CAL): needs a reading that isn't held
+            let depth_now = t.filter(|t| t.ok() && !t.flag(1)).map(|t| t.depth.max(0) as u16);
+            ui.add_space(4.0);
+            ui.label(
+                "Fill table: depth at the floor's centre -> volume (straight lines between points; \
+                 depths must increase, volumes not decrease). Fill a known amount at a time and store \
+                 the depth now with its volume.",
+            );
+            egui::Grid::new(("fresh2_table", a, k)).striped(true).num_columns(4).show(ui, |ui| {
+                ui.label("Point");
+                ui.label("Depth at the centre");
+                ui.label("Volume");
+                ui.label("");
+                ui.end_row();
+                for p in 0..fresh2::POINTS {
+                    let used = ts.is_none_or(|s| p < s.n());
+                    let name = RichText::new(format!("{}", p + 1));
+                    ui.label(if used { name.strong() } else { name.weak() });
+                    let dreg = base + fresh2::T_DEPTH + p as u16;
+                    let vreg = base + fresh2::T_VOLUME + p as u16;
+                    let cur = b.cache.h(dreg).map(|v| v as f64 / 10.0);
+                    ui.horizontal(|ui| {
+                        if let Some(v) = num_edit(ui, &mut b.ui.edits, dreg, cur, 0.0..=6553.5, 1, " mm") {
+                            acts.push(Action::write_reg(a, dreg, (v * 10.0).round() as u16, format!("tank {} point {} depth", k + 1, p + 1)));
+                        }
+                        let r = ui
+                            .add_enabled(depth_now.is_some(), egui::Button::new("depth now").small())
+                            .on_hover_text("write the tank's present depth (input +2) as this point's depth, as USB 'CAL'");
+                        if r.clicked()
+                            && let Some(d) = depth_now
+                        {
+                            acts.push(Action::write_reg(a, dreg, d, format!("tank {} point {} depth (now)", k + 1, p + 1)));
+                        }
+                    });
+                    let cur = b.cache.h(vreg).map(|v| v as f64 / 10.0);
+                    if let Some(v) = num_edit(ui, &mut b.ui.edits, vreg, cur, 0.0..=6553.5, 1, "") {
+                        acts.push(Action::write_reg(a, vreg, (v * 10.0).round() as u16, format!("tank {} point {} volume", k + 1, p + 1)));
+                    }
+                    if used {
+                        ui.label("");
+                    } else {
+                        ui.weak("not used (past the points count)");
+                    }
+                    ui.end_row();
+                }
+            });
+            if let Some(p) = ts.and_then(|s| s.table_fault()) {
+                ui.colored_label(
+                    RED,
+                    format!("point {}: the table isn't increasing (or its top volume equals the first): volume reads 0", p),
+                );
+            }
+        });
+    }
+    ui.weak("Holding 0-10 and 12-69 are saved in flash 2 s after the last change.");
+
+    // -- commands ---------------------------------------------------------------
+    ui.add_space(6.0);
+    ui.strong("Commands (holding 11)");
+    let mut command = |ui: &mut Ui, code: u16, label: &str, warning: &str| {
+        if ui.button(label).on_hover_text(warning).clicked() {
+            acts.push(Action::Confirm(Confirm {
+                title: label.into(),
+                text: warning.into(),
+                ok_label: label.into(),
+                actions: vec![Action::write_reg(a, fresh2::HOLD_COMMAND, code, label.to_lowercase())],
+            }));
+        }
+    };
+    ui.horizontal_wrapped(|ui| {
+        command(
+            ui,
+            fresh2::CMD_TILT_ZERO,
+            "Learn tilt zero",
+            "Stores the present angles X, Y, Z as the zero (holding 2-4, saved): pitch and roll read 0 \
+             and the level panel shows level from now on.\nOnly with the RV parked level and not moving. \
+             The board refuses it (exception 03) while moving or without a tilt reading.",
+        );
+        for k in 0..TANKS {
+            command(
+                ui,
+                fresh2::cmd_zero(k),
+                &format!("Zero tank {} (empty)", k + 1),
+                &format!(
+                    "Stores tank {}'s present sensor ratio as its zero (holding {}, saved): the head at the \
+                     sensor reads 0 from now on.\nOnly with the tank drained. The board refuses it \
+                     (exception 03) without a reading or above a ratio of 0.5.",
+                    k + 1,
+                    fresh2::tank_reg(k, fresh2::T_ZERO)
+                ),
+            );
+        }
+        command(
+            ui,
+            fresh2::CMD_DEFAULTS,
+            "Load default settings",
+            "Every setting back to its default (saved): axes +X / +Y, tilt and tank zeros, fill tables \
+             (0 mm = 0, 127 mm = 34.0), LED mode and bands, both tanks in use with 0-5 kPa sensors.",
+        );
+    });
 }

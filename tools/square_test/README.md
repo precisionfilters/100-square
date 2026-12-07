@@ -1,7 +1,7 @@
 # square_test
 
 Desktop tester for the boards of the 100-square series (io16, tc4, ui2,
-bat1, ac2, dc3, level16) over **Modbus RTU** with a USB-to-RS485 adapter. Written in Rust
+bat1, ac2, dc3, fresh2, level16) over **Modbus RTU** with a USB-to-RS485 adapter. Written in Rust
 with egui (eframe). The register maps it uses are the contract in
 [`lib/firmware/REGISTERS.md`](../../lib/firmware/REGISTERS.md); change the
 firmware, that file and this program together.
@@ -23,13 +23,18 @@ No hardware at hand? Run simulated boards on this PC and connect the program to
 them over TCP:
 
 ```
-cargo run --example sim_bus                       # 127.0.0.1:5020: io16 1, tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, level16 12
+cargo run --example sim_bus                       # 127.0.0.1:5020: io16 1, tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, fresh2 11, level16 12
 cargo run --example sim_bus -- 5021 1:io16,7:bat1 # own port and boards
 ```
 
 then pick **TCP**, enter `127.0.0.1:5020`, **Connect**, **Scan**. The TCP link
 carries the same raw RTU bytes (address, PDU, CRC) as the serial line; it is
-not Modbus/TCP.
+not Modbus/TCP. The simulated boards hold still: their readings follow
+settings and commands but not time. The simulated fresh2, for example, has
+fixed sensors (about 90 mm of water over sensor 1 and 30 mm over sensor 2,
+pitch +1.52 deg, roll -0.38 deg), never moves, its pump is off and its LEDs
+never time out; depth, volume, the status bits and the panel follow the
+settings, and the tilt-zero, tank-zero and defaults commands work.
 
 ## Wiring the USB-RS485 adapter
 
@@ -133,6 +138,29 @@ Board specifics:
   ratings, calibration and offset are calibration rows and ask before
   writing); command buttons: zero CHn, reset CHn / all counters, load
   defaults (all ask first) and clear over-current flags.
+- **fresh2**: the two fresh tanks on top (volume in the fill table's unit,
+  a percent bar, depth; blue = fine, amber = held / tilted / over the top
+  point, red = no reading or a fill table that isn't increasing, grey = not
+  in use), pitch and roll; a grid per tank (reading OK / no reading / not in
+  use, volume, percent, depth at the floor's centre, head at the sensor,
+  ratio SIG / S5V with the zero, signal mV, readings) and its 8 status lamps;
+  the tilt grid (pitch / roll with the axes and tilt limit, angles X / Y / Z
+  before the zero with the zero, motion against its threshold, temperature,
+  the SCL3300 STATUS with its set bits named, AUX mV and ratio, S5V, red
+  outside 4.5-5.5 V) and the board's 8 status lamps (pump and moving from
+  discrete 0 / 1). The level panel drawn as on tilt6 (D4 top, D1 / D3 left /
+  right, the greens in the middle, D6 bottom; blinking outputs flash), a row
+  per OUT1-8 with its role, state (on / blinking / off) and a button that
+  toggles its manual bit (holding 13); LED mode, level and near bands,
+  brightness and auto-off. Settings: length / width axis (+X ... -Z), SCL3300
+  mode, the zero of X / Y / Z (calibration, asks first), tilt limit, motion
+  threshold, still time, hold while pumping, averaging; per tank (collapsed)
+  in use, sensor full scale and zero (calibration), sensor position along /
+  across, fill-table points and the 10-point table (depth, volume; a
+  **depth now** button writes the tank's present depth as that point's depth,
+  as USB `CAL` does; a table that isn't increasing is flagged). Commands
+  (holding 11, all ask first): **Learn tilt zero**, **Zero tank 1 / 2
+  (empty)**, **Load default settings**.
 - **level16**: the four tank levels on top (wet probes from the bottom / probes
   in the tank, red with "probe-order fault" when the tank's fault bit is set);
   one row per probe (1-16) with its tank (drop-down: none, tank 1-4, written
@@ -166,11 +194,13 @@ Per board, scripted, with a PASS / FAIL line per check:
 - an address past the board's items is refused with exception 02;
 - a harmless setting is written with function 06, read back, and restored
   with function 16 (io16/tc4 debounce, ui2 debounce, bat1 low-SoC alarm, ac2
-  open-neutral imbalance, dc3 CH1 under-voltage alarm, level16 slosh delay);
+  open-neutral imbalance, dc3 CH1 under-voltage alarm, fresh2 still time,
+  level16 slosh delay);
 - where REGISTERS.md gives a range, an out-of-range value is refused with
   exception 03 (io16 debounce 10001, ui2 edges per detent 5, ac2 window 601
-  cycles, dc3 averages 2048, level16 tank 5 for probe 1, and command 1 to
-  holding 35);
+  cycles, dc3 averages 2048, fresh2 averaging 17, command 4 to holding 11 and
+  a level band equal to the near band, level16 tank 5 for probe 1, and
+  command 1 to holding 35);
 - outputs: all off (15), each output on and off in turn (05) with the coils and
   holding 0 read back (for bat1 the manual outputs are also checked as driven,
   input 10), a bit pattern through holding 0 (06), then the original states
@@ -185,12 +215,20 @@ Per board, scripted, with a PASS / FAIL line per check:
   command register reads 0, settings within their ranges, each tank's level
   and probe count agree with the wet bits and holding 16-31, fault bits only
   on wet probes above a dry one and the tank fault bits matching them, a probe
-  in no tank reads 0 and never wet, swings within 0-4095;
+  in no tank reads 0 and never wet, swings within 0-4095; fresh2: command
+  register reads 0, settings within their ranges and the level band below
+  the near band, pump / moving / OUT1-8 discrete inputs match input 0 and
+  28, no tilt reading reads 0, the S5V bit agrees with the S5V voltage, a tank
+  not in use reads 0 with status bit 7 only, a tank without a reading reads
+  0, a good reading has a ratio of 0.05-0.95, status bit 6 matches the fill
+  table and the volume lies within it, and the panel (input 28) matches the
+  LED mode, holding 13, the bands (with their hysteresis) and the angles;
 - the good-frame counter went up.
 
 It never changes the address or baud rate, never touches bat1 calibration,
 commands or the state of charge (nor ac2 calibration, energy or min / max,
-nor dc3 calibration, shunt ratings or counters),
+nor dc3 calibration, shunt ratings or counters, nor fresh2's commands, zeros
+or fill tables),
 and puts back everything it changes. The outputs do switch, so disconnect
 anything that must not move.
 
@@ -226,23 +264,33 @@ Where the contract left room, this program assumes:
 - tc4 fault codes are treated as bits (several may be set at once).
 - Firmware version: high byte major, low byte minor (0x020A shows as 2.10).
 - ui2 text: bytes above 0x7E read back show as `?`.
+- fresh2 fill-table entries (holding +6..+25) take any value on a write, as
+  `fresh2/firmware/main.c` does (it checks the table when it uses it: volume
+  0 and status bit 6); the tab flags a table that isn't increasing. The
+  **depth now** button is this program's stand-in for USB `CAL n i v`, which
+  Modbus doesn't have: it writes input +2 (the depth now, refused while held
+  or without a reading) to the point's depth; the volume is written
+  separately.
 
 ## Trying it without hardware: virtual boards
 
 `../../lib/firmware/hosttest/build_vboards.sh` builds each board's **real
 firmware** as a PC program that serves its RS485 port over TCP (io16 5021,
-tc4 5022, ui2 5023, bat1 5025, ac2 5026, dc3 5027, level16 5028). Start one or more
+tc4 5022, ui2 5023, bat1 5025, ac2 5026, dc3 5027, level16 5028, fresh2 5029). Start one or more
 `build/vboard_<board>.exe`, choose "TCP" in the connection bar and enter
 `127.0.0.1:<port>`. The virtual boards simulate their inputs: io16/tc4 loop
 each output back to the matching input, level16 fills and empties four tanks
 at their own pace (probe 8 reads wet early, so the probe-order fault shows up),
+fresh2 fills and drains both fresh tanks, wanders a few degrees in pitch and
+roll with a short driving spell every 4 minutes (the readings hold) and runs
+the pump for 40 s every 3 minutes,
 bat1 cycles a battery through discharge, charge and rest, ac2 runs an RV on
 50 A shore power with an air conditioner, water heater and microwave
 switching on and off, dc3 feeds a 4 A load with a 9 A pulse every 20 s (CH1)
 from a battery that a solar charger fills through CH2 (reverse current).
 `python ../../lib/firmware/hosttest/vbus_hub.py` puts the running virtual
 boards on one bus at 127.0.0.1:5020, each at its board type's address (io16
-1, tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, level16 12).
+1, tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, fresh2 11, level16 12).
 
 
 Headless self test (no window), against virtual or real boards:

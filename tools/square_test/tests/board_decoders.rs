@@ -23,6 +23,10 @@ fn shared_registers() {
     assert_eq!(board_type_name(6), "ac2");
     assert_eq!(board_type_name(12), "level16");
     assert_eq!(BoardType::from_code(12), Some(BoardType::Level16));
+    assert_eq!(board_type_name(11), "fresh2");
+    assert_eq!(BoardType::from_code(11), Some(BoardType::Fresh2));
+    // tank5 (10) is retired
+    assert_eq!(BoardType::from_code(10), None);
     // board type 4 is retired: not known any more
     assert_eq!(BoardType::from_code(4), None);
     assert_eq!(board_type_name(4), "unknown (4)");
@@ -57,6 +61,8 @@ fn layouts_match_contract() {
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 24, 49, 32));
     let l = BoardType::Level16.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 16, 28, 36));
+    let l = BoardType::Fresh2.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 10, 29, 70));
 }
 
 #[test]
@@ -259,6 +265,245 @@ fn level16_decode() {
     assert_eq!(level16::tank_probes(&t2, 1), vec![0, 1, 3]);
     assert_eq!(level16::tank_level(&wet, &t2, 1), 3);
     assert_eq!(level16::order_suspects(&wet, &t2), 0);
+}
+
+#[test]
+fn fresh2_inputs_decode() {
+    use fresh2::*;
+    let mut r = [0u16; 29];
+    r[0] = ST_MCP | ST_SCL | ST_PUMP;
+    // tank 1: 24.1, 70.8 %, depth 90.0 mm, head 89.9 mm, ratio 0.2412, 1211 mV, OK + held, 77 readings
+    r[1..9].copy_from_slice(&[241, 708, 900, 899, 2412, 1211, FS_OK | FS_HELD, 77]);
+    // tank 2: no reading (sensor missing): only the signal and status
+    r[9..17].copy_from_slice(&[0, 0, (-5i16) as u16, 0, 0, 12, 0, 65535]);
+    r[17..20].copy_from_slice(&[1234, 2458, 5020]);
+    r[20] = 152;
+    r[21] = (-38i16) as u16;
+    r[22..25].copy_from_slice(&[152, (-38i16) as u16, 8985]);
+    r[25] = (-15i16) as u16;
+    r[26] = 0x0040;
+    r[27] = 3;
+    r[28] = 0x0121;
+    let i = Inputs::decode(&r).unwrap();
+    assert!(Inputs::decode(&r[..28]).is_none());
+    assert!(i.flag(0) && i.flag(1) && i.flag(3) && !i.flag(2));
+    let t = i.tanks[0];
+    assert!(t.ok() && t.in_use() && t.flag(1));
+    assert!((t.volume_units() - 24.1).abs() < 1e-9);
+    assert!((t.percent_value() - 70.8).abs() < 1e-9);
+    assert!((t.depth_mm() - 90.0).abs() < 1e-9 && (t.head_mm() - 89.9).abs() < 1e-9);
+    assert!((t.ratio_value() - 0.2412).abs() < 1e-9);
+    assert_eq!((t.signal_mv, t.readings), (1211, 77));
+    assert_eq!(Tank::decode(&t.encode()), Some(t));
+    let t2 = i.tanks[1];
+    assert!(!t2.ok() && t2.in_use());
+    assert_eq!((t2.depth, t2.signal_mv, t2.readings), (-5, 12, 65535));
+    assert_eq!((i.aux_mv, i.s5v_mv), (1234, 5020));
+    assert!((i.aux_ratio_value() - 0.2458).abs() < 1e-9);
+    assert!((i.pitch_deg() - 1.52).abs() < 1e-9 && (i.roll_deg() + 0.38).abs() < 1e-9);
+    assert_eq!(i.angle, [152, -38, 8985]);
+    assert!((i.angle_deg(2) - 89.85).abs() < 1e-9);
+    assert!((i.temp_c() + 1.5).abs() < 1e-9);
+    assert_eq!((i.scl_status, i.motion_mg), (0x40, 3));
+    // OUT1 blinking, OUT6 on
+    assert!(i.driven(0) && i.blinking(0) && i.driven(5) && !i.blinking(5) && !i.driven(1));
+    assert_eq!((tank_input(1, TI_STATUS), tank_reg(1, T_ZERO), cmd_zero(1)), (15, 46, 3));
+}
+
+#[test]
+fn fresh2_settings() {
+    use fresh2::*;
+    let d = Settings::default();
+    let h = d.encode();
+    assert_eq!(h.len(), 70);
+    // tilt: +X / +Y, no zero, 3.0 deg, 20 mg, 10 s, mode 4, no pump hold, 4 readings; command 0
+    assert_eq!(&h[..12], &[0, 1, 0, 0, 0, 30, 20, 10, 4, 0, 4, 0]);
+    // LEDs: level indicator, no manual bits, 0.30 / 1.00 deg, 100 %, never off
+    assert_eq!(&h[12..18], &[1, 0, 30, 100, 100, 0]);
+    for k in 0..2 {
+        let b = &h[18 + 26 * k..44 + 26 * k];
+        assert_eq!(&b[..8], &[1, 5000, 1000, 0, 0, 2, 0, 1270]);
+        assert_eq!(&b[16..18], &[0, 340]);
+        assert!(b[8..16].iter().chain(&b[18..]).all(|&x| x == 0));
+    }
+    assert_eq!(d.check(), Ok(()));
+    assert_eq!(Settings::decode(&h), Some(d));
+    assert!(Settings::decode(&h[..69]).is_none());
+    // the command register is not a setting
+    let mut h2 = h;
+    h2[11] = 99;
+    assert_eq!(Settings::decode(&h2), Some(d));
+
+    // ranges as main.c's hold_ok
+    let neg = |v: i16| v as u16;
+    for (a, v, ok) in [
+        (0, 5, true), (0, 6, false), (1, 3, true),
+        (2, neg(-9000), true), (2, neg(-9001), false), (4, 9000, true), (4, 9001, false),
+        (5, 0, false), (5, 1, true), (5, 100, true), (5, 101, false),
+        (6, 0, false), (6, 1000, true), (6, 1001, false), (7, 3600, true), (7, 3601, false),
+        (8, 0, false), (8, 1, true), (8, 4, true), (8, 5, false), (9, 1, true), (9, 2, false),
+        (10, 0, false), (10, 16, true), (10, 17, false),
+        (11, 0, true), (11, 1, true), (11, 2, true), (11, 3, true), (11, 99, true), (11, 4, false), (11, 98, false),
+        (12, 2, true), (12, 3, false), (13, 255, true), (13, 256, false),
+        (14, 0, false), (14, 1000, true), (14, 1001, false), (15, 1, false), (15, 3000, true), (15, 3001, false),
+        (16, 0, false), (16, 100, true), (16, 101, false), (17, 1440, true), (17, 1441, false),
+        // tank 1 block: in use, full scale, zero, positions, points, table entries (any value)
+        (18, 1, true), (18, 2, false), (19, 99, false), (19, 100, true), (19, 65535, true),
+        (20, 5000, true), (20, 5001, false), (21, neg(-5000), true), (21, neg(-5001), false), (22, 5001, false),
+        (23, 1, false), (23, 2, true), (23, 10, true), (23, 11, false), (24, 65535, true), (43, 65535, true),
+        // tank 2 block
+        (44, 2, false), (49, 11, false), (69, 0, true),
+        (70, 0, false), (100, 1, false),
+    ] {
+        assert_eq!(setting_ok(a, v), ok, "holding {} = {}", a, v);
+    }
+    // the bands against each other
+    assert!(!d.accepts(HOLD_LEVEL_BAND, 100) && d.accepts(HOLD_LEVEL_BAND, 99));
+    assert!(!d.accepts(HOLD_NEAR_BAND, 30) && d.accepts(HOLD_NEAR_BAND, 31));
+    assert!(d.accepts(HOLD_NEAR_BAND, 3000) && !d.accepts(HOLD_LEVEL_BAND, 0));
+    let mut s = d;
+    s.near_band = 30;
+    assert_eq!(s.check(), Err((14, 30)));
+    s.near_band = 100;
+    s.tanks[1].points = 11;
+    assert_eq!(s.check(), Err((49, 11)));
+    s.tanks[1].points = 2;
+    s.zero[0] = -9001;
+    assert_eq!(s.check(), Err((2, (-9001i16) as u16)));
+
+    // settings tables agree with the defaults
+    for st in SETTINGS.iter() {
+        assert_eq!(h[st.def.addr as usize], st.def.default as i16 as u16, "{}", st.def.name);
+        assert!(st.raw_ok(h[st.def.addr as usize]));
+    }
+    for off in 0..6 {
+        let st = tank_setting(1, off).unwrap();
+        assert_eq!(st.def.addr, 44 + off);
+        assert_eq!(h[st.def.addr as usize], st.def.default as u16);
+    }
+    assert!(tank_setting(2, 0).is_none() && tank_setting(0, 6).is_none());
+    assert_eq!(axis_name(3), "-X");
+    assert_eq!(axis_name(9), "code 9");
+}
+
+#[test]
+fn fresh2_tank_maths() {
+    use fresh2::*;
+    let t = TankSettings::default();
+    assert!(t.table_ok() && t.table_fault().is_none());
+    assert!((t.zero_ratio() - 0.1).abs() < 1e-12);
+    // head = (ratio - zero) / 0.8 x full scale / 9.80665: 0.1 above zero on 5 kPa = 625 Pa = 63.7 mm
+    assert!((t.head_mm(0.2) - 625.0 / 9.80665).abs() < 1e-9);
+    assert!(t.head_mm(0.1).abs() < 1e-12);
+    // fill table: 0 mm = 0, 127 mm = 34.0
+    let (v, p, over) = t.table_volume(63.5).unwrap();
+    assert!((v - 170.0).abs() < 1e-9 && (p - 500.0).abs() < 1e-9 && !over);
+    assert_eq!(t.table_volume(-3.0), Some((0.0, 0.0, false)));
+    assert_eq!(t.table_volume(200.0), Some((340.0, 1000.0, true)));
+    assert_eq!(t.table_volume(127.0), Some((340.0, 1000.0, false)));
+    // three points: 0 mm 5.0, 50 mm 15.0, 127 mm 34.0 (percent from the first point's volume)
+    let mut t3 = t;
+    t3.points = 3;
+    t3.depth[..3].copy_from_slice(&[0, 500, 1270]);
+    t3.volume[..3].copy_from_slice(&[50, 150, 340]);
+    let (v, p, _) = t3.table_volume(25.0).unwrap();
+    assert!((v - 100.0).abs() < 1e-9 && (p - 50.0 / 290.0 * 1000.0).abs() < 1e-9);
+    let (v, _, _) = t3.table_volume(88.5).unwrap();
+    assert!((v - 245.0).abs() < 1e-9);
+    // not increasing: depth repeats at point 3; flat top
+    t3.depth[2] = 500;
+    assert!(!t3.table_ok() && t3.table_volume(10.0).is_none());
+    assert_eq!(t3.table_fault(), Some(3));
+    t3.depth[2] = 1270;
+    t3.volume[2] = 50;
+    assert_eq!(t3.table_fault(), Some(3));
+    // volumes may stay level between points, but the top must be above the first
+    t3.volume[..3].copy_from_slice(&[0, 0, 340]);
+    assert!(t3.table_ok());
+    t3.volume[2] = 0;
+    assert_eq!(t3.table_fault(), Some(3));
+    // a points count out of range doesn't run off the table
+    t3.points = 0;
+    assert_eq!(t3.n(), 2);
+    t3.points = 99;
+    assert_eq!(t3.n(), POINTS);
+
+    // tilt: a sensor 1 m toward the length axis' + end, that end 1 deg up:
+    // it sits 17.45 mm above the centre
+    let mut tp = t;
+    tp.pos_length = 1000;
+    let (depth, h) = tp.tilt_correct(50.0, 1.0, 0.0);
+    let s1 = 1f64.to_radians().sin();
+    assert!((h - 1000.0 * s1).abs() < 1e-9);
+    assert!((depth - (50.0 + h) * (1.0 - s1 * s1).sqrt()).abs() < 1e-9);
+    // level: depth = head
+    assert_eq!(t.tilt_correct(42.0, 0.0, 0.0), (42.0, 0.0));
+    tp.pos_width = -500;
+    let (_, h) = tp.tilt_correct(0.0, 0.0, 2.0);
+    assert!((h + 500.0 * 2f64.to_radians().sin()).abs() < 1e-9);
+
+    // axes: code 0-2 +X/+Y/+Z, 3-5 the same negated, after the zero
+    let ang = [152.0, -38.0, 8985.0];
+    let zero = [2, -8, 0];
+    assert_eq!(axis_angle(ang, zero, 0), 150.0);
+    assert_eq!(axis_angle(ang, zero, 4), 30.0);
+    assert_eq!(axis_angle(ang, zero, 5), -8985.0);
+    let mut s = Settings { zero, ..Default::default() };
+    assert_eq!(s.pitch_roll(ang), (150.0, -30.0));
+    s.axis_length = 3;
+    s.axis_width = 0;
+    assert_eq!(s.pitch_roll(ang), (-150.0, 150.0));
+    assert_eq!((s16_of(-40000.0), s16_of(1.5), u16_of(-3.0), u16_of(70000.0)), (0x8001, 2, 0, 65535));
+}
+
+#[test]
+fn fresh2_level_panel() {
+    use fresh2::*;
+    use fresh2::Zone::*;
+    // bands 0.30 / 1.00 deg: out past an edge at once, back in 0.05 deg inside it
+    assert_eq!(led_zone(Level, 30, 30, 100), Level);
+    assert_eq!(led_zone(Level, 31, 30, 100), Near);
+    assert_eq!(led_zone(Level, -101, 30, 100), Far);
+    assert_eq!(led_zone(Near, 30, 30, 100), Near);
+    assert_eq!(led_zone(Near, 26, 30, 100), Near);
+    assert_eq!(led_zone(Near, -25, 30, 100), Level);
+    assert_eq!(led_zone(Far, 100, 30, 100), Far);
+    assert_eq!(led_zone(Far, 96, 30, 100), Far);
+    assert_eq!(led_zone(Far, 95, 30, 100), Near);
+    assert_eq!(led_zone(Far, 10, 30, 100), Level);
+    // a narrow band: at most half of it (level 0.04 deg: back in at 0.02)
+    assert_eq!(led_zone(Near, 3, 4, 100), Near);
+    assert_eq!(led_zone(Near, 2, 4, 100), Level);
+
+    let s = Settings::default();
+    let mut z = [Level; 2];
+    // roll -0.38 (between the bands, the + end low: OUT1 blinks), pitch +1.52 (far, the - end low: OUT6)
+    assert_eq!(led_pattern(&s, 152, -38, true, &mut z), (0b10_0000, 0b00_0001));
+    assert_eq!(z, [Near, Far]);
+    // level both ways: the two greens
+    assert_eq!(led_pattern(&s, 10, -5, true, &mut [Level; 2]), (0b01_0010, 0));
+    // roll +0.50 (- end low: OUT3 blinks), pitch -2.00 (+ end low: OUT4)
+    assert_eq!(led_pattern(&s, -200, 50, true, &mut [Level; 2]), (0b00_1000, 0b00_0100));
+    // coming back in: roll 0.27 stays near (hysteresis)
+    let mut z = [Near, Level];
+    assert_eq!(led_pattern(&s, 0, 27, true, &mut z), (0b01_0000, 0b00_0100));
+    // no tilt: both greens blink; the zones start afresh
+    let mut z = [Far, Far];
+    assert_eq!(led_pattern(&s, 0, 0, false, &mut z), (0, OUT_GREENS));
+    assert_eq!(z, [Level; 2]);
+    // OUT7 / OUT8 follow holding 13 bits 6 / 7 in every mode
+    let mut m = s;
+    m.led_manual = 0b1100_0101;
+    assert_eq!(led_pattern(&m, 0, 0, true, &mut [Level; 2]), (0b1101_0010, 0));
+    m.led_mode = LED_OFF;
+    assert_eq!(led_pattern(&m, 500, 500, true, &mut [Level; 2]), (0b1100_0000, 0));
+    m.led_mode = LED_MANUAL;
+    assert_eq!(led_pattern(&m, 500, 500, false, &mut [Level; 2]), (0b1100_0101, 0));
+    // input 28
+    assert_eq!(led_bits(0b10_0000, 0b00_0001, false), 0x0121);
+    assert_eq!(led_bits(0, OUT_GREENS, false), 0x1212);
+    assert_eq!(led_bits(0xFF, 0x01, true), 0);
+    assert!(is_command(3) && !is_command(4) && is_command(0));
 }
 
 #[test]

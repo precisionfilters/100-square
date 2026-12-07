@@ -1,6 +1,7 @@
 // fresh2 host-test copy of ../../stubs/pico/stdlib.h (found first: run_tests.sh
 // puts -I fresh2 before -I stubs), plus gpio_set_function for I2C0 / SPI0 and
-// the PWM-driven LED outputs. Bodies are in test_fresh2.c and sim_bus.c.
+// the PWM-driven LED outputs. Bodies are in fresh2_sim.c and sim_bus.c /
+// vboard_bus.c.
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>

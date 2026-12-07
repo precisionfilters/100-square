@@ -26,6 +26,10 @@ pub struct RegisterBank {
     pub write_only: Vec<u16>,
     /// Holding registers whose writes are ignored (reserved).
     pub ignored: Vec<u16>,
+    /// Extra check of a holding write (register, value) against the bank as
+    /// it is, for rules a range can't express (signed ranges, one setting
+    /// against another, a command that can't run now): false = exception 03.
+    pub accept: Option<fn(&RegisterBank, u16, u16) -> bool>,
     /// Holding 0 mirrors the coils as bits (io16, tc4, ui2, bat1).
     pub coils_in_holding0: bool,
     /// Called after every write so derived values can follow.
@@ -43,6 +47,7 @@ impl RegisterBank {
             choices: HashMap::new(),
             write_only: Vec::new(),
             ignored: Vec::new(),
+            accept: None,
             coils_in_holding0: false,
             after_write: None,
         }
@@ -80,6 +85,11 @@ impl RegisterBank {
         }
         if let Some(c) = self.choices.get(&addr)
             && !c.contains(&value)
+        {
+            return Err(EX_VALUE);
+        }
+        if let Some(f) = self.accept
+            && !f(self, addr, value)
         {
             return Err(EX_VALUE);
         }
@@ -211,6 +221,14 @@ impl RegisterBank {
                 }
                 b.after_write = Some(dc3_after_write);
             }
+            BoardType::Fresh2 => {
+                use boards::fresh2::*;
+                b.holding.copy_from_slice(&Settings::default().encode());
+                b.accept = Some(fresh2_accept);
+                b.write_only = vec![HOLD_COMMAND];
+                fresh2_after_write(&mut b);
+                b.after_write = Some(fresh2_after_write);
+            }
             BoardType::Level16 => {
                 use boards::level16::*;
                 b.holding[..SETTINGS].copy_from_slice(&Settings::default().encode());
@@ -271,6 +289,131 @@ fn level16_after_write(b: &mut RegisterBank) {
         }
     }
     b.input[INPUT_TANK_FAULT as usize] = tank_fault;
+}
+
+/// What the simulated fresh2's sensors see. The ratios (SIG / S5V, 0.0001)
+/// put about 90 mm of water over sensor 1 and 30 mm over sensor 2 with the
+/// default zero and full scale (24.1 and 8.0 gal on the default fill table).
+pub const FRESH2_RATIO: [u16; boards::fresh2::TANKS] = [2412, 1471];
+/// SCL3300 angle X, Y, Z (0.01 deg): with the default axes and no zero, pitch
+/// +1.52 deg (past the near band: OUT6 on) and roll -0.38 deg (between the
+/// bands: OUT1 blinks). Command 1 makes both level (OUT2, OUT5).
+pub const FRESH2_ANGLES: [i16; 3] = [152, -38, 8985];
+pub const FRESH2_S5V_MV: u16 = 5020;
+pub const FRESH2_AUX_MV: u16 = 1234;
+/// SCL3300 temperature, 0.1 deg C, and motion, mg peak to peak.
+pub const FRESH2_TEMP: i16 = 235;
+pub const FRESH2_MOTION: u16 = 3;
+/// Sensor readings so far (input +7), per tank.
+pub const FRESH2_READINGS: [u16; boards::fresh2::TANKS] = [1234, 1233];
+
+fn fresh2_accept(b: &RegisterBank, a: u16, v: u16) -> bool {
+    use boards::fresh2::*;
+    let s = Settings::decode(&b.holding).expect("fresh2 holding");
+    if !s.accepts(a, v) {
+        return false;
+    }
+    if a != HOLD_COMMAND {
+        return true;
+    }
+    // a command that can't run now: zeroing a tank needs a reading (and a
+    // ratio of 0.5 or less); the tilt zero always can here (never moving)
+    match v {
+        CMD_TILT_ZERO => FRESH2_ANGLES.iter().all(|x| x.abs() <= 9000),
+        c if c >= CMD_ZERO_TANK && c < CMD_ZERO_TANK + TANKS as u16 => {
+            let k = (c - CMD_ZERO_TANK) as usize;
+            b.input[tank_input(k, TI_STATUS) as usize] & FS_OK != 0 && FRESH2_RATIO[k] <= 5000
+        }
+        _ => true,
+    }
+}
+
+fn fresh2_after_write(b: &mut RegisterBank) {
+    // run a command (holding 11), then work out every input as the firmware
+    // would for the fixed sensor values above (never moving, pump off, the
+    // LEDs never time out)
+    use boards::fresh2::*;
+    let cmd = b.holding[HOLD_COMMAND as usize];
+    b.holding[HOLD_COMMAND as usize] = 0;
+    match cmd {
+        CMD_TILT_ZERO => {
+            for (k, &x) in FRESH2_ANGLES.iter().enumerate() {
+                b.holding[HOLD_ZERO as usize + k] = x as u16;
+            }
+        }
+        CMD_DEFAULTS => b.holding.copy_from_slice(&Settings::default().encode()),
+        c if c >= CMD_ZERO_TANK && c < CMD_ZERO_TANK + TANKS as u16 => {
+            let k = (c - CMD_ZERO_TANK) as usize;
+            b.holding[tank_reg(k, T_ZERO) as usize] = FRESH2_RATIO[k];
+        }
+        _ => {}
+    }
+    let s = Settings::decode(&b.holding).expect("fresh2 holding");
+    let angle = FRESH2_ANGLES.map(|x| x as f64);
+    let (p, r) = s.pitch_roll(angle);
+    let (pitch, roll) = (s16_of(p) as i16, s16_of(r) as i16);
+    let lim = s.tilt_limit as f64 * 10.0;
+    let tilted = p.abs() > lim || r.abs() > lim;
+    for k in 0..TANKS {
+        let t = &s.tanks[k];
+        let mut q = Tank { status: FS_UNUSED, ..Default::default() };
+        if t.in_use != 0 {
+            let ratio = FRESH2_RATIO[k] as f64 / 10000.0;
+            let head = t.head_mm(ratio);
+            let (depth, h) = t.tilt_correct(head, p / 100.0, r / 100.0);
+            let mut st = FS_OK;
+            if tilted {
+                st |= FS_TILT;
+            }
+            if head < 1.0 && h > 1.0 {
+                st |= FS_DRY_END;
+            }
+            let (vol, pct) = match t.table_volume(depth) {
+                Some((v, pc, over)) => {
+                    if over {
+                        st |= FS_OVER;
+                    }
+                    (v, pc)
+                }
+                None => {
+                    st |= FS_TABLE;
+                    (0.0, 0.0)
+                }
+            };
+            q = Tank {
+                volume: u16_of(vol),
+                percent: u16_of(pct.clamp(0.0, 1000.0)),
+                depth: s16_of(depth * 10.0) as i16,
+                head: s16_of(head * 10.0) as i16,
+                ratio: FRESH2_RATIO[k],
+                signal_mv: u16_of(ratio * FRESH2_S5V_MV as f64),
+                status: st,
+                readings: FRESH2_READINGS[k],
+            };
+        }
+        let at = tank_input(k, 0) as usize;
+        b.input[at..at + TANK_INPUTS as usize].copy_from_slice(&q.encode());
+    }
+    b.input[INPUT_STATUS as usize] = ST_MCP | ST_SCL | if tilted { ST_TILT } else { 0 };
+    b.input[INPUT_AUX_MV as usize] = FRESH2_AUX_MV;
+    b.input[INPUT_AUX_RATIO as usize] = u16_of(FRESH2_AUX_MV as f64 * 10000.0 / FRESH2_S5V_MV as f64);
+    b.input[INPUT_S5V_MV as usize] = FRESH2_S5V_MV;
+    b.input[INPUT_PITCH as usize] = pitch as u16;
+    b.input[INPUT_ROLL as usize] = roll as u16;
+    for (k, &x) in FRESH2_ANGLES.iter().enumerate() {
+        b.input[INPUT_ANGLE as usize + k] = x as u16;
+    }
+    b.input[INPUT_TEMP as usize] = FRESH2_TEMP as u16;
+    b.input[INPUT_SCL_STATUS as usize] = 0;
+    b.input[INPUT_MOTION as usize] = FRESH2_MOTION;
+    let (on, blink) = led_pattern(&s, pitch, roll, true, &mut [Zone::Level; 2]);
+    let leds = led_bits(on, blink, false);
+    b.input[INPUT_LEDS as usize] = leds;
+    b.discrete[DISC_PUMP as usize] = false;
+    b.discrete[DISC_MOVING as usize] = false;
+    for n in 0..OUTS {
+        b.discrete[DISC_OUT as usize + n] = boards::bit(leds, n);
+    }
 }
 
 fn dc3_after_write(b: &mut RegisterBank) {

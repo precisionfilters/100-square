@@ -217,6 +217,142 @@ fn level16_tanks_over_the_wire() {
 }
 
 #[test]
+fn fresh2_over_the_wire() {
+    use boards::fresh2::{self, Inputs, Settings};
+    let (mut m, s) = rig(BoardType::Fresh2, 11);
+    let read = |m: &mut Master| Inputs::decode(&m.read_input(11, 0, fresh2::INPUTS).unwrap()).unwrap();
+    assert_eq!(m.read_input(11, 103, 1).unwrap(), vec![11]);
+    let h = m.read_holding(11, 0, fresh2::HOLDING).unwrap();
+    assert_eq!(Settings::decode(&h), Some(Settings::default()));
+    // nothing past input 28 / holding 69 / discrete 9, no coils
+    assert_eq!(m.read_input(11, 0, 30).unwrap_err().exception_code(), Some(2));
+    assert_eq!(m.read_holding(11, 0, 71).unwrap_err().exception_code(), Some(2));
+    assert_eq!(m.read_discrete(11, 0, 11).unwrap_err().exception_code(), Some(2));
+    assert_eq!(m.read_coils(11, 0, 1).unwrap_err().exception_code(), Some(2));
+
+    // simulated: about 90 mm over sensor 1 and 30 mm over sensor 2, pitch +1.52, roll -0.38
+    let i = read(&mut m);
+    assert_eq!(i.status, fresh2::ST_MCP | fresh2::ST_SCL);
+    let (t1, t2) = (i.tanks[0], i.tanks[1]);
+    assert_eq!((t1.status, t2.status), (fresh2::FS_OK, fresh2::FS_OK));
+    assert_eq!((t1.head, t1.depth, t1.volume, t1.percent, t1.ratio), (900, 900, 241, 708, 2412));
+    assert_eq!((t2.head, t2.depth, t2.volume, t2.percent, t2.ratio), (300, 300, 80, 236, 1471));
+    assert_eq!((t1.signal_mv, t2.signal_mv), (1211, 738));
+    assert_eq!((i.pitch, i.roll, i.angle), (152, -38, [152, -38, 8985]));
+    assert_eq!((i.aux_mv, i.aux_ratio, i.s5v_mv), (1234, 2458, 5020));
+    // panel: OUT1 blinks (the + end of the width axis low, between the bands), OUT6 on (rear low, far)
+    assert_eq!(i.leds, 0x0121);
+    let d = m.read_discrete(11, 0, fresh2::DISCRETE).unwrap();
+    assert_eq!(d, vec![false, false, true, false, false, false, false, true, false, false]);
+
+    // learn the tilt zero: pitch and roll 0, both greens
+    m.write_register(11, fresh2::HOLD_COMMAND, fresh2::CMD_TILT_ZERO).unwrap();
+    assert_eq!(m.read_holding(11, fresh2::HOLD_ZERO, 3).unwrap(), vec![152, (-38i16) as u16, 8985]);
+    assert_eq!(m.read_holding(11, fresh2::HOLD_COMMAND, 1).unwrap(), vec![0]);
+    let i = read(&mut m);
+    assert_eq!((i.pitch, i.roll, i.leds), (0, 0, 0x0012));
+    // level: the head at the sensor is the depth
+    assert_eq!((i.tanks[0].depth, i.tanks[0].head), (900, 900));
+    // a tilt limit of 0.1 deg with the zero back at 0: tilted (status bit 4, tank bit 2)
+    m.write_registers(11, fresh2::HOLD_ZERO, &[0, 0, 0]).unwrap();
+    m.write_register(11, fresh2::HOLD_TILT_LIMIT, 1).unwrap();
+    let i = read(&mut m);
+    assert!(i.flag(4) && i.tanks[0].flag(2) && i.tanks[1].flag(2));
+    m.write_register(11, fresh2::HOLD_TILT_LIMIT, 30).unwrap();
+    assert!(!read(&mut m).flag(4));
+
+    // LED modes: manual bits 0x85 -> OUT1, OUT3, OUT8; off keeps only OUT7 / OUT8
+    m.write_registers(11, fresh2::HOLD_LED_MODE, &[fresh2::LED_MANUAL, 0x85]).unwrap();
+    assert_eq!(read(&mut m).leds, 0x0085);
+    m.write_registers(11, fresh2::HOLD_LED_MODE, &[fresh2::LED_OFF, 0xC5]).unwrap();
+    assert_eq!(read(&mut m).leds, 0x00C0);
+    assert_eq!(m.read_discrete(11, 2, 8).unwrap(), vec![false, false, false, false, false, false, true, true]);
+    m.write_registers(11, fresh2::HOLD_LED_MODE, &[fresh2::LED_LEVEL, 0]).unwrap();
+
+    // bands: the level band must stay below the near band
+    assert_eq!(m.write_register(11, fresh2::HOLD_LEVEL_BAND, 100).unwrap_err().exception_code(), Some(3));
+    assert_eq!(m.write_register(11, fresh2::HOLD_NEAR_BAND, 30).unwrap_err().exception_code(), Some(3));
+    // widening both past the old near band in one block (level first) is refused and changes nothing ...
+    let e = m.write_registers(11, fresh2::HOLD_LEVEL_BAND, &[200, 300]).unwrap_err();
+    assert_eq!(e.exception_code(), Some(3));
+    assert_eq!(m.read_holding(11, fresh2::HOLD_LEVEL_BAND, 2).unwrap(), vec![30, 100]);
+    // ... near band first works
+    m.write_register(11, fresh2::HOLD_NEAR_BAND, 300).unwrap();
+    m.write_register(11, fresh2::HOLD_LEVEL_BAND, 200).unwrap();
+    assert_eq!(m.read_holding(11, fresh2::HOLD_LEVEL_BAND, 2).unwrap(), vec![200, 300]);
+
+    // out-of-range settings and unknown commands: exception 03
+    let neg = |v: i16| v as u16;
+    for (a, v) in [
+        (0, 6), (2, neg(-9001)), (5, 0), (5, 101), (6, 1001), (7, 3601), (8, 0), (8, 5), (9, 2), (10, 0), (10, 17),
+        (11, 4), (11, 98), (12, 3), (13, 256), (16, 0), (16, 101), (17, 1441),
+        (18, 2), (19, 99), (20, 5001), (21, neg(-5001)), (22, 5001), (23, 1), (23, 11), (49, 11),
+    ] {
+        assert_eq!(m.write_register(11, a, v).unwrap_err().exception_code(), Some(3), "holding {} = {}", a, v);
+    }
+
+    // a three-point fill table on tank 1: 0 mm 0, 50 mm 10.0, 127 mm 34.0
+    let t1 = fresh2::tank_reg(0, 0);
+    m.write_register(11, t1 + fresh2::T_POINTS, 3).unwrap();
+    m.write_registers(11, t1 + fresh2::T_DEPTH, &[0, 500, 1270]).unwrap();
+    m.write_registers(11, t1 + fresh2::T_VOLUME, &[0, 100, 340]).unwrap();
+    let t = read(&mut m).tanks[0];
+    // 89.96 mm (tilted again: the zero is back at 0): 10.0 + 24.0 x 39.96 / 77 = 22.45
+    assert_eq!((t.volume, t.percent, t.status), (225, 660, fresh2::FS_OK));
+    // not increasing: volume 0, status bit 6
+    m.write_register(11, t1 + fresh2::T_DEPTH + 2, 400).unwrap();
+    let t = read(&mut m).tanks[0];
+    assert_eq!((t.volume, t.percent, t.status), (0, 0, fresh2::FS_OK | fresh2::FS_TABLE));
+    m.write_register(11, t1 + fresh2::T_DEPTH + 2, 800).unwrap();
+    // above the top point (80 mm = 34.0)
+    let t = read(&mut m).tanks[0];
+    assert_eq!((t.volume, t.percent, t.status), (340, 1000, fresh2::FS_OK | fresh2::FS_OVER));
+
+    // zero tank 1 (empty): the head reads 0
+    m.write_register(11, fresh2::HOLD_COMMAND, fresh2::cmd_zero(0)).unwrap();
+    assert_eq!(m.read_holding(11, t1 + fresh2::T_ZERO, 1).unwrap(), vec![2412]);
+    let t = read(&mut m).tanks[0];
+    assert_eq!((t.head, t.depth, t.volume, t.percent), (0, 0, 0, 0));
+
+    // tank 2 out of use: reads 0, status bit 7, and can't be zeroed
+    let t2 = fresh2::tank_reg(1, 0);
+    m.write_register(11, t2 + fresh2::T_IN_USE, 0).unwrap();
+    let t = read(&mut m).tanks[1];
+    assert_eq!(t, fresh2::Tank { status: fresh2::FS_UNUSED, ..Default::default() });
+    assert_eq!(m.write_register(11, fresh2::HOLD_COMMAND, fresh2::cmd_zero(1)).unwrap_err().exception_code(), Some(3));
+    assert_eq!(m.read_holding(11, t2 + fresh2::T_ZERO, 1).unwrap(), vec![1000]);
+
+    // command 99: defaults back, the register reads 0
+    m.write_register(11, fresh2::HOLD_COMMAND, fresh2::CMD_DEFAULTS).unwrap();
+    let h = m.read_holding(11, 0, fresh2::HOLDING).unwrap();
+    assert_eq!(Settings::decode(&h), Some(Settings::default()));
+    assert_eq!(h[11], 0);
+    assert_eq!(read(&mut m).leds, 0x0121);
+    assert_eq!(s.lock().unwrap().bank.holding[11], 0);
+}
+
+#[test]
+fn self_test_catches_wrong_fresh2_leds() {
+    // a fresh2 whose panel shows OUT1 steady and nothing on the length axis
+    let slave = Arc::new(Mutex::new(SimSlave::new(BoardType::Fresh2, 1)));
+    let s2 = slave.clone();
+    let t = MemoryTransport::new(Box::new(move |f: &[u8]| {
+        let mut s = s2.lock().unwrap();
+        let r = s.handle(f);
+        s.bank.input[boards::fresh2::INPUT_LEDS as usize] = 0x0001;
+        s.bank.discrete[2..10].copy_from_slice(&[true, false, false, false, false, false, false, false]);
+        r
+    }));
+    let mut m = Master::new(Box::new(t)).with_timeout(Duration::from_millis(5)).with_retries(0);
+    let checks = selftest::run(&mut m, 1, BoardType::Fresh2, &mut |_| {});
+    let leds = checks.iter().find(|c| c.name.starts_with("LED outputs")).unwrap();
+    assert!(!leds.passed, "{}", leds.detail);
+    assert!(leds.detail.contains("width axis at -0.38"), "{}", leds.detail);
+    let others: Vec<_> = checks.iter().filter(|c| !c.passed && !c.name.starts_with("LED outputs")).collect();
+    assert!(others.is_empty(), "{:?}", others);
+}
+
+#[test]
 fn ui2_text_over_the_wire() {
     let (mut m, _) = rig(BoardType::Ui2, 1);
     // power-up text first

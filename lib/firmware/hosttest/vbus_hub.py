@@ -2,7 +2,7 @@
 
 Connects to the running virtual boards (build/vboard_<board>.exe, each at
 address 1 on its own port), gives each the address of its board type (io16 1,
-tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, level16 12) by writing holding
+tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, fresh2 11, level16 12) by writing holding
 register 100, then serves them all on
 one TCP port: every request goes to every board, and the one whose address
 matches answers, just like a real bus.
@@ -15,7 +15,7 @@ import struct
 import sys
 import time
 
-BOARDS = [(5021, 1), (5022, 2), (5023, 3), (5025, 5), (5026, 6), (5027, 7), (5028, 12)]
+BOARDS = [(5021, 1), (5022, 2), (5023, 3), (5025, 5), (5026, 6), (5027, 7), (5028, 12), (5029, 11)]
 LISTEN = int(sys.argv[1]) if len(sys.argv) > 1 else 5020
 
 

@@ -1,11 +1,11 @@
 //! Scripted board checks. They never change the Modbus address or baud rate,
 //! never touch bat1 calibration or state of charge (nor ac2 calibration,
-//! energy or min/max, nor dc3 calibration, shunt ratings or counters), and put
-//! back every value they change.
+//! energy or min/max, nor dc3 calibration, shunt ratings or counters, nor
+//! fresh2's tilt or tank zeros), and put back every value they change.
 
 use std::time::Duration;
 
-use crate::boards::{self, BoardType, SharedInfo, ac2, bat1, dc3, level16, ui2};
+use crate::boards::{self, BoardType, SharedInfo, ac2, bat1, dc3, fresh2, level16, ui2};
 use crate::modbus::{Master, ModbusError, Table};
 
 /// One step of a self test.
@@ -126,6 +126,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
         BoardType::Bat1 => 13, // low SoC alarm (not calibration)
         BoardType::Ac2 => ac2::HOLD_IMBALANCE,
         BoardType::Dc3 => dc3::S_UNDER_V, // CH1 under-voltage alarm (not calibration)
+        BoardType::Fresh2 => fresh2::HOLD_STILL,
         BoardType::Level16 => level16::HOLD_SLOSH,
     };
     let s = holding_round_trip(r.m, slave, reg);
@@ -137,6 +138,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
         BoardType::Ui2 => Some((ui2::HOLD_EDGES, 5)),
         BoardType::Ac2 => Some((ac2::HOLD_WINDOW, ac2::WINDOW_MAX + 1)),
         BoardType::Dc3 => Some((dc3::HOLD_AVG, 2048)),
+        BoardType::Fresh2 => Some((fresh2::HOLD_AVERAGING, 17)),
         BoardType::Level16 => Some((level16::HOLD_TANK, level16::TANKS as u16 + 1)),
         _ => None,
     };
@@ -306,6 +308,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
             });
             r.step("Measurements decode and agree with the status bits", s);
         }
+        BoardType::Fresh2 => fresh2_checks(&mut r),
         BoardType::Level16 => level16_checks(&mut r),
         BoardType::Io16 => {}
     }
@@ -381,6 +384,196 @@ fn level16_checks(r: &mut Runner<'_>) {
         Ok(parts.join(", "))
     });
     r.step("Levels, counts and faults agree with the wet bits and tanks", s);
+}
+
+fn fresh2_checks(r: &mut Runner<'_>) {
+    use fresh2::*;
+    let slave = r.slave;
+    let settings = r.m.read_holding(slave, 0, HOLDING).map_err(me).and_then(|v| {
+        if v[HOLD_COMMAND as usize] != 0 {
+            return Err(format!("command register reads {}", v[HOLD_COMMAND as usize]));
+        }
+        let s = Settings::decode(&v).expect("70 registers");
+        if let Err((a, x)) = s.check() {
+            return Err(format!("holding {} = {} is outside its range (or the level band is not below the near band)", a, x));
+        }
+        Ok(s)
+    });
+    let s = settings.as_ref().map(|s| {
+        format!(
+            "command 0, holding 0-69 within their ranges, axes {} / {}, LED mode {}, tanks in use {} / {}",
+            axis_name(s.axis_length),
+            axis_name(s.axis_width),
+            s.led_mode,
+            s.tanks[0].in_use,
+            s.tanks[1].in_use
+        )
+    });
+    r.step("Command register reads 0, settings in range", s.map_err(|e| e.clone()));
+
+    let s = invalid_value(r.m, slave, HOLD_COMMAND, 4);
+    r.step("Unknown command 4 to holding 11 is refused", s);
+
+    let Ok(set) = settings else { return };
+    // the level band must stay below the near band
+    let s = invalid_value(r.m, slave, HOLD_LEVEL_BAND, set.near_band);
+    r.step(&format!("Level band {} (= the near band) to holding 14 is refused", set.near_band), s);
+
+    let disc = r.m.read_discrete(slave, 0, DISCRETE).map_err(me);
+    let inputs = r.m.read_input(slave, 0, INPUTS).map_err(me).map(|v| Inputs::decode(&v).expect("29 registers"));
+    let both = disc.and_then(|d| inputs.map(|i| (d, i)));
+    let s = both.as_ref().map_err(|e| e.clone()).and_then(|(d, i)| fresh2_status_check(d, i));
+    r.step("Status bits agree with the discrete inputs and readings", s);
+    let s = both.as_ref().map_err(|e| e.clone()).and_then(|(_, i)| fresh2_tank_check(i, &set));
+    r.step("Tank readings agree with their status and settings", s);
+    let s = both.as_ref().map_err(|e| e.clone()).and_then(|(_, i)| fresh2_led_check(i, &set));
+    r.step("LED outputs agree with the mode, bands and angles", s);
+}
+
+fn fresh2_status_check(d: &[bool], i: &fresh2::Inputs) -> Step {
+    use fresh2::*;
+    if d[DISC_PUMP as usize] != i.flag(3) || d[DISC_MOVING as usize] != i.flag(2) {
+        return Err(format!("pump / moving: discrete {} / {}, status bits {} / {}", d[0], d[1], i.flag(3), i.flag(2)));
+    }
+    let outs = (0..OUTS).fold(0u16, |a, n| a | ((d[DISC_OUT as usize + n] as u16) << n));
+    if outs != i.leds & 0xFF {
+        return Err(format!("discrete 2-9 = {:#04x} but input 28 = {:#06x}", outs, i.leds));
+    }
+    if !i.flag(1) && (i.angle != [0; 3] || i.pitch != 0 || i.roll != 0 || i.temp != 0 || i.motion_mg != 0) {
+        return Err("SCL3300 not answering but the angles, temperature or motion are not 0".into());
+    }
+    if i.flag(0) {
+        // S5V bit: outside 4.5-5.5 V (allow the mV rounding at the edges)
+        let v = i.s5v_mv;
+        if (!(4490..=5510).contains(&v) && !i.flag(5)) || ((4510..=5490).contains(&v) && i.flag(5)) {
+            return Err(format!("S5V {} mV but status bit 5 (S5V outside 4.5-5.5 V) is {}", v, i.flag(5)));
+        }
+    } else if i.flag(5) {
+        return Err("status bit 5 (S5V) set while the MCP3424 is not answering".into());
+    }
+    Ok(format!(
+        "status {:#04x}, S5V {} mV, AUX {} mV, pitch {:+.2}\u{b0}, roll {:+.2}\u{b0}, motion {} mg",
+        i.status,
+        i.s5v_mv,
+        i.aux_mv,
+        i.pitch_deg(),
+        i.roll_deg(),
+        i.motion_mg
+    ))
+}
+
+fn fresh2_tank_check(i: &fresh2::Inputs, set: &fresh2::Settings) -> Step {
+    use fresh2::*;
+    let mut parts = Vec::new();
+    for (k, (t, ts)) in i.tanks.iter().zip(set.tanks.iter()).enumerate() {
+        let n = k + 1;
+        if ts.in_use == 0 {
+            if *t != (Tank { status: FS_UNUSED, ..Default::default() }) {
+                return Err(format!("tank {} not in use but reads {:?}", n, t));
+            }
+            parts.push(format!("tank {} not in use", n));
+            continue;
+        }
+        if !t.in_use() {
+            return Err(format!("tank {} is in use (holding {}) but its status says not in use", n, tank_reg(k, T_IN_USE)));
+        }
+        if !t.ok() {
+            if t.volume != 0 || t.percent != 0 || t.depth != 0 || t.head != 0 || t.ratio != 0 {
+                return Err(format!("tank {} has no reading but volume / percent / depth / head / ratio are not all 0", n));
+            }
+            parts.push(format!("tank {} no reading ({} mV)", n, t.signal_mv));
+            continue;
+        }
+        if t.percent > 1000 {
+            return Err(format!("tank {} percent {} > 1000", n, t.percent));
+        }
+        if !(500..=9500).contains(&t.ratio) {
+            return Err(format!("tank {} reads OK with a ratio of {:.4} (missing below 0.05, above 0.95)", n, t.ratio_value()));
+        }
+        if ts.table_ok() == t.flag(6) {
+            return Err(format!("tank {} status bit 6 (table not increasing) is {}, but the table is {}", n, t.flag(6), if ts.table_ok() { "fine" } else { "not increasing" }));
+        }
+        if t.flag(6) && (t.volume != 0 || t.percent != 0) {
+            return Err(format!("tank {} fill table not increasing but volume {} / percent {}", n, t.volume, t.percent));
+        }
+        if !t.flag(6) && !t.flag(1) {
+            let lo = ts.volume[0].saturating_sub(1);
+            let hi = ts.top_volume().saturating_add(1);
+            if !(lo..=hi).contains(&t.volume) {
+                return Err(format!("tank {} volume {} outside the fill table's {}-{}", n, t.volume, ts.volume[0], ts.top_volume()));
+            }
+            if t.flag(4) && t.percent != 1000 {
+                return Err(format!("tank {} above the top point but {:.1} %", n, t.percent_value()));
+            }
+        }
+        parts.push(format!("tank {} {:.1} ({:.1} %, depth {:.1} mm)", n, t.volume_units(), t.percent_value(), t.depth_mm()));
+    }
+    Ok(parts.join(", "))
+}
+
+fn fresh2_led_check(i: &fresh2::Inputs, set: &fresh2::Settings) -> Step {
+    use fresh2::*;
+    if i.flag(7) {
+        return if i.leds == 0 { Ok("LEDs timed out (auto-off): all dark".into()) } else { Err(format!("LEDs timed out but input 28 = {:#06x}", i.leds)) };
+    }
+    let driven = i.leds as u8;
+    let blink = (i.leds >> 8) as u8;
+    let man = set.led_manual as u8;
+    if blink & !driven != 0 {
+        return Err(format!("input 28 = {:#06x}: blinking outputs that are not driven", i.leds));
+    }
+    if driven & OUT_SPARE != man & OUT_SPARE || blink & OUT_SPARE != 0 {
+        return Err(format!("OUT7 / OUT8 driven {:#04x}, holding 13 bits 6 / 7 = {:#04x}", driven & OUT_SPARE, man & OUT_SPARE));
+    }
+    let main = driven & 0x3F;
+    match set.led_mode {
+        LED_OFF if main != 0 => Err(format!("LED mode off but OUT1-6 = {:#04x}", main)),
+        LED_OFF => Ok("mode off: OUT1-6 dark".into()),
+        LED_MANUAL if main != man & 0x3F || blink != 0 => {
+            Err(format!("manual mode: OUT1-6 = {:#04x} (blinking {:#04x}), holding 13 = {:#04x}", main, blink, man))
+        }
+        LED_MANUAL => Ok(format!("manual mode: OUT1-6 follow holding 13 = {:#04x}", man)),
+        _ => {
+            if main == OUT_GREENS && blink == OUT_GREENS {
+                if i.pitch != 0 || i.roll != 0 || i.angle != [0; 3] {
+                    return Err("both greens blink (no tilt reading) but the angles are not 0".into());
+                }
+                return Ok("no tilt reading: both greens blink".into());
+            }
+            if !i.flag(1) {
+                return Err(format!("SCL3300 not answering but OUT1-6 = {:#04x} (blinking {:#04x}), not both greens blinking", main, blink));
+            }
+            let mut parts = Vec::new();
+            for (k, (axis, a)) in [("width", i.roll), ("length", i.pitch)].into_iter().enumerate() {
+                let bits = (main >> (3 * k)) & 7;
+                let bl = (blink >> (3 * k)) & 7;
+                let shown = match (bits, bl) {
+                    (0b010, 0) => Zone::Level,
+                    (0b001 | 0b100, 0) => Zone::Far,
+                    (0b001, 0b001) | (0b100, 0b100) => Zone::Near,
+                    _ => return Err(format!("{} axis: OUT{}-{} = {:03b} (blinking {:03b}): not one LED", axis, 3 * k + 1, 3 * k + 3, bits, bl)),
+                };
+                if shown != Zone::Level {
+                    let want = if a > 0 { 0b100 } else { 0b001 };
+                    if bits != want {
+                        return Err(format!("{} axis at {:+.2}\u{b0}: the red on the wrong side lit", axis, a as f64 / 100.0));
+                    }
+                }
+                if led_zone(shown, a as i32, set.level_band, set.near_band) != shown {
+                    return Err(format!(
+                        "{} axis at {:+.2}\u{b0} shows {:?}, bands {:.2}\u{b0} / {:.2}\u{b0}",
+                        axis,
+                        a as f64 / 100.0,
+                        shown,
+                        set.level_band as f64 / 100.0,
+                        set.near_band as f64 / 100.0
+                    ));
+                }
+                parts.push(format!("{} {:+.2}\u{b0} {:?}", axis, a as f64 / 100.0, shown));
+            }
+            Ok(format!("level indicator: {}", parts.join(", ")))
+        }
+    }
 }
 
 fn holding_round_trip(m: &mut Master, slave: u8, reg: u16) -> Step {

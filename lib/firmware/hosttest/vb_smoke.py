@@ -24,11 +24,12 @@ time.sleep(0.1)
 r = txn(s, bytes([4, 0, 100, 0, 4]))
 ver, ok, bad, board = struct.unpack(">4H", r[3:11])
 print(f"version {ver >> 8}.{ver & 0xFF}  frames ok {ok}  bad {bad}  board type {board}")
-r = txn(s, bytes([15, 0, 0, 0, 7, 1, 0x55]))        # OUT1,3,5,7 on
-print("write coils ->", r.hex(" "))
-time.sleep(0.1)
-r = txn(s, bytes([2, 0, 0, 0, 7]))
-print("discrete inputs (loopback of OUT1-7):", f"{r[3]:07b}"[::-1])
+if board in (1, 2, 3, 5):                              # the boards with coils (outputs)
+    r = txn(s, bytes([15, 0, 0, 0, 7, 1, 0x55]))    # OUT1,3,5,7 on
+    print("write coils ->", r.hex(" "))
+    time.sleep(0.1)
+    r = txn(s, bytes([2, 0, 0, 0, 7]))
+    print("discrete inputs (loopback of OUT1-7):", f"{r[3]:07b}"[::-1])
 if board == 2:
     r = txn(s, bytes([4, 0, 1, 0, 12]))
     v = struct.unpack(">12h", r[3:27])
@@ -68,3 +69,13 @@ if board == 6:
         print(f"status {v[0]:016b}  V {v[1]/10:.1f} {v[2]/10:.1f}  I {v[3]/100:.2f} {v[4]/100:.2f}  N {v[5]/100:.2f}  "
               f"P {sx(v[6])} {sx(v[7])} W  PF {sx(v[10])/1000:.3f} {sx(v[11])/1000:.3f}  f {v[12]/100:.2f}  "
               f"ph {sx(v[13])/10:.1f}  E {v[14] << 16 | v[15]} {v[16] << 16 | v[17]} Wh  sup {v[20]/100:.2f} V  win {v[21]}")
+if board == 11:
+    for _ in range(8):
+        time.sleep(6)
+        r = txn(s, bytes([4, 0, 0, 0, 29]))
+        v = struct.unpack(">29H", r[3:61])
+        sx = lambda x: x - 65536 if x > 32767 else x
+        tanks = "  ".join(f"T{n + 1} {sx(v[3 + 8 * n]) / 10:5.1f} mm {v[1 + 8 * n] / 10:3.1f} gal "
+                          f"{v[2 + 8 * n] / 10:5.1f} % st {v[7 + 8 * n]:06b}" for n in range(2))
+        print(f"status {v[0]:08b}  {tanks}  AUX {v[17]} mV  S5V {v[19]} mV  pitch {sx(v[20]) / 100:+.2f}  "
+              f"roll {sx(v[21]) / 100:+.2f}  T {sx(v[25]) / 10:.1f} C  motion {v[27]} mg  LEDs {v[28]:04x}")
