@@ -63,10 +63,10 @@ pub enum BoardType {
     Io16 = 1,
     Tc4 = 2,
     Ui2 = 3,
-    Level8 = 4,
     Bat1 = 5,
     Ac2 = 6,
     Dc3 = 7,
+    Level16 = 12,
 }
 
 impl BoardType {
@@ -74,10 +74,10 @@ impl BoardType {
         BoardType::Io16,
         BoardType::Tc4,
         BoardType::Ui2,
-        BoardType::Level8,
         BoardType::Bat1,
         BoardType::Ac2,
         BoardType::Dc3,
+        BoardType::Level16,
     ];
 
     pub fn from_code(code: u16) -> Option<Self> {
@@ -85,10 +85,10 @@ impl BoardType {
             1 => Some(BoardType::Io16),
             2 => Some(BoardType::Tc4),
             3 => Some(BoardType::Ui2),
-            4 => Some(BoardType::Level8),
             5 => Some(BoardType::Bat1),
             6 => Some(BoardType::Ac2),
             7 => Some(BoardType::Dc3),
+            12 => Some(BoardType::Level16),
             _ => None,
         }
     }
@@ -102,10 +102,10 @@ impl BoardType {
             BoardType::Io16 => "io16",
             BoardType::Tc4 => "tc4",
             BoardType::Ui2 => "ui2",
-            BoardType::Level8 => "level8",
             BoardType::Bat1 => "bat1",
             BoardType::Ac2 => "ac2",
             BoardType::Dc3 => "dc3",
+            BoardType::Level16 => "level16",
         }
     }
 
@@ -115,10 +115,10 @@ impl BoardType {
             BoardType::Io16 => Layout { coils: 16, discrete: 7, input: 1, holding: 3 },
             BoardType::Tc4 => Layout { coils: 8, discrete: 8, input: 13, holding: 3 },
             BoardType::Ui2 => Layout { coils: 8, discrete: 10, input: 14, holding: 50 },
-            BoardType::Level8 => Layout { coils: 0, discrete: 8, input: 12, holding: 12 },
             BoardType::Bat1 => Layout { coils: 8, discrete: 7, input: 14, holding: 28 },
             BoardType::Ac2 => Layout { coils: 0, discrete: 16, input: 26, holding: 14 },
             BoardType::Dc3 => Layout { coils: 0, discrete: 24, input: 49, holding: 32 },
+            BoardType::Level16 => Layout { coils: 0, discrete: 16, input: 28, holding: 36 },
         }
     }
 }
@@ -471,94 +471,6 @@ pub mod ui2 {
                 self.debounce_ms,
                 self.size,
             ]
-        }
-    }
-}
-
-// ---- level8 -----------------------------------------------------------------
-
-pub mod level8 {
-    use super::*;
-
-    pub const PROBES: usize = 8;
-    pub const HOLD_THRESHOLD: u16 = 0;
-    pub const HOLD_HYSTERESIS: u16 = 8;
-    pub const HOLD_SLOSH: u16 = 9;
-    pub const HOLD_DRIVE_HZ: u16 = 10;
-    pub const HOLD_PROBES_FITTED: u16 = 11;
-    pub const ADC_MAX: u16 = 4095;
-    pub const DRIVE_HZ_MIN: u16 = 100;
-    pub const DRIVE_HZ_MAX: u16 = 2000;
-
-    /// ADC counts to volts peak to peak (4095 = 3.3 V).
-    pub fn counts_to_vpp(counts: u16) -> f64 {
-        counts as f64 * 3.3 / 4095.0
-    }
-
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct Inputs {
-        pub wet: [bool; PROBES],
-        pub fault: [bool; PROBES],
-        pub changing: [bool; PROBES],
-        pub level: u16,
-        pub swing: [u16; PROBES],
-    }
-
-    impl Inputs {
-        /// Decode input registers 0-11.
-        pub fn decode(r: &[u16]) -> Option<Self> {
-            if r.len() < 12 {
-                return None;
-            }
-            Some(Inputs {
-                wet: std::array::from_fn(|i| bit(r[0], i)),
-                fault: std::array::from_fn(|i| bit(r[1], i)),
-                changing: std::array::from_fn(|i| bit(r[2], i)),
-                level: r[3],
-                swing: std::array::from_fn(|i| r[4 + i]),
-            })
-        }
-    }
-
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub struct Settings {
-        pub thresholds: [u16; PROBES],
-        pub hysteresis_pct: u16,
-        /// 0.1 s.
-        pub slosh: u16,
-        pub drive_hz: u16,
-        pub probes_fitted: u16,
-    }
-
-    impl Settings {
-        /// Decode holding registers 0-11.
-        pub fn decode(h: &[u16]) -> Option<Self> {
-            if h.len() < 12 {
-                return None;
-            }
-            Some(Settings {
-                thresholds: std::array::from_fn(|i| h[i]),
-                hysteresis_pct: h[8],
-                slosh: h[9],
-                drive_hz: h[10],
-                probes_fitted: h[11],
-            })
-        }
-        pub fn encode(&self) -> [u16; 12] {
-            let mut h = [0u16; 12];
-            h[..8].copy_from_slice(&self.thresholds);
-            h[8] = self.hysteresis_pct;
-            h[9] = self.slosh;
-            h[10] = self.drive_hz;
-            h[11] = self.probes_fitted;
-            h
-        }
-        pub fn slosh_s(&self) -> f64 {
-            self.slosh as f64 / 10.0
-        }
-        /// Level a wet probe must drop below to read dry again.
-        pub fn dry_threshold(&self, probe: usize) -> u16 {
-            ((self.thresholds[probe] as u32 * self.hysteresis_pct as u32) / 100) as u16
         }
     }
 }
@@ -1342,6 +1254,205 @@ pub mod dc3 {
         /// Commands that lose data or calibration and need a confirmation.
         pub fn is_destructive(self) -> bool {
             !matches!(self, Command::ClearOverCurrent)
+        }
+    }
+}
+
+// ---- level16 ----------------------------------------------------------------
+
+pub mod level16 {
+    use super::*;
+
+    pub const PROBES: usize = 16;
+    pub const TANKS: usize = 4;
+
+    /// Input registers.
+    pub const INPUT_WET: u16 = 0;
+    pub const INPUT_FAULT: u16 = 1;
+    pub const INPUT_CHANGING: u16 = 2;
+    /// 3-6: tank 1-4 level.
+    pub const INPUT_LEVEL: u16 = 3;
+    /// 7-10: probes in tank 1-4.
+    pub const INPUT_COUNT: u16 = 7;
+    pub const INPUT_TANK_FAULT: u16 = 11;
+    /// 12-27: raw swing of probe 1-16.
+    pub const INPUT_SWING: u16 = 12;
+    pub const INPUTS: u16 = 28;
+
+    /// Holding registers.
+    pub const HOLD_THRESHOLD: u16 = 0;
+    pub const HOLD_TANK: u16 = 16;
+    pub const HOLD_HYSTERESIS: u16 = 32;
+    pub const HOLD_SLOSH: u16 = 33;
+    pub const HOLD_DRIVE_HZ: u16 = 34;
+    pub const HOLD_COMMAND: u16 = 35;
+    /// Holding 0-34 are settings (saved in flash); 35 is the command.
+    pub const SETTINGS: usize = 35;
+    pub const HOLDING: u16 = 36;
+    /// Holding 35: load the default settings.
+    pub const CMD_DEFAULTS: u16 = 99;
+
+    pub const ADC_MAX: u16 = 4095;
+    pub const THRESHOLD_MIN: u16 = 1;
+    pub const HYSTERESIS_MIN: u16 = 1;
+    pub const HYSTERESIS_MAX: u16 = 100;
+    pub const DRIVE_HZ_MIN: u16 = 100;
+    pub const DRIVE_HZ_MAX: u16 = 2000;
+    pub const DEFAULT_THRESHOLD: u16 = 300;
+    pub const DEFAULT_HYSTERESIS: u16 = 70;
+    pub const DEFAULT_SLOSH: u16 = 20;
+    pub const DEFAULT_DRIVE_HZ: u16 = 1000;
+
+    /// Default tank of a probe (0-based): probes 1-4 tank 1, 5-8 tank 2, ...
+    pub fn default_tank(probe: usize) -> u16 {
+        (probe / 4 + 1) as u16
+    }
+
+    /// ADC counts to volts peak to peak (4095 = 3.3 V).
+    pub fn counts_to_vpp(counts: u16) -> f64 {
+        counts as f64 * 3.3 / 4095.0
+    }
+
+    /// Probes (0-based) of tank `t` (1-4), bottom first.
+    pub fn tank_probes(tanks: &[u16; PROBES], t: u16) -> Vec<usize> {
+        (0..PROBES).filter(|&p| tanks[p] == t).collect()
+    }
+
+    /// Level of tank `t` (1-4) as the firmware works it out: its probes wet
+    /// from the bottom without a gap.
+    pub fn tank_level(wet: &[bool; PROBES], tanks: &[u16; PROBES], t: u16) -> u16 {
+        tank_probes(tanks, t).iter().take_while(|&&p| wet[p]).count() as u16
+    }
+
+    /// Probes (bits, bit 0 = probe 1) that read wet above a dry probe of their
+    /// tank. The firmware sets their fault bit once this lasts the slosh delay.
+    pub fn order_suspects(wet: &[bool; PROBES], tanks: &[u16; PROBES]) -> u16 {
+        let mut v = 0u16;
+        for t in 1..=TANKS as u16 {
+            let list = tank_probes(tanks, t);
+            let gap = tank_level(wet, tanks, t) as usize;
+            for (i, &p) in list.iter().enumerate() {
+                if wet[p] && i > gap {
+                    v |= 1 << p;
+                }
+            }
+        }
+        v
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Inputs {
+        pub wet: [bool; PROBES],
+        pub fault: [bool; PROBES],
+        pub changing: [bool; PROBES],
+        /// Tank 1-4: probes wet from the bottom (0-16).
+        pub level: [u16; TANKS],
+        /// Tank 1-4: number of probes in the tank (0-16).
+        pub count: [u16; TANKS],
+        /// Tank 1-4 has a probe with a probe-order fault.
+        pub tank_fault: [bool; TANKS],
+        pub swing: [u16; PROBES],
+    }
+
+    impl Inputs {
+        /// Decode input registers 0-27.
+        pub fn decode(r: &[u16]) -> Option<Self> {
+            if r.len() < INPUTS as usize {
+                return None;
+            }
+            Some(Inputs {
+                wet: std::array::from_fn(|i| bit(r[INPUT_WET as usize], i)),
+                fault: std::array::from_fn(|i| bit(r[INPUT_FAULT as usize], i)),
+                changing: std::array::from_fn(|i| bit(r[INPUT_CHANGING as usize], i)),
+                level: std::array::from_fn(|k| r[INPUT_LEVEL as usize + k]),
+                count: std::array::from_fn(|k| r[INPUT_COUNT as usize + k]),
+                tank_fault: std::array::from_fn(|k| bit(r[INPUT_TANK_FAULT as usize], k)),
+                swing: std::array::from_fn(|i| r[INPUT_SWING as usize + i]),
+            })
+        }
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct Settings {
+        pub thresholds: [u16; PROBES],
+        /// Tank of each probe: 0 none, 1-4.
+        pub tanks: [u16; PROBES],
+        pub hysteresis_pct: u16,
+        /// 0.1 s.
+        pub slosh: u16,
+        pub drive_hz: u16,
+    }
+
+    impl Default for Settings {
+        /// The firmware's defaults (what command 99 loads).
+        fn default() -> Self {
+            Settings {
+                thresholds: [DEFAULT_THRESHOLD; PROBES],
+                tanks: std::array::from_fn(default_tank),
+                hysteresis_pct: DEFAULT_HYSTERESIS,
+                slosh: DEFAULT_SLOSH,
+                drive_hz: DEFAULT_DRIVE_HZ,
+            }
+        }
+    }
+
+    impl Settings {
+        /// Decode holding registers 0-34.
+        pub fn decode(h: &[u16]) -> Option<Self> {
+            if h.len() < SETTINGS {
+                return None;
+            }
+            Some(Settings {
+                thresholds: std::array::from_fn(|i| h[HOLD_THRESHOLD as usize + i]),
+                tanks: std::array::from_fn(|i| h[HOLD_TANK as usize + i]),
+                hysteresis_pct: h[HOLD_HYSTERESIS as usize],
+                slosh: h[HOLD_SLOSH as usize],
+                drive_hz: h[HOLD_DRIVE_HZ as usize],
+            })
+        }
+        /// Holding registers 0-34.
+        pub fn encode(&self) -> [u16; SETTINGS] {
+            let mut h = [0u16; SETTINGS];
+            h[..PROBES].copy_from_slice(&self.thresholds);
+            h[PROBES..2 * PROBES].copy_from_slice(&self.tanks);
+            h[HOLD_HYSTERESIS as usize] = self.hysteresis_pct;
+            h[HOLD_SLOSH as usize] = self.slosh;
+            h[HOLD_DRIVE_HZ as usize] = self.drive_hz;
+            h
+        }
+        pub fn slosh_s(&self) -> f64 {
+            self.slosh as f64 / 10.0
+        }
+        /// Level a wet probe must drop below to read dry again.
+        pub fn dry_threshold(&self, probe: usize) -> u16 {
+            ((self.thresholds[probe] as u32 * self.hysteresis_pct as u32) / 100) as u16
+        }
+        /// Number of probes in tank `t` (1-4).
+        pub fn tank_count(&self, t: u16) -> u16 {
+            self.tanks.iter().filter(|&&x| x == t).count() as u16
+        }
+        /// Each setting within the range the firmware accepts; the first
+        /// offending holding register and its value otherwise.
+        pub fn check(&self) -> Result<(), (u16, u16)> {
+            for (a, &v) in self.encode().iter().enumerate() {
+                if !setting_ok(a as u16, v) {
+                    return Err((a as u16, v));
+                }
+            }
+            Ok(())
+        }
+    }
+
+    /// Whether the firmware accepts `v` in holding register `a` (0-35).
+    pub fn setting_ok(a: u16, v: u16) -> bool {
+        match a {
+            0..=15 => (THRESHOLD_MIN..=ADC_MAX).contains(&v),
+            16..=31 => v <= TANKS as u16,
+            HOLD_HYSTERESIS => (HYSTERESIS_MIN..=HYSTERESIS_MAX).contains(&v),
+            HOLD_SLOSH => true,
+            HOLD_DRIVE_HZ => (DRIVE_HZ_MIN..=DRIVE_HZ_MAX).contains(&v),
+            HOLD_COMMAND => v == 0 || v == CMD_DEFAULTS,
+            _ => false,
         }
     }
 }

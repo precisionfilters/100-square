@@ -10,12 +10,14 @@ Pico SDK.
   board and is searched first.
 - `build_vboards.sh`: builds `build/vboard_<board>.exe`, the real firmware
   running in real time with its RS485 port on TCP 127.0.0.1 (io16 5021,
-  tc4 5022, ui2 5023, level8 5024, bat1 5025, ac2 5026, dc3 5027, or give a port as
-  the first argument). `vboard_bus.c` is the real-time, socket-backed version of
-  `sim_bus.c`; each `vboard_<board>.c` simulates that board's inputs.
-- `vbus_hub.py`: puts all running virtual boards on one TCP port (5020) at
-  addresses 1-7 (io16, tc4, ui2, level8, bat1, ac2, dc3), like one shared bus.
-  Connect the test program to `127.0.0.1:5020` and scan 1-7.
+  tc4 5022, ui2 5023, bat1 5025, ac2 5026, dc3 5027, level16 5028,
+  or give a port as the first argument). `vboard_bus.c` is the real-time,
+  socket-backed version of `sim_bus.c`; each `vboard_<board>.c` simulates that
+  board's inputs.
+- `vbus_hub.py`: puts all running virtual boards on one TCP port (5020), each
+  at the address of its board type (io16 1, tc4 2, ui2 3, bat1 5,
+  ac2 6, dc3 7, level16 12), like one shared bus. Connect the test program to
+  `127.0.0.1:5020` and scan 1-12.
 - `vb_smoke.py PORT`: a quick Python check of a running virtual board.
 - For the full check, run the test program's headless self test against the
   virtual boards: from `../../../tools/square_test`,
@@ -29,10 +31,26 @@ dc3's three INA228s are emulated in `ina228_sim.c` (registers, conversions
 at the set averaging, the over-current limit compare and the ALERT line),
 shared by `test_dc3.c` and `vboard_dc3.c`.
 
-tank5's test (`test_tank5.c`, no virtual board yet) emulates the MCP3424
+fresh2's test (`test_fresh2.c`, no virtual board yet) emulates the MCP3424
 (one-shot 18-bit conversions of 266.7 ms, power-on config) and the SCL3300
 (32-bit off-frame SPI with CRC and return status, SW reset, modes, STATUS
 flags, WHOAMI, saturation), and checks the tilt correction against a model
-box tank tilted in pitch and roll.
+box tank tilted in pitch and roll (as tank5's test did: it moved with the
+retired board to `archive/tank5/hosttest/` on 2026-12-07), plus
+the level LEDs: PWM slices are emulated (`fresh2/hardware/pwm.h`), and the
+tests watch the OUT1-8 pins over time to tell steady, 1 Hz and 4 Hz
+blinking apart (bands on both axes, the low-end side, hysteresis, the
+sensor-fault pattern, modes, spare outputs, brightness, auto-off).
+
+level16's test (`test_level16.c`, from tank5's probe tests and level8's)
+simulates the two 74HC4051s on one set of select lines (U2 on ADC0, U3 on
+ADC2, the channel tables of `build_level16.py`) with DC offset, noise, hum and
+settling rubbish after each switch, and checks the channel mapping of both
+banks, threshold / hysteresis, slosh delay, the grouping into 4 tanks (levels,
+probe counts, per-tank faults, regrouping, unused channels skipped), drive
+frequency, the register map, USB commands, flash and the Pico's LED.
+`level16/pico/stdlib.h` adds the repeating timer. Its virtual board fills and
+empties four tanks at different rates, with one dirty probe for a
+probe-order fault.
 
 `build/` is generated and can be deleted.

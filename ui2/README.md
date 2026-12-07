@@ -88,7 +88,7 @@ NHD-0420DZ-FL-YBW: its backlight draws 280-336 mA.
 - J6 / J7 are the series' 4-pin JST-XH bus connectors, wired straight
   through: 1 = A, 2 = B, 3 = GND, 4 = +12 V. This board draws too much for
   the bus's 3 A (1.15 A max), so it keeps its 12 V tabs and **pin 4 is only
-  passed from J6 to J7** for the bus-fed boards further on (level8, tank5,
+  passed from J6 to J7** for the bus-fed boards further on (level16, fresh2,
   ac2, dc3, ohm1, tach2); nothing on this board uses it.
 - Make the **J50 GND wire the heavier, shorter one**, so the LED bank's
   return current has a good path: 16 AWG or heavier, to the same ground

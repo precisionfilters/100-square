@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use crate::boards::{self, BoardType, SharedInfo, ac2, bat1, dc3, ui2};
+use crate::boards::{self, BoardType, SharedInfo, ac2, bat1, dc3, level16, ui2};
 use crate::modbus::{Master, ModbusError, Table};
 
 /// One step of a self test.
@@ -123,10 +123,10 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
     let reg = match board {
         BoardType::Io16 | BoardType::Tc4 => boards::io16::HOLD_DEBOUNCE,
         BoardType::Ui2 => ui2::HOLD_DEBOUNCE,
-        BoardType::Level8 => boards::level8::HOLD_SLOSH,
         BoardType::Bat1 => 13, // low SoC alarm (not calibration)
         BoardType::Ac2 => ac2::HOLD_IMBALANCE,
         BoardType::Dc3 => dc3::S_UNDER_V, // CH1 under-voltage alarm (not calibration)
+        BoardType::Level16 => level16::HOLD_SLOSH,
     };
     let s = holding_round_trip(r.m, slave, reg);
     r.step(&format!("Write holding {} and read back (FC06, restore with FC16)", reg), s);
@@ -135,9 +135,9 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
     let bad = match board {
         BoardType::Io16 => Some((boards::io16::HOLD_DEBOUNCE, boards::io16::DEBOUNCE_MAX + 1)),
         BoardType::Ui2 => Some((ui2::HOLD_EDGES, 5)),
-        BoardType::Level8 => Some((boards::level8::HOLD_PROBES_FITTED, 9)),
         BoardType::Ac2 => Some((ac2::HOLD_WINDOW, ac2::WINDOW_MAX + 1)),
         BoardType::Dc3 => Some((dc3::HOLD_AVG, 2048)),
+        BoardType::Level16 => Some((level16::HOLD_TANK, level16::TANKS as u16 + 1)),
         _ => None,
     };
     if let Some((reg, value)) = bad {
@@ -190,20 +190,6 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
                 if v[0] == 0 { Ok("read 0".into()) } else { Err(format!("read {} (firmware 1.x? it had two displays)", v[0])) }
             });
             r.step("Reserved holding 2 reads 0", s);
-        }
-        BoardType::Level8 => {
-            let s = r.m.read_input(slave, 0, 12).map_err(me).and_then(|v| {
-                let i = boards::level8::Inputs::decode(&v).expect("12 registers");
-                let contiguous = i.wet.iter().take_while(|&&w| w).count() as u16;
-                if i.level != contiguous {
-                    return Err(format!("level {} but {} probes wet from the bottom", i.level, contiguous));
-                }
-                if let Some(p) = i.swing.iter().position(|&s| s > boards::level8::ADC_MAX) {
-                    return Err(format!("probe {} swing {} > 4095", p + 1, i.swing[p]));
-                }
-                Ok(format!("level {}", i.level))
-            });
-            r.step("Level matches the wet bits, swings within 0-4095", s);
         }
         BoardType::Bat1 => {
             let s = r.m.read_holding(slave, bat1::HOLD_COMMAND, 2).map_err(me).and_then(|v| {
@@ -320,6 +306,7 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
             });
             r.step("Measurements decode and agree with the status bits", s);
         }
+        BoardType::Level16 => level16_checks(&mut r),
         BoardType::Io16 => {}
     }
 
@@ -335,6 +322,65 @@ pub fn run(master: &mut Master, slave: u8, board: BoardType, progress: &mut dyn 
     r.step("Good-frame counter counts", s);
 
     r.checks
+}
+
+fn level16_checks(r: &mut Runner<'_>) {
+    use level16::*;
+    let slave = r.slave;
+    let settings = r.m.read_holding(slave, 0, HOLDING).map_err(me).and_then(|v| {
+        if v[HOLD_COMMAND as usize] != 0 {
+            return Err(format!("command register reads {}", v[HOLD_COMMAND as usize]));
+        }
+        let s = Settings::decode(&v).expect("36 registers");
+        if let Err((a, x)) = s.check() {
+            return Err(format!("holding {} = {} is outside its range", a, x));
+        }
+        Ok(s)
+    });
+    let s = settings.as_ref().map(|s| {
+        let counts: Vec<String> = (1..=TANKS as u16).map(|t| s.tank_count(t).to_string()).collect();
+        format!("command 0, holding 0-34 within their ranges, probes per tank {}", counts.join(" / "))
+    });
+    r.step("Command register reads 0, settings in range", s.map_err(|e| e.clone()));
+
+    let s = invalid_value(r.m, slave, HOLD_COMMAND, 1);
+    r.step("Unknown command 1 to holding 35 is refused", s);
+
+    let Ok(set) = settings else { return };
+    let s = r.m.read_input(slave, 0, INPUTS).map_err(me).and_then(|v| {
+        let i = Inputs::decode(&v).expect("28 registers");
+        for p in 0..PROBES {
+            if i.swing[p] > ADC_MAX {
+                return Err(format!("probe {} swing {} > 4095", p + 1, i.swing[p]));
+            }
+            if set.tanks[p] == 0 && (i.swing[p] != 0 || i.wet[p] || i.fault[p] || i.changing[p]) {
+                return Err(format!("probe {} is in no tank but reads swing {} / wet / fault / changing", p + 1, i.swing[p]));
+            }
+        }
+        let suspects = order_suspects(&i.wet, &set.tanks);
+        let fault = i.fault.iter().enumerate().fold(0u16, |a, (p, &f)| a | ((f as u16) << p));
+        if fault & !suspects != 0 {
+            return Err(format!("fault bits {:#06x} on probes that are not wet above a dry one", fault));
+        }
+        let mut parts = Vec::new();
+        for k in 0..TANKS {
+            let t = k as u16 + 1;
+            let level = tank_level(&i.wet, &set.tanks, t);
+            if i.level[k] != level {
+                return Err(format!("tank {} level {} but {} of its probes wet from the bottom", t, i.level[k], level));
+            }
+            if i.count[k] != set.tank_count(t) {
+                return Err(format!("tank {} count {} but holding 16-31 put {} probes in it", t, i.count[k], set.tank_count(t)));
+            }
+            let has_fault = tank_probes(&set.tanks, t).iter().any(|&p| i.fault[p]);
+            if i.tank_fault[k] != has_fault {
+                return Err(format!("tank {} fault bit {} but its probes' fault bits say {}", t, i.tank_fault[k], has_fault));
+            }
+            parts.push(format!("tank {} {}/{}{}", t, i.level[k], i.count[k], if has_fault { " FAULT" } else { "" }));
+        }
+        Ok(parts.join(", "))
+    });
+    r.step("Levels, counts and faults agree with the wet bits and tanks", s);
 }
 
 fn holding_round_trip(m: &mut Master, slave: u8, reg: u16) -> Step {

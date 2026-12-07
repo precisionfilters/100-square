@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Color32, ComboBox, ProgressBar, RichText, TextEdit, TextStyle, Ui};
 
-use square_test::boards::{self, BoardType, ac2, bat1, dc3, level8, tc4, ui2};
+use square_test::boards::{self, BoardType, ac2, bat1, dc3, level16, tc4, ui2};
 use square_test::modbus::{Request, Table};
 
 use super::widgets::*;
@@ -22,15 +22,16 @@ pub fn show_board(ui: &mut Ui, b: &mut BoardEntry, cx: &TabCtx, acts: &mut Vec<A
         Some(BoardType::Io16) => io16(ui, b, acts),
         Some(BoardType::Tc4) => tc4_tab(ui, b, acts),
         Some(BoardType::Ui2) => ui2_tab(ui, b, cx, acts),
-        Some(BoardType::Level8) => level8_tab(ui, b, acts),
         Some(BoardType::Bat1) => bat1_tab(ui, b, acts),
         Some(BoardType::Ac2) => ac2_tab(ui, b, acts),
         Some(BoardType::Dc3) => dc3_tab(ui, b, acts),
+        Some(BoardType::Level16) => level16_tab(ui, b, acts),
         None => {
             ui.label(format!(
-                "Board type code {} is not known to this program (REGISTERS.md lists 1-7). \
+                "Board type code {} is not known to this program (it knows {}). \
                  Use the raw register tool.",
-                b.code
+                b.code,
+                BoardType::ALL.map(|t| format!("{} {}", t.code(), t.name())).join(", ")
             ));
         }
     }
@@ -477,84 +478,6 @@ fn send_text(slave: u8, text: &str) -> Action {
     let lines = ui2::editor_lines(text);
     let refs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
     Action::write_regs(slave, ui2::HOLD_TEXT, ui2::pack_display(&refs), "display text".to_string())
-}
-
-// ---- level8 -----------------------------------------------------------------
-
-fn level8_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
-    let a = b.address;
-    let inputs = b.cache.regs(Table::InputRegisters, 0, 12).and_then(|r| level8::Inputs::decode(&r));
-    let settings = b.cache.regs(Table::HoldingRegisters, 0, 12).and_then(|r| level8::Settings::decode(&r));
-    let fitted = settings.map_or(8, |s| s.probes_fitted as usize);
-
-    ui.horizontal(|ui| {
-        let level = inputs.as_ref().map(|i| i.level);
-        big_value(ui, "Level (probes wet from the bottom)", level.map_or("--".into(), |l| format!("{} / 8", l)), Some(BLUE));
-        ui.add_space(12.0);
-        ui.vertical(|ui| {
-            ui.add_space(14.0);
-            ui.add(ProgressBar::new(level.map_or(0.0, |l| l as f32 / 8.0)).desired_width(240.0).fill(BLUE));
-        });
-    });
-    ui.add_space(4.0);
-    ui.weak("Probe 1 is the lowest. Bar: raw swing; red line = wet threshold, amber line = dry again (hysteresis).");
-    egui::Grid::new(("level8_probes", a)).striped(true).num_columns(8).show(ui, |ui| {
-        ui.label("Probe");
-        ui.label("Wet");
-        ui.label("Changing");
-        ui.label("Fault");
-        ui.label("Raw swing");
-        ui.label("Counts");
-        ui.label("Threshold (holding 0-7)");
-        ui.label("");
-        ui.end_row();
-        for p in (0..level8::PROBES).rev() {
-            let used = p < fitted;
-            ui.label(if used { RichText::new(format!("{}", p + 1)).strong() } else { RichText::new(format!("{}", p + 1)).weak() });
-            let i = inputs.as_ref();
-            led(ui, i.map(|x| x.wet[p]), BLUE);
-            led(ui, i.map(|x| x.changing[p]), AMBER);
-            led(ui, i.map(|x| x.fault[p]), RED);
-            let thr = settings.map(|s| s.thresholds[p]);
-            let dry = settings.map(|s| s.dry_threshold(p));
-            swing_bar(ui, i.map(|x| x.swing[p]), thr, dry, i.is_some_and(|x| x.wet[p]), level8::ADC_MAX);
-            ui.label(i.map_or("--".into(), |x| format!("{:4} ({:.2} Vpp)", x.swing[p], level8::counts_to_vpp(x.swing[p]))));
-            if let Some(v) = num_edit(ui, &mut b.ui.edits, p as u16, thr.map(|t| t as f64), 0.0..=4095.0, 0, "") {
-                acts.push(Action::write_reg(a, p as u16, v.round() as u16, format!("threshold {}", p + 1)));
-            }
-            ui.label(if used { "" } else { "not fitted" });
-            ui.end_row();
-        }
-    });
-    ui.horizontal(|ui| {
-        ui.label("Set all thresholds to");
-        ui.add(egui::DragValue::new(&mut b.ui.all_thresholds).range(0.0..=4095.0).speed(1.0).fixed_decimals(0));
-        if ui.button("Write all 8").on_hover_text("function 16, holding 0-7").clicked() {
-            let v = b.ui.all_thresholds.round() as u16;
-            acts.push(Action::write_regs(a, 0, vec![v; 8], "all thresholds"));
-        }
-    });
-
-    ui.add_space(6.0);
-    ui.strong("Settings");
-    egui::Grid::new(("level8_settings", a)).num_columns(4).show(ui, |ui| {
-        let rows: [(u16, &str, f64, f64, usize, &str, f64); 4] = [
-            (level8::HOLD_HYSTERESIS, "Hysteresis (dry again below this % of the threshold)", 0.0, 100.0, 0, " %", 1.0),
-            (level8::HOLD_SLOSH, "Slosh delay", 0.0, 6553.5, 1, " s", 0.1),
-            (level8::HOLD_DRIVE_HZ, "Drive frequency", 100.0, 2000.0, 0, " Hz", 1.0),
-            (level8::HOLD_PROBES_FITTED, "Probes fitted", 1.0, 8.0, 0, "", 1.0),
-        ];
-        for (reg, name, lo, hi, dec, unit, scale) in rows {
-            ui.label(name);
-            let cur = b.cache.h(reg).map(|v| v as f64 * scale);
-            ui.label(opt_num(cur, dec) + unit);
-            if let Some(v) = num_edit(ui, &mut b.ui.edits, reg, cur, lo..=hi, dec, unit) {
-                acts.push(Action::write_reg(a, reg, (v / scale).round() as u16, name.to_lowercase()));
-            }
-            ui.weak(format!("holding {}", reg));
-            ui.end_row();
-        }
-    });
 }
 
 // ---- bat1 -------------------------------------------------------------------
@@ -1173,4 +1096,147 @@ fn dc3_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
         command(ui, dc3::Command::ClearOverCurrent);
         command(ui, dc3::Command::Defaults);
     });
+}
+
+// ---- level16 ----------------------------------------------------------------
+
+fn tank_text(t: u16) -> String {
+    if t == 0 { "none".into() } else { format!("tank {}", t) }
+}
+
+fn level16_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
+    let a = b.address;
+    let inputs = b.cache.regs(Table::InputRegisters, 0, level16::INPUTS).and_then(|r| level16::Inputs::decode(&r));
+    let settings = b
+        .cache
+        .regs(Table::HoldingRegisters, 0, level16::SETTINGS as u16)
+        .and_then(|r| level16::Settings::decode(&r));
+    let i = inputs.as_ref();
+
+    ui.horizontal_wrapped(|ui| {
+        for k in 0..level16::TANKS {
+            let level = i.map(|x| x.level[k]);
+            let count = i.map(|x| x.count[k]);
+            let fault = i.is_some_and(|x| x.tank_fault[k]);
+            ui.vertical(|ui| {
+                let text = match (level, count) {
+                    (_, Some(0)) => "no probes".into(),
+                    (Some(l), Some(n)) => format!("{} / {}", l, n),
+                    _ => "--".into(),
+                };
+                big_value(ui, &format!("Tank {} (input {} / {})", k + 1, 3 + k, 7 + k), text, Some(if fault { RED } else { BLUE }));
+                let frac = match (level, count) {
+                    (Some(l), Some(n)) if n > 0 => l as f32 / n as f32,
+                    _ => 0.0,
+                };
+                ui.add(ProgressBar::new(frac).desired_width(150.0).fill(if fault { RED } else { BLUE }));
+                if fault {
+                    ui.colored_label(RED, "probe-order fault");
+                } else {
+                    ui.label("");
+                }
+            });
+            ui.add_space(14.0);
+        }
+    });
+    ui.add_space(4.0);
+    ui.weak(
+        "In a tank the lowest-numbered probe is the bottom one; level = its probes wet from the bottom \
+         without a gap. Fault = wet above a dry probe of its tank for longer than the slosh delay. \
+         Bar: raw swing; red line = wet threshold, amber line = dry again (hysteresis).",
+    );
+    egui::Grid::new(("level16_probes", a)).striped(true).num_columns(8).show(ui, |ui| {
+        ui.label("Probe");
+        ui.label("Tank (holding 16-31)");
+        ui.label("Wet");
+        ui.label("Changing");
+        ui.label("Fault");
+        ui.label("Raw swing (input 12-27)");
+        ui.label("Counts");
+        ui.label("Threshold (holding 0-15)");
+        ui.end_row();
+        for p in 0..level16::PROBES {
+            let tank = settings.map(|s| s.tanks[p]);
+            let used = tank.is_none_or(|t| t != 0);
+            let name = RichText::new(format!("{}", p + 1));
+            ui.label(if used { name.strong() } else { name.weak() });
+            let reg = level16::HOLD_TANK + p as u16;
+            ComboBox::from_id_salt(("level16_tank", a, p))
+                .selected_text(tank.map_or("--".into(), tank_text))
+                .show_ui(ui, |ui| {
+                    for t in 0..=level16::TANKS as u16 {
+                        if ui.selectable_label(tank == Some(t), tank_text(t)).clicked() && tank != Some(t) {
+                            acts.push(Action::write_reg(a, reg, t, format!("tank of probe {}", p + 1)));
+                        }
+                    }
+                });
+            led(ui, i.map(|x| x.wet[p]), BLUE);
+            led(ui, i.map(|x| x.changing[p]), AMBER);
+            led(ui, i.map(|x| x.fault[p]), RED);
+            let thr = settings.map(|s| s.thresholds[p]);
+            let dry = settings.map(|s| s.dry_threshold(p));
+            swing_bar(ui, i.map(|x| x.swing[p]), thr, dry, i.is_some_and(|x| x.wet[p]), level16::ADC_MAX);
+            ui.label(if !used {
+                "not sampled".into()
+            } else {
+                i.map_or("--".into(), |x| format!("{:4} ({:.2} Vpp)", x.swing[p], level16::counts_to_vpp(x.swing[p])))
+            });
+            let reg = level16::HOLD_THRESHOLD + p as u16;
+            let range = level16::THRESHOLD_MIN as f64..=level16::ADC_MAX as f64;
+            if let Some(v) = num_edit(ui, &mut b.ui.edits, reg, thr.map(|t| t as f64), range, 0, "") {
+                acts.push(Action::write_reg(a, reg, v.round() as u16, format!("threshold {}", p + 1)));
+            }
+            ui.end_row();
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.label("Set all thresholds to");
+        ui.add(
+            egui::DragValue::new(&mut b.ui.all_thresholds)
+                .range(level16::THRESHOLD_MIN as f64..=level16::ADC_MAX as f64)
+                .speed(1.0)
+                .fixed_decimals(0),
+        );
+        if ui.button("Write all 16").on_hover_text("function 16, holding 0-15").clicked() {
+            let v = b.ui.all_thresholds.round() as u16;
+            acts.push(Action::write_regs(a, level16::HOLD_THRESHOLD, vec![v; level16::PROBES], "all thresholds"));
+        }
+    });
+
+    ui.add_space(6.0);
+    ui.strong("Settings");
+    egui::Grid::new(("level16_settings", a)).num_columns(5).show(ui, |ui| {
+        use level16::*;
+        let rows = [
+            (HOLD_HYSTERESIS, "Hysteresis (dry again below this % of the threshold)", HYSTERESIS_MIN, HYSTERESIS_MAX, 0, " %", 1.0, DEFAULT_HYSTERESIS),
+            (HOLD_SLOSH, "Slosh delay", 0, u16::MAX, 1, " s", 0.1, DEFAULT_SLOSH),
+            (HOLD_DRIVE_HZ, "Drive frequency", DRIVE_HZ_MIN, DRIVE_HZ_MAX, 0, " Hz", 1.0, DEFAULT_DRIVE_HZ),
+        ];
+        for (reg, name, lo, hi, dec, unit, scale, default) in rows {
+            ui.label(name);
+            let cur = b.cache.h(reg).map(|v| v as f64 * scale);
+            ui.label(opt_num(cur, dec) + unit);
+            let range = lo as f64 * scale..=hi as f64 * scale;
+            if let Some(v) = num_edit(ui, &mut b.ui.edits, reg, cur, range, dec, unit) {
+                acts.push(Action::write_reg(a, reg, (v / scale).round() as u16, name.to_lowercase()));
+            }
+            ui.weak(format!("default {:.*}{}", dec, default as f64 * scale, unit));
+            ui.weak(format!("holding {}", reg));
+            ui.end_row();
+        }
+    });
+    ui.weak("Holding 0-34 are saved in flash 2 s after the last change.");
+
+    ui.add_space(6.0);
+    ui.strong("Command (holding 35)");
+    let warning = "Every setting back to its default: thresholds 300, probes 1-4 tank 1, 5-8 tank 2, \
+                   9-12 tank 3, 13-16 tank 4, hysteresis 70 %, slosh delay 2 s, drive 1000 Hz (saved).";
+    if ui.button("Load default settings").on_hover_text(warning).clicked() {
+        acts.push(Action::Confirm(Confirm {
+            title: "Load default settings".into(),
+            text: warning.into(),
+            ok_label: "Load default settings".into(),
+            actions: vec![Action::write_reg(a, level16::HOLD_COMMAND, level16::CMD_DEFAULTS, "load default settings")],
+        }));
+    }
 }

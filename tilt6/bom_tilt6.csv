@@ -1,0 +1,8 @@
+Refs,Qty,Value,Package,Notes
+D1 D3 D4 D6,4,"10 mm LED, red, diffused","LED_D10.0mm (2.54 mm leads)","About 2.0 V at 10-20 mA, rated 20 mA or more; diffused for a wide viewing angle. Flat side / short lead (cathode) to the square pad. Check the part is active (CHECKLIST 4a)"
+D2 D5,2,"10 mm LED, green, diffused","LED_D10.0mm (2.54 mm leads)","Standard (565 nm, 2.1 V) or InGaN (525 nm, 3.0 V): 820R suits both. Flat side / short lead to the square pad"
+R1 R3 R4 R6,4,910R,1/4 W axial mounted upright,Red LEDs: about 10 mA at 12 V ((11.6 V - 2.0 V - 0.9 V) / 910R)
+R2 R5,2,820R,1/4 W axial mounted upright,Green LEDs: about 10 mA at 12 V
+J1,1,20-pin (2x10) shrouded box header,2.54 mm vertical,"LEVEL LEDS: from fresh2 J1 by ribbon. 1+3 V+, 5-15 OUT1-6; 17, 19 and the even pins not connected"
+Ribbon,1,20-way 1.27 mm flat cable + 2 x 2x10 IDC sockets (keyed),,"fresh2 J1 to tilt6 J1, both sockets crimped the same way (stripe to pin 1)"
+Enclosure,1,"IP65 box with a clear polycarbonate lid, cable gland",,"Off-board. Inside fits the series' 100 x 100 board on M3 standoffs"

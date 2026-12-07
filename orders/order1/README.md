@@ -49,7 +49,9 @@ freely; turn them into decisions in the "Decided" list as they settle.
   ui2, bat1, io16 and relay4, and the **tow7 enclosure** (base and lid,
   `../../tow7/enclosure/`); tow7 mounts on the box's own studs, so it
   needs no frame. ac2 isn't on the frame either: it carries mains and goes
-  in a closed enclosure (see "Open questions").
+  in a closed enclosure (see "Open questions"). Also the **build fixture**
+  (`../../fixture/`, the fixture plus 4 clips) to hold the boards while
+  they're built.
 - **Bench gear:** already on hand.
 
 ## The seven boards
@@ -84,7 +86,9 @@ yet; the gerbers and BOMs exist for every board.
 | io16 | 2.1, host-tested, builds | ready | |
 | tc4 | 2.2, host-tested, builds | ready | |
 | ui2 | 2.0, host-tested, builds | ready | LCD bought separately |
-| level8 | 1.0, host-tested, builds | ready | |
+| level16 | 1.0, host-tested, builds | nets traced (CHECKLIST row 7) | replaces level8 (2026-12-07); not in the cart yet |
+| fresh2 | 1.0, host-tested, builds | nets traced (row 7); MCP3424, SCL3300, 20k 1 % into PARTS_REVIEW | replaces tank5 (2026-12-07); not in the cart yet; SCL3300 hand-soldered |
+| tilt6 | none needed | nets traced (row 7); pick the 10 mm LEDs | level panel on fresh2's OUT-SINK bank; not in the cart yet |
 | bat1 | 1.1, host-tested, builds | ready | 200 A / 75 mV shunt bought separately |
 | relay4 | none needed | ready | |
 | tow7 | none needed | ready | check one 1287-ST tab in its holes on the first board; 3D-printed box |
@@ -166,7 +170,7 @@ primary fuse and TO-220 mica mounting kit are in the cart too.
 | 200 A / 75 mV shunt | 1 | bat1 |
 | 0.5-1 A inline fuses | 3 | bat1 shunt sense wires |
 | 10k B3950 NTC with ring lug | 2 | bat1 |
-| M3 x 10 thread-forming screws (pan head) | 16 + 4 | board to mounting frame (4 frames); tow7 board to box |
+| M3 x 10 thread-forming screws (pan head) | 16 + 4 + 4 | board to mounting frame (4 frames); tow7 board to box; build fixture clips (with 4 M3 washers) |
 | M3 lid screws for the tow7 box | 6 | length still to check |
 | #8 washer-head wood screws, 1/2" | 16 | mounting frames to plywood (if panel-mounted) |
 | M25 cable glands (or PG16 / 1" grommets) | 2 | tow7 box |

@@ -1,7 +1,7 @@
 # square_test
 
 Desktop tester for the boards of the 100-square series (io16, tc4, ui2,
-level8, bat1, ac2, dc3) over **Modbus RTU** with a USB-to-RS485 adapter. Written in Rust
+bat1, ac2, dc3, level16) over **Modbus RTU** with a USB-to-RS485 adapter. Written in Rust
 with egui (eframe). The register maps it uses are the contract in
 [`lib/firmware/REGISTERS.md`](../../lib/firmware/REGISTERS.md); change the
 firmware, that file and this program together.
@@ -23,7 +23,7 @@ No hardware at hand? Run simulated boards on this PC and connect the program to
 them over TCP:
 
 ```
-cargo run --example sim_bus                       # 127.0.0.1:5020, boards 1-7 = io16, tc4, ui2, level8, bat1, ac2, dc3
+cargo run --example sim_bus                       # 127.0.0.1:5020: io16 1, tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, level16 12
 cargo run --example sim_bus -- 5021 1:io16,7:bat1 # own port and boards
 ```
 
@@ -65,7 +65,7 @@ baud rate (1200-115200; over TCP it only sets the timing); **Connect** /
 default 200 ms), retries after a timeout or a bad frame (exceptions are never
 retried), polling on/off and period, and the **Traffic log** toggle.
 
-**Boards (left).** Scan an address range (default 1-10, up to 247); each
+**Boards (left).** Scan an address range (default 1-12, up to 247); each
 address gets one read of input registers 100-103, so each silent address costs
 one timeout. Found boards are listed with address, type, firmware version
 (0x0201 shows as 2.1) and the board's good / bad-CRC frame counters. "Add a
@@ -107,12 +107,6 @@ Board specifics:
   tab opens), **Test pattern** and **Clear**. Characters outside printable
   ASCII are sent as `?`; longer lines are cut at 20, and lines past a smaller
   display's edge get a note.
-- **level8**: big level readout; one row per probe (probe 8 at the top) with
-  wet / changing / fault lamps, a raw swing bar (red line = wet threshold,
-  amber line = dry-again level from the hysteresis), the swing in counts and
-  volts peak to peak, and an editable threshold. "Set all thresholds" writes
-  holding 0-7 in one go. Settings: hysteresis %, slosh delay (s), drive
-  frequency (100-2000 Hz), probes fitted (1-8).
 - **bat1**: voltage, current (+ = charging), power, remaining Ah, time to
   empty / full, SoC bar, NTC1/NTC2, shunt mV, hours since full; alarm and
   status lamps; for each output a coil button (manual mode), a lamp for the
@@ -139,6 +133,16 @@ Board specifics:
   ratings, calibration and offset are calibration rows and ask before
   writing); command buttons: zero CHn, reset CHn / all counters, load
   defaults (all ask first) and clear over-current flags.
+- **level16**: the four tank levels on top (wet probes from the bottom / probes
+  in the tank, red with "probe-order fault" when the tank's fault bit is set);
+  one row per probe (1-16) with its tank (drop-down: none, tank 1-4, written
+  at once to holding 16-31), wet / changing / fault lamps, a raw swing bar (red
+  line = wet threshold, amber line = dry-again level from the hysteresis), the
+  swing in counts and volts peak to peak ("not sampled" for a probe in no
+  tank), and an editable threshold (1-4095). "Set all thresholds" writes
+  holding 0-15 in one go. Settings: hysteresis % (1-100), slosh delay (s),
+  drive frequency (100-2000 Hz), with their defaults; **Load default
+  settings** (command 99 to holding 35, asks first).
 
 **Raw registers.** Pick slave, table, start and count and **Read** (results
 as unsigned, signed, hex, binary and two-character text). For coils and
@@ -161,23 +165,27 @@ Per board, scripted, with a PASS / FAIL line per check:
   registers);
 - an address past the board's items is refused with exception 02;
 - a harmless setting is written with function 06, read back, and restored
-  with function 16 (io16/tc4 debounce, ui2 debounce, level8 slosh delay, bat1
-  low-SoC alarm, ac2 open-neutral imbalance, dc3 CH1 under-voltage alarm);
+  with function 16 (io16/tc4 debounce, ui2 debounce, bat1 low-SoC alarm, ac2
+  open-neutral imbalance, dc3 CH1 under-voltage alarm, level16 slosh delay);
 - where REGISTERS.md gives a range, an out-of-range value is refused with
-  exception 03 (io16 debounce 10001, ui2 edges per detent 5, level8 probes
-  fitted 9, ac2 window 601 cycles, dc3 averages 2048);
+  exception 03 (io16 debounce 10001, ui2 edges per detent 5, ac2 window 601
+  cycles, dc3 averages 2048, level16 tank 5 for probe 1, and command 1 to
+  holding 35);
 - outputs: all off (15), each output on and off in turn (05) with the coils and
   holding 0 read back (for bat1 the manual outputs are also checked as driven,
   input 10), a bit pattern through holding 0 (06), then the original states
   restored (15);
 - ui2: the display gets a test pattern (16), read back, original text
   restored; the size (holding 7) is 0-3, holding 2, 8 and 9 read 0;
-- tc4: temperatures agree with the fault codes; level8: the level matches the
-  wet bits; bat1: command register reads 0, SoC in range; ac2: command
+- tc4: temperatures agree with the fault codes; bat1: command register reads 0, SoC in range; ac2: command
   register reads 0, settings within their ranges, |PF| <= 1, present flags
   agree with the voltages, total energy = E1 + E2; dc3: command register
   reads 0, settings within their ranges, averages valid, a channel not in use
-  or not answering reads 0, direction bits agree with the current;
+  or not answering reads 0, direction bits agree with the current; level16:
+  command register reads 0, settings within their ranges, each tank's level
+  and probe count agree with the wet bits and holding 16-31, fault bits only
+  on wet probes above a dry one and the tank fault bits matching them, a probe
+  in no tank reads 0 and never wet, swings within 0-4095;
 - the good-frame counter went up.
 
 It never changes the address or baud rate, never touches bat1 calibration,
@@ -223,14 +231,18 @@ Where the contract left room, this program assumes:
 
 `../../lib/firmware/hosttest/build_vboards.sh` builds each board's **real
 firmware** as a PC program that serves its RS485 port over TCP (io16 5021,
-tc4 5022, ui2 5023, level8 5024, bat1 5025, ac2 5026, dc3 5027). Start one or more
+tc4 5022, ui2 5023, bat1 5025, ac2 5026, dc3 5027, level16 5028). Start one or more
 `build/vboard_<board>.exe`, choose "TCP" in the connection bar and enter
 `127.0.0.1:<port>`. The virtual boards simulate their inputs: io16/tc4 loop
-each output back to the matching input, level8 fills and empties a tank,
+each output back to the matching input, level16 fills and empties four tanks
+at their own pace (probe 8 reads wet early, so the probe-order fault shows up),
 bat1 cycles a battery through discharge, charge and rest, ac2 runs an RV on
 50 A shore power with an air conditioner, water heater and microwave
 switching on and off, dc3 feeds a 4 A load with a 9 A pulse every 20 s (CH1)
 from a battery that a solar charger fills through CH2 (reverse current).
+`python ../../lib/firmware/hosttest/vbus_hub.py` puts the running virtual
+boards on one bus at 127.0.0.1:5020, each at its board type's address (io16
+1, tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, level16 12).
 
 
 Headless self test (no window), against virtual or real boards:

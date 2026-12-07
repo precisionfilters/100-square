@@ -65,8 +65,8 @@ Compatibility rules:
 
 ## 3. Ground and power
 
-- **12 V input on the Pico boards (2026-12-06):** the light ones (level8,
-  tank5, ac2, dc3, ohm1, tach2) take 12 V from pin 4 of the 4-pin bus
+- **12 V input on the Pico boards (2026-12-06):** the light ones (level16,
+  fresh2, ac2, dc3, ohm1, tach2) take 12 V from pin 4 of the 4-pin bus
   connector through their own PTC (F80) and D80, and have no 12 V tabs
   (section 4). The heavy ones (io16, tc4, ui2, bat1: their output banks
   draw more than the bus's 3 A allows) keep the tabs below and only pass
@@ -106,7 +106,7 @@ Compatibility rules:
   V+, about 4.4 mA, on when 12 V reaches the board (tabs or bus), not from
   USB alone; silk "PWR". Not fitted on bat1 by default (battery drain).
   Per-channel indicator LEDs are left off the I/O boards (io16, tc4, bat1,
-  level8, since 2026-12-06): the states read over Modbus / USB, and relay4
+  level16, since 2026-12-06): the states read over Modbus / USB, and relay4
   shows its relays. Boards whose LEDs are the user's only display (relay4,
   tow7, psu1, ohm1's LIVE warning) keep them.
 
@@ -137,8 +137,8 @@ Every board is soldered by hand, so:
 | ohm1 | ADS1220 | TSSOP-16 or VQFN only | `TSSOP-16_4.4x5mm_P0.65mm_HandSolder` (pads 2.3 mm; the 0.65 mm pitch is fanned out to the router's grid in `build_ohm1.py`) |
 | ohm1 | ISO7741 | SOIC-16 wide only (digital isolator) | the ac2 `TI_DWE0016A_..._HV_HandSolder` (TI's DW pattern is the same) |
 | ohm1 | BAV199 (x 4) | SOT-23 only (low-leakage clamp pair) | KiCad `SOT-23_Handsoldering` |
-| tank5 | MCP3424 | SOIC-14 only (18-bit 4-channel ADC) | `SOIC-14_3.9x8.7mm_P1.27mm_HandSolder` (pads 2.7 mm) |
-| tank5 | SCL3300-D01 | DFL-12 only (inclinometer) | `Murata_SCL3300_DFL-12_8.6x7.6mm_P1.0mm_HandSolder` (pads 2.0 mm, from Murata's land pattern; the 1.0 mm pitch fanned out to the router's grid in `build_tank5.py`) |
+| fresh2 | MCP3424 | SOIC-14 only (18-bit 4-channel ADC) | `SOIC-14_3.9x8.7mm_P1.27mm_HandSolder` (pads 2.7 mm) |
+| fresh2 | SCL3300-D01 | DFL-12 only (inclinometer) | `Murata_SCL3300_DFL-12_8.6x7.6mm_P1.0mm_HandSolder` (pads 2.0 mm, from Murata's land pattern; the 1.0 mm pitch fanned out to the router's grid in `build_fresh2.py`) |
 
 ## 3b. Known protection on every input and output
 
@@ -208,7 +208,7 @@ per board and kept in flash). USB stays as a second port where a board has it.
   tank5). J6 / J7 are JST-XH **4-pin**: 1 = A, 2 = B, 3 = GND, **4 = +12 V**,
   straight through. The board script
   sets `BUS_POWER` before exec'ing `lib/pico_rs485_block.py`:
-  - `True` (**bus-fed**: level8, tank5, ac2, dc3, ohm1, tach2): no 12 V tabs;
+  - `True` (**bus-fed**: level16, fresh2, ac2, dc3, ohm1, tach2): no 12 V tabs;
     pin 4 -> F80 PTC (`BUS_PTC`, hold at 60 C at least 1.25 x `BUS_MAX`,
     the board's maximum; both are printed in the back RS485 notes) -> D80
     -> V+, placed by `BUS_POWER_POS`. An overload trips that board's PTC,
@@ -228,7 +228,7 @@ per board and kept in flash). USB stays as a second port where a board has it.
   each). 4 pins, not 5: two 5-pin housings with their finger room don't fit
   between the IN header and the corner standoff. A mis-crimp can put 12 V
   on A / B: module v2 (THVD2410, AC termination, 2k7 bias) survives it, the
-  bus just stops while it lasts. See `tank5/DESIGN.md`.
+  bus just stops while it lasts. See `fresh2/DESIGN.md`.
 - **Bias:** 2k7 A to 3.3 V and B to GND on the module's **BIAS** jumpers
   (a 2x2 header fitted with two shunts along its rows, marked by two bars on
   the silkscreen; 3V3 and GND sit on the diagonal, so shunts turned 90
@@ -319,9 +319,10 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | `io16/` | IO16 v2: Raspberry Pi Pico, 2 x OUT-SINK (16), 1 x IN (7, pin 19 n/c), no per-channel LEDs, RS485 Modbus + USB (4-pin bus, pin 4 passed through; 12 V tabs) | 2.2 A | 4 A | **Compliant** |
 | `tc4/` | TC4 v2 (I/O + thermocouples): Pico, 1 x OUT-SINK (8), 1 x IN (8), 4 x type-K (MAX31855K under each socket on the board's underside; Omega PCC-SMP sockets, TC1 on the left edge, TC2-TC4 on the bottom edge), no per-channel LEDs, RS485 Modbus + USB (4-pin bus, pin 4 passed through; 12 V tabs) | 1.15 A | 2 A | **Compliant** |
 | `ui2/` | UI board: Pico, 1 x 20x4 HD44780-type display (16x2 / 20x2 / 16x4 by setting) via a 74AHCT541 level buffer, 1 x OUT-SINK (8 LEDs, via MCP23017 + ULN2803A), 1 x IN-SW (8 buttons), 2 rotary encoders, RS485 Modbus + USB (4-pin bus, pin 4 passed through; 12 V tabs) | 1.15 A | 2 A | **Compliant** |
-| `level8/` | RV level sensor, 8 probes + common: Raspberry Pi Pico, 1 x PROBE (8), no per-channel LEDs, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.1 A | F80 PTC 0.25 A | **Compliant** |
-| `tank5/` | Every RV tank on one board: Pico, 2 x PROBE (16 probes, holding tanks), 2 pressure-sensor inputs + AUX into an MCP3424 (fresh tanks), SCL3300 tilt sensor, pump-running input, no LEDs; RS485 Modbus + USB, 12 V from the 4-pin bus (the first bus-fed board) | 0.15 A | F80 PTC 0.40 A on the board; the bus cable fused once (3 A) | **Compliant** |
+| `level16/` | RV holding-tank levels, 16 probes in up to 4 tanks: Raspberry Pi Pico, 2 x PROBE (8 each, one common drive, two 74HC4051s), no per-channel LEDs, RS485 Modbus + USB, 12 V from the 4-pin bus. Replaces level8; tank5's probe half on tank5's layout | 0.1 A | F80 PTC 0.25 A | **Compliant** |
+| `fresh2/` | Fresh tanks and trailer level: Pico, 2 pressure-sensor inputs + AUX into an MCP3424, SCL3300 tilt sensor, pump-running input, 1 x OUT-SINK (8: a 6-LED level panel at the trailer front, 2 spare), no per-channel LEDs; RS485 Modbus + USB, 12 V from the 4-pin bus. Replaces tank5 (its probes moved to level16) | 0.25 A (the level panel included) | F80 PTC 0.50 A on the board; the bus cable fused once (3 A) | **Compliant** |
 | `bat1/` | Battery monitor, one 200 A / 75 mV shunt: Pico, MCP3421 shunt ADC, battery voltage, 2 NTC inputs, 1 x OUT-SINK (8 alarm outputs, no LEDs), RS485 Modbus + USB (4-pin bus, pin 4 passed through; 12 V tabs) | 1.05 A (about 10 mA itself) | 2 A | **Compliant** |
+| `tilt6/` | Trailer level panel: 6 x 10 mm LEDs in a cross with their resistors, a load board on fresh2's OUT-SINK bank (J1 IN: 1, 3 V+, 5-15 OUT1-6; 17, 19 and the even pins not connected, so a reversed ribbon is harmless); no GND net, no pours | 0.1 A from fresh2's bank V+ (2 LEDs on in use, 20 mA) | fresh2's F80 | **Compliant** (load board) |
 | `relay4/` | 4 x T9A 30 A relays on an OUT-SINK bank, IN + THRU (two boards per bank) | 0.35 A (0.7 A with THRU board) | 2 A | **Compliant** |
 | `tow7/` | TOW7 v2, 7-way trailer light pass-through on 6.35 mm quick-connect tabs: 7 in, 7 out, LED per line, 2 extra GND, a BRAKE tab for the breakaway switch, fused +12V AUX, TAIL and REV outputs (Trailer Light Interface Rev J on the series outline) | LEDs only (lines 15 A each, the tab's rating) | - (extra outputs fused on board: 20 / 10 / 10 A) | **Outline and holes only**: no banks or 12 V input (a wiring board) |
 | `ac2/` | AC power monitor, 120/240 V split phase: Pico, 2 x AMC3330 reinforced isolated amplifiers (mains section bottom left, 6 mm isolation gap, slots), MCP3208 ADC, 2 CT inputs on JST-XH (the RS485 connector), L1 / N / L2 on 1287-ST tabs, RS485 Modbus + USB, 12 V from the 4-pin bus | 0.15 A (about 60 mA) | F80 PTC 0.40 A | **Compliant** (no banks; mains on board, see `ac2/DESIGN.md` section 1) |
@@ -336,6 +337,8 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | Folder | Board | 12 V max | Fuse | Status |
 |---|---|---|---|---|
 | `archive/rv_level_1ch/` | RV antifreeze level sensor, 1 channel (the first design) | 0.51 A | 1 A | Not compliant: 80 x 56.5 mm, screw terminals |
-| `archive/level4/` | RV level sensor, 4 channels, analog detectors, OUT-SINK + OUT-LOGIC; superseded by `level8/` | 1.05 A | 2 A | Compliant, retired |
+| `archive/level4/` | RV level sensor, 4 channels, analog detectors, OUT-SINK + OUT-LOGIC; superseded by `level8/` (now `level16/`) | 1.05 A | 2 A | Compliant, retired |
 | `archive/rv_level_4ch/` | RV antifreeze level sensor, 4 channels, superseded by `level8/` | 0.64 A | 1 A | Not compliant: 99.5 x 82.5 mm, screw terminals |
+| `archive/tank5/` | Every RV tank on one board (16 probes, 2 pressure sensors, tilt); the first bus-fed board. Split 2026-12-07 into `fresh2/` and the probe board, `level16/` | 0.15 A | F80 PTC 0.40 A | Compliant, retired |
+| `archive/level8/` | RV level sensor, 8 probes + common, Pico, 1 x PROBE, RS485 + USB, bus-fed; replaced 2026-12-07 by `level16/` (16 probes, 4 tanks) | 0.1 A | F80 PTC 0.25 A | Compliant, retired |
 | `archive/level8_unfinished/` | 8-channel level sensor - too dense to route on 2 layers with this generator | - | - | Unfinished - do not order (no Gerbers) |

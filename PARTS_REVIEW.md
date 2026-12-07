@@ -1,11 +1,14 @@
 # 100-square parts review
 
-Every part on the nine current boards (io16, tc4, ui2, level8, relay4, bat1, tow7, ac2, dc3): what
+Every part on the nine current boards (io16, tc4, ui2, level16, relay4, bat1, tow7, ac2, dc3): what
 it does, how exact it has to be, and where values can be merged so the whole
 series runs from a small, common parts kit. Counts are taken from the board
 files. The rows for the parts every Pico board shares (power, RS485 socket
-and connectors, power LED) count all ten Pico boards, tank5, ohm1 and tach2
-included; those three boards' own parts are in their BOMs.
+and connectors, power LED) count all ten Pico boards, fresh2, ohm1 and tach2
+included; those three boards' own parts are in their BOMs (fresh2's ULN2803A,
+box header, socket and PTC are counted here too). tilt6's 10 mm LEDs and
+910R / 820R resistors are in its BOM (they don't merge with the 2k2 LED
+resistors: those LEDs run at 4.5 mA); its box header is counted here.
 
 **Status: consolidation applied 2026-12-01** (the five changes listed under
 "Consolidation" below). They didn't touch the PCB layouts (the footprints
@@ -33,9 +36,9 @@ silkscreen notes changed. The tables below show the parts as they are now.
 
 | Value | Qty (boards) | Job | How exact | Works with |
 |---|---|---|---|---|
-| 10k | 40 (ui2 15, tc4 8, io16 7, bat1 7, level8 2, lps1 1), + 2 per RS485 module (0805) | Input loads to GND (io16 / tc4, since 2026-12-06), pull-ups and pull-downs (on the RS485 module: RO pull-up, DE pull-down), encoder filters, I2C pull-ups, NTC pull-ups, dividers, bat1's shunt sense pair | Pull-ups: not critical. bat1 R11/R12: **keep 10k or more** (they hold the MCP3421 inside 2 mA if a sense wire is swapped; the firmware corrects the gain for 10k) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
+| 10k | 40 (ui2 15, tc4 8, io16 7, bat1 7, level16 2, lps1 1), + 2 per RS485 module (0805) | Input loads to GND (io16 / tc4, since 2026-12-06), pull-ups and pull-downs (on the RS485 module: RO pull-up, DE pull-down), encoder filters, I2C pull-ups, NTC pull-ups, dividers, bat1's shunt sense pair | Pull-ups: not critical. bat1 R11/R12: **keep 10k or more** (they hold the MCP3421 inside 2 mA if a sense wire is swapped; the firmware corrects the gain for 10k) | Pull-ups/downs 4k7-47k; encoder filter 4k7-22k; divider: any matched pair 4k7-47k |
 | 2k2 | 20 (R90 power LED on each of the 10 Pico boards, relay4 4, tow7 6) | Indicator LEDs fed from 12 V (about 4.5 mA) | Brightness only | 1k8-3k3 at 12 V; 4k7 for 24 V systems |
-| 1k | 4 (ui2 1, level8 1, lps1 2) | Backlight transistor base (ui2); common-probe drive (level8); crowbar drive (lps1) | Not critical | Base: 470-1k5. Probe drive: 470-2k2 |
+| 1k | 4 (ui2 1, level16 1, lps1 2) | Backlight transistor base (ui2); common-probe drive (level16); crowbar drive (lps1) | Not critical | Base: 470-1k5. Probe drive: 470-2k2 |
 | 2k7 | 2 per RS485 module (0805, 1 %) | RS485 bias, A to 3.3 V and B to GND (one always-on board per bus) | Not critical: 2-3 V idle with AC termination; must take 14.6 V across it (79 mW, 0805 125 mW) | 2k2-3k3 0805 |
 | 120 | 1 per RS485 module (0805, 1 %) | RS485 termination | **Critical**: matches the cable | 100-130 (twisted pair is 100-120 ohm) |
 | 47k | 16 (io16 7, tc4 8, bat1 1) | io16/tc4 input series resistors; bat1's battery-voltage divider top (with 10k: x 5.7, 0-18.8 V) | Inputs: **sets the input threshold** (about 3.9 V; see the silkscreen math) and limits the current into an unpowered Pico. Divider: not critical (calibrated in firmware) | Inputs: 33k-100k (not below 10k). Divider: 39k-56k 1 % |
@@ -47,28 +50,28 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | Part | Qty | Job | How exact | Works with |
 |---|---|---|---|---|
 | 10k x8 bussed, SIP-9 | 1 (ui2) | Button pull-ups | Not critical | 4k7-47k bussed |
-| 100k x8 bussed, SIP-9 | 1 (level8) | Probe-node bias to 1.65 V | **Sets the sensitivity range**: higher = reads poorer conductors; firmware thresholds are calibrated against it | 47k-220k |
-| 10k x8 isolated, DIP-16 | 2 (ui2, level8) | Button series resistors (ui2); probe node to analog switch (level8) | Not critical | 1k-22k (10k limits a 12 V wiring mistake to under 1 mA) |
+| 100k x8 bussed, SIP-9 | 2 (level16) | Probe-node bias to 1.65 V | **Sets the sensitivity range**: higher = reads poorer conductors; firmware thresholds are calibrated against it | 47k-220k |
+| 10k x8 isolated, DIP-16 | 3 (ui2 1, level16 2) | Button series resistors (ui2); probe node to analog switch (level16) | Not critical | 1k-22k (10k limits a 12 V wiring mistake to under 1 mA) |
 
 ### Capacitors
 
 | Value | Qty | Job | How exact | Works with |
 |---|---|---|---|---|
-| 100n | 43 (lps1 3), + 1 per RS485 module (0805) | Decoupling at every chip; input filters (io16/tc4); probe DC blocks (level8); shunt, voltage and NTC filters (bat1); regulator output | Not critical | Decoupling 100n-1u; input filter 47n-220n (with the 10k it sets about a 1 ms filter); probe DC block 47n-470n |
+| 100n | 52 (lps1 3, level16 18), + 1 per RS485 module (0805) | Decoupling at every chip; input filters (io16/tc4); probe DC blocks (level16); shunt, voltage and NTC filters (bat1); regulator output | Not critical | Decoupling 100n-1u; input filter 47n-220n (with the 10k it sets about a 1 ms filter); probe DC block 47n-470n |
 | 10n | 10 (tc4 4, ui2 6) | Across each thermocouple input (MAX31855 datasheet value); encoder filters | Thermocouple: **use 10n** (datasheet). Encoder: not critical | Encoder filter 4n7-47n |
-| 1u | 7 (one per Pico board, plus 2 on level8) | Regulator input; mid-supply filter and common-probe DC block (level8) | Not critical | Regulator input 330n-1u or more; others 1u-4u7, X7R 50 V |
+| 1u | 7 (one per Pico board, plus 1 on level16) | Regulator input; common-probe DC block (level16; its mid-supply filter is a 100 uF electrolytic) | Not critical | Regulator input 330n-1u or more; others 1u-4u7, X7R 50 V |
 
 ### Semiconductors
 
 | Part | Qty | Job | Works with |
 |---|---|---|---|
 | Raspberry Pi Pico | 6 | Controller | Original Pico or Pico W (RP2040). **Not** Pico 2 (RP2350 input erratum E9) |
-| ULN2803A | 5 | 8-channel sinking output driver | ULN2803A from any maker (TI, ST, Toshiba ULN2803APG). TBD62083APG is a lower-drop drop-in |
+| ULN2803A | 6 | 8-channel sinking output driver | ULN2803A from any maker (TI, ST, Toshiba ULN2803APG). TBD62083APG is a lower-drop drop-in |
 | THVD2410 | 1 per RS485 module | 3.3 V RS485 transceiver, SOIC-8 on the module (`rs485mod/`, v2); the Pico boards have only its socket (U4) | THVD2410DR (TI): A / B +-70 V, fail-safe. **Not** SP3485 / MAX3485 / SN65HVD308x: none survive 12 V on A or B, a real fault with the bus-powered connector |
 | SM24CANB | 1 per RS485 module | TVS on A and B: 24 V stand-off, 50 V clamp | SM24CANB-02HTG (Littelfuse), SOT-23. **Not** SM712 (conducts from 13.3 V) |
 | MCP23017-E/SP | 1 | I2C expander (ui2) | DIP version only for this footprint |
 | 74AHCT541 | 1 | Display level buffer, 3.3 V in, 5 V out (ui2) | SN74AHCT541N, 74AHCT541 in DIP-20 from any maker. **Not** 74HCT541 (its input clamps would feed the Pico's 3.3 V into the unpowered 5 V rail on USB power), **not** 74HC541 (needs 3.5 V highs at 5 V) |
-| 74HC4051 | 1 | 8-channel analog switch (level8) | 74HC4051 or CD74HC4051 (not the 4000-series CD4051: higher on-resistance at 3.3 V) |
+| 74HC4051 | 2 | 8-channel analog switch (level16, one per probe bank) | 74HC4051 or CD74HC4051 (not the 4000-series CD4051: higher on-resistance at 3.3 V) |
 | MAX31855KASA+ | 4 | Type-K thermocouple converter (tc4) | K version only (the letter is the thermocouple type) |
 | MCP3421A0T-E/CH | 1 | 18-bit ADC across the battery shunt (bat1), I2C 0x68 | MCP3421A1-A7 work with a firmware address change. SOT-23-6, the one surface-mount part on bat1 |
 | BC337 | 1 | Backlight switch (ui2) | BC337-25/-40, 2N4401 (same TO-92 pinout: check C-B-E order) |
@@ -78,7 +81,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | 1N5822 | 12 (D80 on each Pico board, D1 on relay4, D9 on lps1) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A; lps1 D9 holds its output above -0.5 V | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
 | 3V3 Zener | 15 (io16 7, tc4 8) | Input clamp | BZX55C3V3, BZX79-C3V3, 1N5226B: DO-35 only. **Not** 1N4728A (DO-41: its leads, up to about 0.86 mm, don't fit the 0.8 mm holes) |
 | 3 mm LED | 16 (D90 power LED on each Pico board, optional fit; relay4 4; lps1 2, green OUT and red FUSE) | Indicators. The I/O boards' per-channel LEDs were dropped 2026-12-06 (io16 23, tc4 16, bat1 8, level8 8) | Any 3 mm LED. Red is brightest at low current |
-| PTC, radial, 5.1 mm leads | 10: Bourns MF-R025 x 2 (level8, dc3), MF-R040 x 7 (F80 on tank5, ac2, ohm1; F81 on io16, tc4, ui2, bat1), MF-R050 x 1 (tach2) | F80: each bus-fed board's fuse on the bus's 12 V; F81: a pass-through board's GND to the bus GND (hold at 60 C at least 1.25 x the board's maximum: a PTC holds about 65 % of its rating at 60 C) | Littelfuse 30R025 / 30R040 / 30R050, any radial PTC of 30 V or more with the same hold current and derating |
+| PTC, radial, 5.1 mm leads | 10: Bourns MF-R025 x 2 (level16, dc3), MF-R040 x 6 (F80 on ac2, ohm1; F81 on io16, tc4, ui2, bat1), MF-R050 x 2 (tach2, fresh2) | F80: each bus-fed board's fuse on the bus's 12 V; F81: a pass-through board's GND to the bus GND (hold at 60 C at least 1.25 x the board's maximum: a PTC holds about 65 % of its rating at 60 C) | Littelfuse 30R025 / 30R040 / 30R050, any radial PTC of 30 V or more with the same hold current and derating |
 | 1N4148 | 6 (tow7) | Blocks reverse voltage from each line LED | 1N914, any small-signal diode of 75 V or more. Not 1N4001: its leads don't fit the 0.8 mm holes |
 | 1N5408 | 1 (tow7 D7) | Brake-magnet freewheel, GND to BRAKE | 1N5406-1N5408, any 3 A rectifier of 600 V or more in DO-201AD |
 | BAT46 | 9 (dc3) | Hold each INA228 input above -0.3 V | Any 100 V small Schottky in DO-35. Not BAT85 / BAT43 (30 V) |
@@ -88,7 +91,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 
 | Part | Qty | Notes |
 |---|---|---|
-| 2x10 shrouded box header, 2.54 mm | 11 | One part for every bank on every board |
+| 2x10 shrouded box header, 2.54 mm | 14 | One part for every bank on every board |
 | 2x8 shrouded box header, 2.54 mm | 1 | ui2 J11 display (keyed; 16-way IDC ribbon soldered at the display) |
 | JST XH B4B-XH-A | 20 | RS485 + 12 V bus (2 per Pico board: 1 A, 2 B, 3 GND, 4 +12 V); cable side XHP-4 + SXH-001T-P0.6, 2-pair 22 AWG stranded |
 | JST XH B3B-XH-A | 3 | bat1 shunt input, ac2 CT inputs (2); cable side XHP-3 |
@@ -98,7 +101,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | Pin header strip, 2.54 mm | - | On each RS485 module: 1x2 TERM and 2x2 BIAS cut from one 2x40 strip; the plug, 2 x 1x4, cut from a 1x40 strip (a 2x40 won't split into rows) |
 | RS485 module socket (U4) | 2 per Pico board | 1x4 female header, 2.54 mm, 8.5 mm tall (e.g. Sullins PPPC041LFBN-RC), two on the DIP-8 pattern in 1.0 mm holes; the module's plug is standard square-pin header. A DIP-8 transceiver still plugs in |
 | Jumper shunts, 2.54 mm | - | 3 per RS485 module (TERM + 2 x BIAS) |
-| DIP sockets | 8-pin x2 (ohm1 U6, tach2 U2), 16-pin x1, 18-pin x5, 28-pin x1 | U4 (the RS485 module) uses female headers, not a DIP socket |
+| DIP sockets | 8-pin x2 (ohm1 U6, tach2 U2), 16-pin x2, 18-pin x6, 28-pin x1 | U4 (the RS485 module) uses female headers, not a DIP socket |
 | T9A relay (T9AS1D22-12) | 4 | relay4 only |
 | Omega PCC-SMP-K socket | 4 | tc4 only |
 | 200 A / 75 mV shunt | 1 | bat1, off-board in the battery negative |
@@ -165,11 +168,11 @@ switch and fuse holder, a T1.6A fuse. Its 10k, two 1k, three 100n, one
 | 10n 50 V X7R | 10 | 25 |
 | 1u 50 V X7R | 7 | 10 |
 | 3 mm red LED (+ 1 green for lps1) | 16 | 25 |
-| PTC MF-R025 / MF-R040 / MF-R050 | 2 / 7 / 1 | 5 / 10 / 2 |
+| PTC MF-R025 / MF-R040 / MF-R050 | 2 / 6 / 2 | 5 / 10 / 4 |
 | JST XH B4B-XH-A + XHP-4 | 20 + cables | 25 + 25 |
 | 3V3 Zener | 15 | 25 |
 | 1N4001 / 1N5819 | 15 / 11 | 25 / 15 |
-| 2x10 shrouded header | 11 | 20 |
+| 2x10 shrouded header | 14 | 20 |
 | RS485 module, per module | THVD2410DR, SM24CANB; 0805: 2 x 10k, 2 x 2k7, 120 1 %, 2 x 100n 50 V; 1x2 + 2x2 header, 3 shunts, 2 x 1x4 male header (the plug) | one set per Pico board, plus spares |
 
 Order one or two spares of each IC, and of the sockets.

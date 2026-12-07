@@ -104,7 +104,7 @@ impl App {
             sent_settings: None,
             stats: Stats::default(),
             scan_from: 1,
-            scan_to: 10,
+            scan_to: 12,
             scan_progress: None,
             boards: Vec::new(),
             selected: None,

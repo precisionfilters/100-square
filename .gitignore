@@ -6,7 +6,8 @@
 # (fp-lib-table / sym-lib-table stay tracked: DRC needs them to find the
 # series footprints before the schematic step rewrites them.)
 # Enclosure STLs come from <board>/enclosure/make_<board>_box.py, the mount
-# frame's from mount/make_mount_frame.py.
+# frame's from mount/make_mount_frame.py, the build fixture's from
+# fixture/make_build_fixture.py.
 /*/*.kicad_pcb
 /*/*.kicad_sch
 /*/*_schematic.pdf
@@ -14,6 +15,7 @@
 /*/render_*.png
 /*/enclosure/*.stl
 /mount/*.stl
+/fixture/*.stl
 
 # KiCad per-user state, backups and caches
 *.kicad_prl

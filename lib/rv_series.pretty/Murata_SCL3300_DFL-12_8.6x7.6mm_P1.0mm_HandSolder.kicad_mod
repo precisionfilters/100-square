@@ -1,5 +1,5 @@
 (footprint "Murata_SCL3300_DFL-12_8.6x7.6mm_P1.0mm_HandSolder" (version 20221018) (generator pcbnew) (layer "F.Cu")
-  (descr "Murata SCx3300 12-pin flat-lead package (SCL3300-D01 inclinometer), Murata's pads (0.61 x 0.98 mm, 1.0 mm pitch, 7.87 mm over the outer ends) lengthened outward to 2.0 mm for hand soldering. tank5")
+  (descr "Murata SCx3300 12-pin flat-lead package (SCL3300-D01 inclinometer), Murata's pads (0.61 x 0.98 mm, 1.0 mm pitch, 7.87 mm over the outer ends) lengthened outward to 2.0 mm for hand soldering. fresh2")
   (tags "hand soldering Murata_SCL3300_DFL-12_8.6x7.6mm_P1.0mm_HandSolder")
   (attr smd)
   (fp_text reference "REF**" (at 0 -5.550) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

@@ -1,6 +1,6 @@
 # fresh1: planning notes
 
-**Designed as part of `../tank5/` (2026-12-06):** 3 probe tanks + 2 pressure
+**Designed as part of tank5 (2026-12-06; `../archive/tank5/`), now `../fresh2/` (2026-12-07):** 3 probe tanks + 2 pressure
 tanks on one board, no LEDs, SCL3300 tilt sensor on the board instead of an
 accelerometer module, MCP3424 for the sensors. These notes are the
 background.

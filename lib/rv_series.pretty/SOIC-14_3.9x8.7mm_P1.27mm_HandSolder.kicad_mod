@@ -1,5 +1,5 @@
 (footprint "SOIC-14_3.9x8.7mm_P1.27mm_HandSolder" (version 20221018) (generator pcbnew) (layer "F.Cu")
-  (descr "SOIC-14 3.9 x 8.7 mm, 1.27 mm pitch (JEDEC MS-012AB; KiCad's IPC pads have their inner ends at 1.5 mm), pads lengthened outward to 2.7 mm for hand soldering. MCP3424 (tank5)")
+  (descr "SOIC-14 3.9 x 8.7 mm, 1.27 mm pitch (JEDEC MS-012AB; KiCad's IPC pads have their inner ends at 1.5 mm), pads lengthened outward to 2.7 mm for hand soldering. MCP3424 (fresh2)")
   (tags "hand soldering SOIC-14_3.9x8.7mm_P1.27mm_HandSolder")
   (attr smd)
   (fp_text reference "REF**" (at 0 -5.600) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

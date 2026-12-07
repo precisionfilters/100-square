@@ -3,7 +3,7 @@ U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W -
 U2,1,ULN2803A,DIP-18 + 18-pin socket,LED outputs (8 sinking channels); COM (pin 10) to V+
 U3,1,MCP23017-E/SP,DIP-28 (300 mil) + 28-pin socket,I2C I/O expander at 0x20 (A0-A2 = GND) on 3.3 V; port A = LEDs; GPB0-GPB6 = buttons 1-7 (GPB7 is output-only on current silicon)
 RN1,1,10k x8 bussed (e.g. Bourns 4609X-101-103),SIP-9,Button pull-ups to 3.3 V; pin 1 (dot) = common
-RN2,1,10k x8 isolated (e.g. Bourns 4116R-1-103),DIP-16,Button series resistors (static / wiring-fault protection; a 12 V mistake pushes under 1 mA into the MCP23017). Same part as level8's RN2
+RN2,1,10k x8 isolated (e.g. Bourns 4116R-1-103),DIP-16,Button series resistors (static / wiring-fault protection; a 12 V mistake pushes under 1 mA into the MCP23017). Same part as level16's RN2 / RN4
 C1,1,100n,Ceramic disc 2.5 mm pitch,U3 decoupling
 R1 R2,2,10k,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL); 2k2-10k all work on this short bus
 R3,1,10k,1/4 W axial mounted upright,U3 RESET pull-up

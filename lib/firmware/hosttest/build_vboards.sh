@@ -2,8 +2,8 @@
 # Build the virtual boards: each board's real firmware compiled for the PC,
 # serving its RS485 port as raw Modbus RTU over TCP on 127.0.0.1.
 #   bash build_vboards.sh            all boards that have a vboard_<board>.c
-#   build/vboard_io16.exe [port]     run one (io16 5021, tc4 5022, ui2 5023, level8 5024, bat1 5025,
-#                                    ac2 5026, dc3 5027)
+#   build/vboard_io16.exe [port]     run one (io16 5021, tc4 5022, ui2 5023, bat1 5025,
+#                                    ac2 5026, dc3 5027, level16 5028)
 cd "$(dirname "$0")"
 mkdir -p build
 fail=0

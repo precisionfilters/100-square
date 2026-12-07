@@ -66,7 +66,7 @@ One 4-pin JST-XH carries the RS485 pair, GND and 12 V; J6 / J7 are wired
 straight through (1 = A, 2 = B, 3 = GND, 4 = +12 V), so one cable runs
 board to board. The board takes its 12 V from pin 4 through F80 (MF-R025 PTC,
 0.25 A hold) and D80 (1N5822) to V+; it has no 12 V tabs. Details:
-[../tank5/README.md](../tank5/README.md#bus-connector) (tank5 was the first
+[../fresh2/README.md](../fresh2/README.md#bus-connector) (tank5, fresh2's predecessor, was the first
 board with it).
 
 - Fuse the bus's 12 V **once, where the bus cable starts**: 3 A (the XH

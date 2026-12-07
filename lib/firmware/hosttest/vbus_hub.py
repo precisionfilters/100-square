@@ -1,8 +1,9 @@
 """One virtual RS485 bus for several virtual boards.
 
 Connects to the running virtual boards (build/vboard_<board>.exe, each at
-address 1 on its own port), gives them addresses 1-7 (io16 1, tc4 2, ui2 3,
-level8 4, bat1 5, ac2 6, dc3 7) by writing holding register 100, then serves them all on
+address 1 on its own port), gives each the address of its board type (io16 1,
+tc4 2, ui2 3, bat1 5, ac2 6, dc3 7, level16 12) by writing holding
+register 100, then serves them all on
 one TCP port: every request goes to every board, and the one whose address
 matches answers, just like a real bus.
 
@@ -14,7 +15,7 @@ import struct
 import sys
 import time
 
-BOARDS = [(5021, 1), (5022, 2), (5023, 3), (5024, 4), (5025, 5), (5026, 6), (5027, 7)]
+BOARDS = [(5021, 1), (5022, 2), (5023, 3), (5025, 5), (5026, 6), (5027, 7), (5028, 12)]
 LISTEN = int(sys.argv[1]) if len(sys.argv) > 1 else 5020
 
 

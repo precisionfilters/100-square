@@ -1,6 +1,6 @@
 # 100-square RS485 module
 
-The RS485 port of every Pico board (io16, tc4, ui2, level8, bat1, ac2, dc3,
+The RS485 port of every Pico board (io16, tc4, ui2, level16, bat1, ac2, dc3,
 ohm1, tach2), on a small board of its own that plugs into the main board's
 U4: two 1x4 female headers on the DIP-8 pattern. The main boards carry
 only that socket and the two bus connectors (J6, J7); everything else is

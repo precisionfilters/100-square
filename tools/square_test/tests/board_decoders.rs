@@ -21,7 +21,11 @@ fn shared_registers() {
     assert_eq!(BoardType::from_code(8), None);
     assert_eq!(board_type_name(7), "dc3");
     assert_eq!(board_type_name(6), "ac2");
-    assert_eq!(board_type_name(4), "level8");
+    assert_eq!(board_type_name(12), "level16");
+    assert_eq!(BoardType::from_code(12), Some(BoardType::Level16));
+    // board type 4 is retired: not known any more
+    assert_eq!(BoardType::from_code(4), None);
+    assert_eq!(board_type_name(4), "unknown (4)");
     assert_eq!(board_type_name(9), "unknown (9)");
 }
 
@@ -45,14 +49,14 @@ fn layouts_match_contract() {
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 8, 13, 3));
     let l = BoardType::Ui2.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 10, 14, 50));
-    let l = BoardType::Level8.layout();
-    assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 8, 12, 12));
     let l = BoardType::Bat1.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (8, 7, 14, 28));
     let l = BoardType::Ac2.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 16, 26, 14));
     let l = BoardType::Dc3.layout();
     assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 24, 49, 32));
+    let l = BoardType::Level16.layout();
+    assert_eq!((l.coils, l.discrete, l.input, l.holding), (0, 16, 28, 36));
 }
 
 #[test]
@@ -190,27 +194,68 @@ fn ui2_decode() {
 }
 
 #[test]
-fn level8_decode() {
-    let mut r = [0u16; 12];
-    r[0] = 0b0000_1011; // 1, 2, 4 wet (gap at 3)
-    r[1] = 0b0000_1000; // 4 fault
-    r[2] = 0b0000_0100; // 3 changing
-    r[3] = 2;
-    r[4] = 4095;
-    r[11] = 12;
-    let i = level8::Inputs::decode(&r).unwrap();
-    assert_eq!(i.wet, [true, true, false, true, false, false, false, false]);
+fn level16_decode() {
+    let mut r = [0u16; 28];
+    r[0] = 0b0000_0000_0011_1011; // tank 1: 1, 2, 4 wet (gap at 3); tank 2: 5, 6 wet
+    r[1] = 0b0000_0000_0000_1000; // 4 fault
+    r[2] = 0b1000_0000_0000_0100; // 3 and 16 changing
+    r[3..7].copy_from_slice(&[2, 2, 0, 0]);
+    r[7..11].copy_from_slice(&[4, 4, 4, 3]);
+    r[11] = 0b0001; // tank 1 fault
+    r[12] = 4095;
+    r[27] = 12;
+    let i = level16::Inputs::decode(&r).unwrap();
+    assert!(level16::Inputs::decode(&r[..27]).is_none());
+    assert_eq!(&i.wet[..6], &[true, true, false, true, true, true]);
+    assert!(!i.wet[15]);
     assert!(i.fault[3] && !i.fault[0]);
-    assert!(i.changing[2]);
-    assert_eq!(i.level, 2);
+    assert!(i.changing[2] && i.changing[15] && !i.changing[0]);
+    assert_eq!(i.level, [2, 2, 0, 0]);
+    assert_eq!(i.count, [4, 4, 4, 3]);
+    assert_eq!(i.tank_fault, [true, false, false, false]);
     assert_eq!(i.swing[0], 4095);
-    assert_eq!(i.swing[7], 12);
-    assert!((level8::counts_to_vpp(4095) - 3.3).abs() < 1e-9);
-    let s = level8::Settings::decode(&[300, 300, 300, 300, 300, 300, 300, 500, 70, 20, 1000, 8]).unwrap();
+    assert_eq!(i.swing[15], 12);
+    assert!((level16::counts_to_vpp(4095) - 3.3).abs() < 1e-9);
+
+    // defaults: thresholds 300, probes 1-4 tank 1 ... 13-16 tank 4, 70 %, 2 s, 1000 Hz
+    let d = level16::Settings::default();
+    let h = d.encode();
+    assert_eq!(h.len(), 35);
+    assert!(h[..16].iter().all(|&t| t == 300));
+    assert_eq!(&h[16..32], &[1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4]);
+    assert_eq!(&h[32..], &[70, 20, 1000]);
+    assert_eq!(d.check(), Ok(()));
+    assert_eq!(level16::Settings::decode(&h), Some(d));
+    assert!(level16::Settings::decode(&h[..34]).is_none());
+
+    let mut s = d;
+    s.thresholds[15] = 500;
+    s.tanks[15] = 0;
     assert_eq!(s.dry_threshold(0), 210);
-    assert_eq!(s.dry_threshold(7), 350);
+    assert_eq!(s.dry_threshold(15), 350);
     assert!((s.slosh_s() - 2.0).abs() < 1e-9);
-    assert_eq!(s.encode()[10], 1000);
+    assert_eq!(s.tank_count(4), 3);
+    assert_eq!(s.encode()[31], 0);
+    s.thresholds[2] = 0;
+    assert_eq!(s.check(), Err((2, 0)));
+    s.thresholds[2] = 300;
+    s.tanks[0] = 5;
+    assert_eq!(s.check(), Err((16, 5)));
+
+    // what the firmware works out from the wet bits and the tanks
+    assert!(level16::setting_ok(35, 99) && level16::setting_ok(35, 0) && !level16::setting_ok(35, 1));
+    assert!(!level16::setting_ok(32, 0) && !level16::setting_ok(34, 2001) && level16::setting_ok(33, 65535));
+    let tanks = level16::Settings::default().tanks;
+    let wet = i.wet;
+    assert_eq!(level16::tank_level(&wet, &tanks, 1), 2);
+    assert_eq!(level16::tank_level(&wet, &tanks, 2), 2);
+    assert_eq!(level16::order_suspects(&wet, &tanks), 0b1000);
+    // probe 3 moved to no tank: tank 1 is probes 1, 2, 4, all wet, no gap
+    let mut t2 = tanks;
+    t2[2] = 0;
+    assert_eq!(level16::tank_probes(&t2, 1), vec![0, 1, 3]);
+    assert_eq!(level16::tank_level(&wet, &t2, 1), 3);
+    assert_eq!(level16::order_suspects(&wet, &t2), 0);
 }
 
 #[test]

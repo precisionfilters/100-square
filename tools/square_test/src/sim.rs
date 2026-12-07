@@ -20,6 +20,8 @@ pub struct RegisterBank {
     pub holding: Vec<u16>,
     /// Allowed value range per holding register; others take any value.
     pub limits: HashMap<u16, (u16, u16)>,
+    /// Holding registers that take only these values (commands).
+    pub choices: HashMap<u16, Vec<u16>>,
     /// Holding registers that read as 0 (commands).
     pub write_only: Vec<u16>,
     /// Holding registers whose writes are ignored (reserved).
@@ -38,6 +40,7 @@ impl RegisterBank {
             input: vec![0; layout.input as usize],
             holding: vec![0; layout.holding as usize],
             limits: HashMap::new(),
+            choices: HashMap::new(),
             write_only: Vec::new(),
             ignored: Vec::new(),
             coils_in_holding0: false,
@@ -72,6 +75,11 @@ impl RegisterBank {
     fn set_holding(&mut self, addr: u16, value: u16) -> Result<(), u8> {
         if let Some(&(lo, hi)) = self.limits.get(&addr)
             && !(lo..=hi).contains(&value)
+        {
+            return Err(EX_VALUE);
+        }
+        if let Some(c) = self.choices.get(&addr)
+            && !c.contains(&value)
         {
             return Err(EX_VALUE);
         }
@@ -124,28 +132,6 @@ impl RegisterBank {
                 for (i, line) in ["ui2", "address 1", "no master yet", ""].iter().enumerate() {
                     let r = boards::ui2::line_reg(i) as usize;
                     b.holding[r..r + 10].copy_from_slice(&boards::ui2::pack_line(line));
-                }
-            }
-            BoardType::Level8 => {
-                for i in 0..8 {
-                    b.holding[i] = 300;
-                    b.limits.insert(i as u16, (0, 4095));
-                }
-                b.holding[8] = 70;
-                b.holding[9] = 20;
-                b.holding[10] = 1000;
-                b.holding[11] = 8;
-                b.limits.insert(8, (0, 100));
-                b.limits.insert(10, (100, 2000));
-                b.limits.insert(11, (1, 8));
-                // probes 1-3 wet
-                b.input[0] = 0b111;
-                b.input[3] = 3;
-                for i in 0..8 {
-                    b.input[4 + i] = if i < 3 { 1800 } else { 40 };
-                }
-                for i in 0..3 {
-                    b.discrete[i] = true;
                 }
             }
             BoardType::Bat1 => {
@@ -225,9 +211,66 @@ impl RegisterBank {
                 }
                 b.after_write = Some(dc3_after_write);
             }
+            BoardType::Level16 => {
+                use boards::level16::*;
+                b.holding[..SETTINGS].copy_from_slice(&Settings::default().encode());
+                for p in 0..PROBES as u16 {
+                    b.limits.insert(HOLD_THRESHOLD + p, (THRESHOLD_MIN, ADC_MAX));
+                    b.limits.insert(HOLD_TANK + p, (0, TANKS as u16));
+                }
+                b.limits.insert(HOLD_HYSTERESIS, (HYSTERESIS_MIN, HYSTERESIS_MAX));
+                b.limits.insert(HOLD_DRIVE_HZ, (DRIVE_HZ_MIN, DRIVE_HZ_MAX));
+                b.choices.insert(HOLD_COMMAND, vec![0, CMD_DEFAULTS]);
+                b.write_only = vec![HOLD_COMMAND];
+                level16_after_write(&mut b);
+                b.after_write = Some(level16_after_write);
+            }
         }
         b
     }
+}
+
+/// Raw swing each simulated level16 probe reads while it is in a tank, on the
+/// default grouping: tank 1 fresh water 3 of 4 probes (about 2800 counts),
+/// tank 2 grey water full (2000), tank 3 black water 1 probe (1500), tank 4
+/// empty; dry probes about 20.
+pub const LEVEL16_SWING: [u16; boards::level16::PROBES] =
+    [2800, 2800, 2800, 20, 2000, 2000, 2000, 2000, 1500, 20, 20, 20, 20, 20, 20, 20];
+
+fn level16_after_write(b: &mut RegisterBank) {
+    // what the firmware's sweep reports for LEVEL16_SWING under the present
+    // settings (no slosh delay: a change shows at once)
+    use boards::level16::*;
+    if b.holding[HOLD_COMMAND as usize] == CMD_DEFAULTS {
+        b.holding[..SETTINGS].copy_from_slice(&Settings::default().encode());
+    }
+    b.holding[HOLD_COMMAND as usize] = 0;
+    let s = Settings::decode(&b.holding).expect("level16 holding");
+    let mut wet = [false; PROBES];
+    for p in 0..PROBES {
+        let used = s.tanks[p] != 0;
+        let sw = if used { LEVEL16_SWING[p] } else { 0 };
+        // wet above the threshold, dry below threshold x hysteresis, else as it was
+        let hyst = (sw as u32) * 100 >= s.thresholds[p] as u32 * s.hysteresis_pct as u32 && b.discrete[p];
+        wet[p] = used && (sw > s.thresholds[p] || hyst);
+        b.input[(INPUT_SWING as usize) + p] = sw;
+    }
+    let bits = |v: &[bool; PROBES]| v.iter().enumerate().fold(0u16, |a, (i, &w)| a | ((w as u16) << i));
+    let fault = order_suspects(&wet, &s.tanks);
+    b.discrete.copy_from_slice(&wet);
+    b.input[INPUT_WET as usize] = bits(&wet);
+    b.input[INPUT_FAULT as usize] = fault;
+    b.input[INPUT_CHANGING as usize] = 0;
+    let mut tank_fault = 0u16;
+    for k in 0..TANKS {
+        let t = k as u16 + 1;
+        b.input[INPUT_LEVEL as usize + k] = tank_level(&wet, &s.tanks, t);
+        b.input[INPUT_COUNT as usize + k] = s.tank_count(t);
+        if tank_probes(&s.tanks, t).iter().any(|&p| boards::bit(fault, p)) {
+            tank_fault |= 1 << k;
+        }
+    }
+    b.input[INPUT_TANK_FAULT as usize] = tank_fault;
 }
 
 fn dc3_after_write(b: &mut RegisterBank) {

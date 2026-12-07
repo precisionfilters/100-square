@@ -148,13 +148,67 @@ fn traffic_is_captured() {
 
 #[test]
 fn address_change_reply_comes_from_old_address() {
-    let (mut m, s) = rig(BoardType::Level8, 1);
+    let (mut m, s) = rig(BoardType::Level16, 1);
     m.write_register(1, boards::HOLD_ADDRESS, 9).unwrap();
     assert_eq!(s.lock().unwrap().address, 9);
     assert!(m.read_input(1, 100, 4).is_err());
-    assert_eq!(m.read_input(9, 103, 1).unwrap(), vec![4]);
+    assert_eq!(m.read_input(9, 103, 1).unwrap(), vec![12]);
     // invalid baud refused
     assert_eq!(m.write_register(9, boards::HOLD_BAUD, 144).unwrap_err().exception_code(), Some(3));
+}
+
+#[test]
+fn level16_tanks_over_the_wire() {
+    use boards::level16::{self, Inputs, Settings};
+    let (mut m, s) = rig(BoardType::Level16, 12);
+    let read = |m: &mut Master| Inputs::decode(&m.read_input(12, 0, level16::INPUTS).unwrap()).unwrap();
+    // simulated fill: tank 1 3 of 4, tank 2 full, tank 3 1 probe, tank 4 empty
+    let i = read(&mut m);
+    assert_eq!(i.level, [3, 4, 1, 0]);
+    assert_eq!(i.count, [4, 4, 4, 4]);
+    assert_eq!(i.tank_fault, [false; 4]);
+    assert_eq!(m.read_input(12, 0, 3).unwrap(), vec![0b1_1111_0111, 0, 0]);
+    assert_eq!(m.read_discrete(12, 0, 16).unwrap(), i.wet.to_vec());
+    let h = m.read_holding(12, 0, level16::HOLDING).unwrap();
+    assert_eq!(Settings::decode(&h), Some(Settings::default()));
+    assert_eq!(h[35], 0);
+    // nothing past input 27 / holding 35
+    assert_eq!(m.read_input(12, 0, 29).unwrap_err().exception_code(), Some(2));
+    assert_eq!(m.read_holding(12, 0, 37).unwrap_err().exception_code(), Some(2));
+
+    // hysteresis: threshold 4000 puts probe 2's 2800 right on the dry-again
+    // level (70 %), so it stays wet
+    m.write_register(12, level16::HOLD_THRESHOLD + 1, 4000).unwrap();
+    assert_eq!(read(&mut m).level[0], 3);
+    // probe 2 reads dry (2800 < 70 % of 4095): tank 1 level 1, probe 3 faults
+    m.write_register(12, level16::HOLD_THRESHOLD + 1, 4095).unwrap();
+    let i = read(&mut m);
+    assert_eq!(i.level[0], 1);
+    assert!(i.fault[2] && !i.fault[0] && !i.fault[1]);
+    assert_eq!(i.tank_fault, [true, false, false, false]);
+    // probe 2 out of the tanks: not sampled, tank 1 = probes 1, 3, 4 with 2 wet
+    m.write_register(12, level16::HOLD_TANK + 1, 0).unwrap();
+    let i = read(&mut m);
+    assert_eq!((i.level[0], i.count[0], i.swing[1], i.wet[1]), (2, 3, 0, false));
+    assert_eq!(i.tank_fault, [false; 4]);
+    // probes 9-16 all in tank 4 (FC16): probe 9 at the bottom, wet
+    m.write_registers(12, level16::HOLD_TANK + 8, &[4; 8]).unwrap();
+    let i = read(&mut m);
+    assert_eq!((i.level, i.count), ([2, 4, 0, 1], [3, 4, 0, 8]));
+
+    // out-of-range settings and unknown commands: exception 03
+    for (a, v) in [(0, 0), (0, 4096), (16, 5), (32, 0), (32, 101), (34, 99), (34, 2001), (35, 1), (35, 98)] {
+        assert_eq!(m.write_register(12, a, v).unwrap_err().exception_code(), Some(3), "holding {} = {}", a, v);
+    }
+    m.write_register(12, level16::HOLD_SLOSH, 65535).unwrap();
+    m.write_register(12, level16::HOLD_COMMAND, 0).unwrap();
+    // command 99: defaults back, the register reads 0
+    m.write_register(12, level16::HOLD_COMMAND, level16::CMD_DEFAULTS).unwrap();
+    let h = m.read_holding(12, 0, level16::HOLDING).unwrap();
+    assert_eq!(Settings::decode(&h), Some(Settings::default()));
+    assert_eq!(h[35], 0);
+    assert_eq!(read(&mut m).level, [3, 4, 1, 0]);
+    assert_eq!(s.lock().unwrap().bank.holding[35], 0);
 }
 
 #[test]

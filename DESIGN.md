@@ -13,7 +13,7 @@ mechanical and pinout rules are in [BOARD_SERIES.md](BOARD_SERIES.md).
                                                   |
    PC (USB) ---- Pico board ---- 20-pin ribbon ---- load board (relay4)
                     |
-   RS485 (Modbus RTU) + 12 V, 4-wire daisy chain: io16 -- tc4 -- ui2 -- level8 -- PC adapter
+   RS485 (Modbus RTU) + 12 V, 4-wire daisy chain: io16 -- tc4 -- ui2 -- level16 -- PC adapter
 ```
 
 - **Banks** (20-pin ribbon): eight channels plus a bank supply (pins 1 and 3)
@@ -36,14 +36,14 @@ A 1N5822 Schottky diode (D80; D1 on relay4) in series with J5 feeds the
 board's **V+**. On the boards with output banks, V+ is the bank supply (bank
 pins 1 and 3), which also feeds the ULN2803A flyback diodes.
 
-The light Pico boards (level8, tank5, ac2, dc3, ohm1, tach2: 0.1-0.25 A)
+The light Pico boards (level16, fresh2, ac2, dc3, ohm1, tach2: 0.1-0.25 A)
 take 12 V from **pin 4 of the 4-pin bus connector** instead (no tabs):
 pin 4 -> F80 PTC -> D80 -> V+. One cable then carries RS485 and power, board
 to board. The bus cable's 12 V is fused once where it starts (3 A, the XH
 contacts' rating; time-delay), and each board's PTC trips on an overload on
 that board without taking down the chain. PTCs are sized for a hot bay
-(hold at 60 C at least 1.25 x the board's maximum): MF-R025 on level8 and
-dc3, MF-R040 on tank5, ac2 and ohm1, MF-R050 on tach2. The banked boards would use up that 3 A on
+(hold at 60 C at least 1.25 x the board's maximum): MF-R025 on level16 and
+dc3, MF-R040 on ac2 and ohm1, MF-R050 on tach2 and fresh2. The banked boards would use up that 3 A on
 their own, so they keep their tabs and only pass pin 4 on (BOARD_SERIES.md
 section 4).
 
@@ -340,7 +340,7 @@ before it goes into the RV.
 | io16 | - |
 | tc4 | Thermocouple sockets J11-J14 |
 | ui2 | Display header J11; encoder connectors J8, J9; contrast trimmer RV1 |
-| level8 | - |
+| level16 | - |
 | relay4 | The relays' quick-connect tabs, and the gap between each relay body and the board (coating wicked into a relay can foul its contacts) |
 | bat1 | Shunt connector J2; NTC connectors J3, J4 |
 | ac2 | Mains tabs J1-J3 and CT connectors J10, J11. Coat the mains section and the slots under U2 / U3 well: it adds to the isolation |
@@ -412,7 +412,7 @@ and clamps at 50 V, inside the THVD2410's rating. R1 (TERM) is AC-coupled
 through C2 (100n 50 V); R2 / R3 (BIAS) are 2k7. All 0805. The module
 replaced the series' earlier on-board MAX3485 (DIP-8) and its resistors
 and jumpers (2026-12-05); v2 replaced v1's SP3485EN, SM712, 330R bias and
-DC termination when the bus-powered connector (tank5) made 12 V on A or B
+DC termination when the bus-powered connector (tank5, now fresh2) made 12 V on A or B
 a real case: one wire in the wrong slot of the 4-pin housing.
 
 | Case | Result |

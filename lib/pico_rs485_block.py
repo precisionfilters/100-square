@@ -1,4 +1,4 @@
-# Shared RS485 + 5 V supply block for the Pico boards (io16, tc4, ui2, level8, tank5,
+# Shared RS485 + 5 V supply block for the Pico boards (io16, tc4, ui2, level16, fresh2,
 # bat1, ac2, dc3, ohm1, tach2).
 #
 # exec'd by their build scripts after their own PARTS list is set up (needs

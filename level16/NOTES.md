@@ -1,8 +1,10 @@
 # level16: planning notes
 
-**Designed as part of `../tank5/` (2026-12-06):** the 16 probe channels (two
-banks, one common drive) share a board with two pressure inputs; no LEDs.
-These notes are the background.
+**Built 2026-12-07 as this folder's board** (README.md), after a detour: the
+16 probe channels (two banks, one common drive) were first laid out on
+tank5 (2026-12-06, `../archive/tank5/`) beside two pressure inputs, then
+split out when tank5 was retired, replacing level8. These notes are the
+background; where they differ from README.md, README.md is current.
 
 Notes from 2026-12-06, before any layout. The aim is to replace the RV's
 old tank monitor (4 tanks x 3 levels, DC probes) completely: the old panel

@@ -15,9 +15,10 @@ tow7 (a wiring board), psu1 and lps1 (supplies) share only the outline and holes
 | [io16/](io16/) | IO16 v2: Pico, 16 outputs, 7 inputs, RS485 Modbus + USB | Layout + firmware 2.1 (host-tested); not built |
 | [tc4/](tc4/) | TC4 v2: Pico, 8 outputs, 8 inputs, 4 type-K thermocouples, RS485 Modbus + USB | Layout + firmware 2.2 (host-tested); not built |
 | [ui2/](ui2/) | UI2 v2: Pico, one 20x4 display (16x2 / 20x2 / 16x4 by setting) behind a 74AHCT541, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 2.0 (host-tested); not built |
-| [level8/](level8/) | Tank level: Pico, 8 conductive probes + common, RS485 Modbus + USB | Layout + firmware 1.0 (host-tested); not built |
-| [tank5/](tank5/) | Every RV tank on one board: 16 conductive probes (3 holding tanks), 2 pressure sensors (fresh tanks) on an 18-bit ADC, tilt sensor, pump input; the first board on the 4-pin bus connector (12 V + RS485) | Layout; no firmware yet; not built |
+| [level16/](level16/) | Holding-tank levels: Pico, 16 conductive probes in two banks, up to 4 tanks, RS485 Modbus + USB. Replaces level8 | Layout + firmware 1.0 (host-tested); not built |
+| [fresh2/](fresh2/) | Fresh tanks and trailer level: Pico, 2 pressure sensors on an 18-bit ADC, tilt sensor, pump input, 8 outputs for a 6-LED level panel at the trailer front, RS485 Modbus + USB. Replaces tank5 (probes now on level16) | Layout + firmware 1.0 (host-tested); not built |
 | [bat1/](bat1/) | Battery monitor: one shunt, state of charge for a 12 V LiFePO4, 2 temperatures, 8 alarm outputs, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
+| [tilt6/](tilt6/) | Trailer level panel for fresh2: six 10 mm LEDs in a cross (bubble-level style), on a ribbon from fresh2's LED bank (no Pico) | Layout; not built |
 | [relay4/](relay4/) | 4 x 30 A relays (TE T9A) on an output bank, with pass-through | Layout; not built |
 | [tow7/](tow7/) | TOW7 v2: 7-way trailer light pass-through on 1/4" quick-connect tabs, LED per line, fused extra outputs, breakaway switch tab (series outline and holes only) | Layout; not built |
 | [ac2/](ac2/) | AC power monitor: 120/240 V split phase, V / A / W / PF / energy per leg via 2 x AMC3330 isolated amplifiers and clamp-on CTs, open-neutral and in-phase detection, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
@@ -41,6 +42,7 @@ Earlier designs are in [archive/](archive/).
 | [tools/square_test/](tools/square_test/) | Desktop test program (Rust, egui) for the boards over a USB-RS485 adapter |
 | [orders/](orders/) | Planning notes for each order (`order1/`: the first one) |
 | [mount/](mount/) | 3D-printed frame that slides any board in the series into a slotted enclosure, or screws it to plywood |
+| [fixture/](fixture/) | 3D-printed build fixture: holds any board by its edge and corners on 1" legs both ways, so it can be flipped for soldering |
 
 Each board folder has its own README (connectors, wiring, 12 V current and
 fuse), a one-page schematic (`<board>_schematic.pdf`), a parts list
@@ -121,8 +123,10 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [io16](io16/README.md) | about $31 | ribbon cables | series core ($16) |
 | [tc4](tc4/README.md) | about $94 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
 | [ui2](ui2/README.md) | about $39 | display + cable, about $23 | encoders, series core |
-| [level8](level8/README.md) | about $26 | probes, about $10 | series core |
+| [level16](level16/README.md) | about $30 | probes, about $15 | series core |
+| [fresh2](fresh2/README.md) | about $46 | 2 pressure sensors, $25-60 each; level panel about $8 + its PCB | SCL3300 ($15), series core |
 | [bat1](bat1/README.md) | about $29 | shunt, NTCs, fuses: about $26 | series core |
+| [tilt6](tilt6/README.md) | about $9 | ribbon, clear-lid box: about $18 | 10 mm LEDs |
 | [relay4](relay4/README.md) | about $30 | load receptacles | 4 relays ($18) |
 | [tow7](tow7/README.md) | about $35 | receptacles, WAGOs: about $10 | 20 tabs ($12), breakers ($9) |
 | [ac2](ac2/README.md) | about $52 | 2 CTs + line fuses: about $28 | AMC3330s ($13) |
@@ -132,21 +136,21 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [psu1](psu1/README.md) | about $52 | supply, inlet, fuses: $45-60 (+ battery) | MOSFETs + heatsinks ($15) |
 | [lps1](lps1/README.md) | about $37 | toroid, inlet, heatsink: $65-100 | snap-in capacitors ($8) |
 | [rs485mod](rs485mod/README.md) | about $6 (its PCB: the parts are in each Pico board's series core) | - | one per Pico board: order 10 PCBs if the price is the same as 5 |
-| **One of each** | **about $630** | **about $300** | |
+| **One of each** | **about $690** | **about $405** | |
 
 What one of each board actually costs you:
 
-- **PCBs:** every design is its own order, so 14 x $30 = **$420** (the RS485
+- **PCBs:** every design is its own order, so 16 x $30 = **$480** (the RS485
   module included). That buys 5 of each, not one. Later copies cost only
   their parts.
-- **Parts:** about $540 without the PCBs.
-- **Off board:** about $300 (no battery).
+- **Parts:** about $590 without the PCBs.
+- **Off board:** about $405 (no battery).
 - **Shared:** a USB-RS485 adapter (about $10) and the bank ribbon cables
   (about $3 each).
-- **Total: about $1,270-1,320 plus shipping.**
+- **Total: about $1,485-1,535 plus shipping.**
 
 Buying for all the boards at once brings the parts down by roughly 10-15 %.
-Nine boards share the Pico, the RS485 module, the 5 V module and JST-XH parts, and the
+Ten boards share the Pico, the RS485 module, the 5 V module and JST-XH parts, and the
 resistors, LEDs and capacitors reach the 10- and 100-piece price breaks.
 
 ## Ordering
@@ -178,8 +182,8 @@ not a Pico 2.
   a simulated RS485 bus, and runs its checks.
 - **Virtual boards:** `bash lib/firmware/hosttest/build_vboards.sh` builds
   `build/vboard_<board>.exe`: the real firmware running on the PC, its RS485
-  port served as raw Modbus RTU on TCP (io16 5021, tc4 5022, ui2 5023, level8
-  5024, bat1 5025), with simulated inputs (loopback, a filling tank, a
+  port served as raw Modbus RTU on TCP (io16 5021, tc4 5022, ui2 5023, bat1
+  5025, ac2 5026, dc3 5027, level16 5028), with simulated inputs (loopback, a filling tank, a
   battery cycle). Point the test program at `127.0.0.1:<port>` to try it
   with no hardware.
 - **Test program:** [tools/square_test/](tools/square_test/) talks to the

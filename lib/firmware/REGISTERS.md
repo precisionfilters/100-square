@@ -17,7 +17,7 @@ endian on the wire. "s16" means a signed 16-bit value (two's complement).
 | Input | 100 | Firmware version, 0x0201 = 2.1 |
 | Input | 101 | Good frames for this node (wraps at 65535) |
 | Input | 102 | Frames with a bad CRC, any address |
-| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8, 5 bat1, 6 ac2, 7 dc3, 10 tank5 (8 ohm1, 9 tach2: drafts) |
+| Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8 (retired), 5 bat1, 6 ac2, 7 dc3, 10 tank5 (retired), 11 fresh2, 12 level16 (8 ohm1, 9 tach2: drafts) |
 
 Function codes: 01, 02, 03, 04, 05, 06, 15, 16. Unknown addresses give
 exception 02, bad values exception 03. Address 0 is broadcast (writes only, no
@@ -92,7 +92,10 @@ its Modbus address, the firmware version and display size, and "no master
 yet" (16 columns wide; a 2-line display shows the first two lines) until text
 is written.
 
-## level8 (board type 4, firmware 1.0)
+## level8 (board type 4, firmware 1.0; retired)
+
+**Retired 2026-12-07:** replaced by level16 (16 probes in up to 4 tanks); the board
+moves to `archive/level8/`. This section stays for reference.
 
 Eight conductive probes plus a common probe. Probe 1 is the lowest.
 
@@ -291,13 +294,19 @@ doesn't answer (or has the wrong device ID, or gives no reading for 3
 readings + 0.5 s) reads 0 with status bit 0 off and is tried again every
 second. A chip that lost its settings is set up again at once.
 
-## tank5 (board type 10, firmware 1.0)
+## tank5 (board type 10, firmware 1.0; retired)
+
+**Retired 2026-12-07:** split into level8 (probes) and fresh2; the board
+is in `archive/tank5/` (kept on disk, not in git). This section stays for its
+fresh-tank block, which fresh2 uses.
+
 
 Every tank on one board: 16 conductive probes (J1 = probes 1-8, J2 = 9-16)
 grouped into up to 3 holding tanks, 2 fresh tanks on 0.5-4.5 V pressure
 sensors (J3, J4), a spare input (J8 AUX), an SCL3300 tilt sensor and a
-pump-running input (J9). How it measures: `tank5/firmware/main.c` (header)
-and `tank5/README.md`.
+pump-running input (J9). How it measured: `archive/tank5/firmware/main.c`
+(header) and `archive/tank5/README.md`; fresh2's `main.c` has the same
+fresh-tank code.
 
 | Table | Address | Meaning |
 |---|---|---|
@@ -380,3 +389,117 @@ is always reported. USB `CAL n i v` stores the depth now as point i of tank
 n with volume v (fill a known amount at a time).
 
 Holding 0-45 and 47-98 are saved in flash (2 s after the last change).
+
+## fresh2 (board type 11, firmware 1.0)
+
+tank5 without the holding-tank probes, plus a level panel: 2 fresh tanks on
+0.5-4.5 V pressure sensors (J3, J4), a spare input (J8 AUX), an SCL3300 tilt
+sensor, a pump-running input (J9) and an 8-channel OUT-SINK bank (J1 LEVEL
+LEDS, ULN2803A) for a 6-LED level panel. The pressure, tilt and pump parts
+work as tank5's, at new addresses. How it measures and drives the LEDs:
+`fresh2/firmware/main.c` (header).
+
+| Table | Address | Meaning |
+|---|---|---|
+| Discrete inputs | 0 | Pump running (J9, 50 ms debounce) |
+| Discrete inputs | 1 | Moving (motion within the last "still time", holding 7) |
+| Discrete inputs | 2-9 | OUT1-8 driven now: on or blinking (0 while the LEDs have timed out) |
+| Input | 0 | Status: bit 0 MCP3424 answering, 1 SCL3300 started and answering, 2 moving, 3 pump running, 4 tilted beyond holding 5, 5 S5V (sensor supply) outside 4.5-5.5 V, 6 SCL3300 saturated (shaken hard, or modes 3 / 4 more than 10° off flat), 7 LEDs timed out (auto-off, holding 17) |
+| Input | 1-8 | Fresh tank 1, tank5's block (below) |
+| Input | 9-16 | Fresh tank 2 |
+| Input | 17 | AUX (J8) signal, mV at the connector |
+| Input | 18 | AUX / S5V, 0.0001 (0 without a good S5V reading) |
+| Input | 19 | S5V, the sensors' supply, mV |
+| Input | 20 | Pitch, 0.01°, s16: the angle of the length axis (holding 0), minus its zero (+ = that axis's + end up) |
+| Input | 21 | Roll, 0.01°, s16: the width axis (holding 1) |
+| Input | 22-24 | SCL3300 angle X, Y, Z, 0.01°, s16, before the zero (0.5 s means) |
+| Input | 25 | SCL3300 temperature, 0.1 °C, s16 |
+| Input | 26 | SCL3300 STATUS, last read (bit 9 DIGI1, 8 DIGI2, 7 CLK, 6 SAT, 5 TEMP, 4 PWR, 3 MEM, 2 PD, 1 MODE_CHANGE, 0 PIN_CONTINUITY) |
+| Input | 27 | Motion: the largest peak-to-peak acceleration of any axis in the last 0.5 s, mg |
+| Input | 28 | LED outputs: bits 0-7 OUT1-8 driven now (on or blinking, as discrete 2-9); bits 8-15 the same outputs blinking. 0 while timed out |
+| Holding | 0 | Length axis: the SCL3300 axis along the RV, 0 +X, 1 +Y, 2 +Z, 3 -X, 4 -Y, 5 -Z (default 0 = +X) |
+| Holding | 1 | Width axis, the same codes (default 1 = +Y) |
+| Holding | 2-4 | Zero of angle X, Y, Z, 0.01°, s16 (-9000..9000, default 0); command 1 sets them |
+| Holding | 5 | Tilt limit, 0.1° (1-100, default 30 = 3.0°): beyond it, status bit 4 and fresh-tank bit 2 |
+| Holding | 6 | Motion threshold, mg peak to peak in 0.5 s (1-1000, default 20) |
+| Holding | 7 | Still time after motion, s (0-3600, default 10) |
+| Holding | 8 | SCL3300 mode 1-4 (default 4, inclination, low noise). Modes 3 and 4 only within 10° of the board lying flat: a board mounted on edge needs mode 1. A change restarts the sensor |
+| Holding | 9 | Hold the fresh readings while the pump runs: 0 no (default), 1 yes |
+| Holding | 10 | Fresh-tank averaging, readings (1-16, default 4; one reading about every 1.07 s) |
+| Holding | 11 | Command (reads 0): 1 learn the tilt zero (RV parked level, not moving), 2 zero fresh tank 1 (empty), 3 zero fresh tank 2, 99 load defaults; 0 does nothing. Other values, or a command that can't run now: exception 03 |
+| Holding | 12 | LED mode: 0 off, 1 level indicator (default), 2 manual (OUT1-6 follow holding 13 bits 0-5) |
+| Holding | 13 | Manual output bits, 0-255 (bit n-1 = OUTn; default 0). OUT1-6 use them in mode 2 only; OUT7 and OUT8 (spares) follow bits 6 and 7 in every mode |
+| Holding | 14 | Level band, 0.01° (1-1000, default 30 = 0.30°); must stay below holding 15 |
+| Holding | 15 | Near band, 0.01° (2-3000, default 100 = 1.00°); must be above holding 14. To widen both past the old near band, write 15 first |
+| Holding | 16 | Brightness, % (1-100, default 100): PWM duty of an output that is on, about 1 kHz; 100 keeps it on steadily |
+| Holding | 17 | Auto-off, minutes (0-1440, default 0 = always on): all eight outputs go dark this long after power-up or after the pattern (which outputs are on / blinking) last changed. A new pattern, or any write to holding 12-17 (even of the same value), lights them again |
+| Holding | 18-43 | Fresh tank 1, tank5's block (below) |
+| Holding | 44-69 | Fresh tank 2 |
+
+Fresh tank n uses input registers 1 + 8(n-1) and holding registers
+18 + 26(n-1), with tank5's offsets and defaults (see the tank5 section: the
+block tables, what input +0..+5 read without a reading, and how a fresh tank
+is worked out). Its status bit 1 (held) refers to holding 9 here, bit 2 to
+holding 5.
+
+Level indicator (mode 1), per axis, with a = the axis angle minus its zero
+(input 20 / 21; + = that axis's + end up):
+
+| Output | Width axis | Output | Length axis |
+|---|---|---|---|
+| OUT1 | + end low (red) | OUT4 | + end low (red) |
+| OUT2 | level (green) | OUT5 | level (green) |
+| OUT3 | - end low (red) | OUT6 | - end low (red) |
+
+- |a| within the level band (holding 14): the green on, both reds off.
+- Between the level and near bands: the low end's red blinks at 1 Hz
+  (500 ms on, 500 ms off); a > 0 means the - end is low (OUT3 / OUT6),
+  a < 0 the + end (OUT1 / OUT4). The green is off.
+- Beyond the near band (holding 15): the low end's red on steadily.
+- Hysteresis: moving out past a band edge changes the LEDs at once; coming
+  back in, the angle has to be 0.05° inside the edge (or half the band, if
+  that is less), so an LED doesn't flicker on an edge.
+- The angles are live (0.5 s means), also while moving.
+- SCL3300 not started or not answering: OUT1-6 off except OUT2 and OUT5,
+  which blink together at 4 Hz (125 ms on, 125 ms off).
+
+Mode 0: OUT1-6 off. In every mode OUT7 / OUT8 follow holding 13 bits 6 / 7,
+and all eight are dimmed by holding 16 and darkened by the auto-off.
+
+Holding 0-10 and 12-69 are saved in flash (2 s after the last change).
+
+## level16 (board type 12, firmware 1.0)
+
+16 conductive probes in two PROBE banks (J1 = probes 1-8, J2 = 9-16) with
+one common drive, grouped into up to 4 tanks. It replaces level8 and is the
+probe half of the retired tank5, with a fourth tank and the registers
+renumbered. How it measures: `level16/firmware/main.c` (header).
+
+| Table | Address | Meaning |
+|---|---|---|
+| Discrete inputs | 0-15 | Probe 1-16 wet (after hysteresis and slosh delay) |
+| Input | 0 | Wet bits (bit 0 = probe 1) |
+| Input | 1 | Fault bits: a probe reads wet while one below it in the same tank reads dry, for longer than the slosh delay |
+| Input | 2 | Changing bits: the slosh delay is running |
+| Input | 3-6 | Tank 1-4 level: how many of the tank's probes, from the bottom, are wet without a gap (0-16) |
+| Input | 7-10 | Tank 1-4: number of probes in the tank (0-16) |
+| Input | 11 | Tank fault bits: bit n-1 = a probe of tank n has a probe-order fault (input 1) |
+| Input | 12-27 | Raw swing of probe 1-16, ADC counts (0-4095, 4095 = 3.3 V peak to peak; 0 for a probe in no tank) |
+| Holding | 0-15 | Threshold for probe 1-16, ADC counts (1-4095, default 300). Wet above the threshold |
+| Holding | 16-31 | Tank of probe 1-16: 0 none, 1-4 (default probes 1-4 tank 1, 5-8 tank 2, 9-12 tank 3, 13-16 tank 4). In a tank the lowest-numbered probe is the bottom one. A probe in no tank is not sampled |
+| Holding | 32 | Hysteresis, % of threshold (1-100, default 70): dry again below 70 % of the threshold |
+| Holding | 33 | Slosh delay, 0.1 s (0-65535, default 20 = 2 s) |
+| Holding | 34 | Drive frequency, Hz (100-2000, default 1000) |
+| Holding | 35 | Command (reads 0): 99 load defaults; 0 does nothing. Other values: exception 03 |
+
+Holding 0-34 are saved in flash (2 s after the last change).
+A probe in no tank reads 0 in input 12-27, is never wet and never faults; a
+tank with no probes reads level 0 and count 0. The first reading of a probe
+after power-up (or after it joins a tank) is reported at once, without the
+slosh delay. Both banks' probes on the same switch channel are read together:
+a sweep of all 16 takes 272 ms at 1 kHz; channels with no probe in use are
+skipped. Raw readings drop at low drive frequencies (about -25 % at 100 Hz),
+so set thresholds at the frequency used.
+
+No LEDs on the board; the Pico's own LED blinks at 1 Hz, at 5 Hz while a
+probe-order fault is present.
