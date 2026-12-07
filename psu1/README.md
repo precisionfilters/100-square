@@ -168,8 +168,9 @@ protection. Pick by the load. Figures are from Mean Well's datasheets
 ## Before ordering
 
 - Check the parts DESIGN.md section 8 still lists as "to check": 1N4751A,
-  P6KE20A, 1N5822, 1N4148, BAT46, the capacitors (C1 is 470 uF 25 V, 8 mm),
-  the LEDs, 1287-ST, the fused C14 inlet and the T6.3 A fuse.
+  P6KE20A, 1N5822, 1N4148, BAT46, the small capacitors, the LEDs, 1287-ST,
+  the fused C14 inlet and the T6.3 A fuse. C1 is the Rubycon
+  25ZLH470MEFC8X16: it must be 8 mm, and many 470 uF 25 V parts are 10 mm.
 - **The heatsinks are live:** each clips onto its MOSFET's drain tab, and its
   solder pin is a drain connection. Q1 is at VIN, Q2 and Q4 at OUT, Q3 at BAT.
   Neighbours sit 2.7 mm apart: seat them square, and keep anything metal

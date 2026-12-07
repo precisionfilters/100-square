@@ -289,7 +289,8 @@ spec. The heatsinks are there for margin.
 | F2 | Bourns MF-R110 | Active (DigiKey) |
 | D5 | Littelfuse P6KE20CA | Active (DigiKey), thin stock |
 | R1 | Vishay AC05 5.6 Ohm 5 W | In production (Octopart) |
-| **Still to check** | 1N4751A, P6KE20A, 1N5822, 1N4148, BAT46, C1 470 uF 25 V (8 mm), 10 uF 50 V, 1 uF 50 V MLCC, LEDs, 1287-ST, fused C14 inlet, T6.3A fuse | at BOM time |
+| C1 | Rubycon 25ZLH470MEFC8X16 (470 uF 25 V, 8 x 16 mm, 3.5 mm pitch) | Same as lps1 C13; stock thin on some DigiKey sites. Any 470 uF 25 V low-ESR in **8 mm** will do: many are 10 mm and won't fit |
+| **Still to check** | 1N4751A, P6KE20A, 1N5822, 1N4148, BAT46, 10 uF 50 V, 1 uF 50 V MLCC, LEDs, 1287-ST, fused C14 inlet, T6.3A fuse | at BOM time |
 
 ## 9. Layout
 

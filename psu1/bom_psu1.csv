@@ -34,7 +34,7 @@ R63,1,46k4,"1/4 W 1 % metal film, mounted upright",AC detect divider
 R65,1,1M,"1/4 W 1 % metal film, mounted upright",AC detect hysteresis
 R68,1,25k5,"1/4 W 1 % metal film, mounted upright",Battery divider
 R69,1,340k,"1/4 W 1 % metal film, mounted upright",Battery hysteresis
-C1,1,470 uF 25 V,"radial electrolytic, 8 mm, 3.5 mm pitch, low ESR, 105 C",OUT bulk
+C1,1,470 uF 25 V,"Rubycon 25ZLH470MEFC8X16: radial electrolytic, 8 x 16 mm, 3.5 mm pitch, low ESR, 105 C","OUT bulk. Must be 8 mm: many 470 uF 25 V low-ESR parts are 10 mm and won't fit. Same part as lps1 C13"
 C4 C11,2,10 uF 50 V,"radial electrolytic, 5 mm, 2 mm pitch",VPUMP reservoir; VCTL
 C3,1,1 uF 50 V,"MLCC, X7R, 2.5 mm pitch",Pump flying capacitor
 C10 C12 C13 C16 C17,5,100 nF 50 V,"MLCC, 2.5 mm pitch",C17: Q4 turn-on delay (3 ms)

@@ -95,8 +95,9 @@ links instead of the shunts.
 - **Crowbar:** 13.8 V, 10.5 V or 6.25 V; when it fires, F1 blows.
 - **Fuses:** F1 5 A main (a plain fuse, not an auto-reset breaker); F2-F4
   sized per load, 1-3 A.
-- **Heat:** up to about 28 W in U1 at 3 A and high mains: heatsink about
-  1 C/W. The board itself stays cool.
+- **Heat:** up to about 28 W in U1 at 3 A and high mains, about 31 W on
+  order 1's Hammond 1182N15 (117 V primary): heatsink about 1 C/W. The
+  board itself stays cool.
 - **Height:** about 45-50 mm over C1 / C2.
 
 ## Series exceptions
