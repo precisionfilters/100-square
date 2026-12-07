@@ -22,7 +22,8 @@ silkscreen notes changed. The tables below show the parts as they are now.
   resistor works anywhere in the range given.
 - **Capacitors:** ceramic (MLCC or disc), X7R or better, **50 V rated** (the
   12 V system sees spikes well above 12 V). 2.5 mm lead pitch. No
-  electrolytics on the Pico boards; ac2 has one, and the supplies (psu1,
+  electrolytics on the Pico boards; ac2 has one, level16 one (C1, its 100 uF
+  mid-supply filter: VMID ripple with 16 wet probes stays near 1 mV), and the supplies (psu1,
   lps1) need theirs (lps1's are listed under "lps1-only parts").
 - **Worst-case resistor power** is about 0.07 W (2k2 LED resistor at 14.4 V).
   On a 24 V system the 2k2 LED resistors would dissipate 0.22 W, close

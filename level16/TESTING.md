@@ -35,6 +35,9 @@ pin (5, 7 ... 19) of J1, then of J2:
 - [ ] `R?` shows those swings on the right probe, on all 16 (J2 pin 5 is
       probe 9). If a reading lands on the wrong probe, that switch's table
       in the firmware is wrong.
+- [ ] Cross-bank check: 4.7k on probe 1 only (J1 pin 1 to pin 5): `R?` shows
+      probe 12 (J2 pin 11, the same switch channel Y5 on U3) under 30.
+      More means the ADC carries one bank's reading into the other.
 - [ ] Set a threshold between the dry and wet readings. The channel reads
       wet over USB (`S?`) or Modbus with the resistor fitted (after the
       slosh delay) and dry without it.
@@ -47,8 +50,9 @@ pin (5, 7 ... 19) of J1, then of J2:
 - [ ] Tanks: resistors on probes 1 and 2: `S?` tank 1 level 2. Move
       probe 4 to tank 3 (`G 4 3`): tank 1 has 3 probes, tank 3 has 5;
       `G 4 1` back. A probe in tank 0 isn't sampled (`R?` shows 0).
-- [ ] Unplug or stop the drive (firmware test mode): every channel reads dry.
-      No DC appears on J1 pins 1 or 3 (meter on DC: about 0 V).
+- [ ] Unplug the probe cables: every channel reads dry.
+- [ ] Firmware running, meter on DC from J1 pin 1 to GND: about 0 V (C3
+      passes only the swing; about 1.65 V there means C3 is shorted).
 
 ## In the tank
 
@@ -65,7 +69,7 @@ pin (5, 7 ... 19) of J1, then of J2:
       wet/dry discrete inputs and raw-signal registers match what USB shows.
 - [ ] Two boards chained by one 4-pin cable, 12 V into the first: both power
       up and both answer on Modbus.
-- [ ] Trip F80: supply limited to 2 A, short V+ (D80's cathode, the band) to
+- [ ] Trip F80: supply limited to 2 A, short V+ (R90 pin 1) to
       GND for up to 60 s. Until F80 trips the supply sits at its limit and the
       next board browns out; once F80 is hot and has cut this board, 12 V is
       back on J7 pin 4 for the next board. Remove the short: this board
@@ -82,11 +86,12 @@ only by this board, so with it off nothing on J1 is live (N1). Use the 47k
 - [ ] **N3, COM swapped with a probe:** the resistor from probe 1 (pin 5) to
       probe 2 (pin 7), nothing on COM: neither reads wet, the others don't
       change. Put it back between COM and probe 1: probe 1 reads wet again.
-- [ ] **N4, COM on GND** (J1 pin 1 to pin 2) for 10 s: every probe on both banks reads dry,
+- [ ] **N4, COM on GND** (J1 pin 1 to pin 2) for 10 s: every probe on both banks reads dry
+      (all four tanks empty, no fault: one common feeds them all),
       the 12 V current rises by no more than a few mA, nothing gets warm.
       Remove: the readings come back.
-- [ ] **N4, a probe on GND** (pin 5 to pin 6): that probe reads dry (or a
-      wrong level); the others don't change.
+- [ ] **N4, a probe on GND** (pin 5 to pin 6): that probe reads dry; the
+      others don't change.
 - [ ] Don't test N2 with the board on a tank whose liquid touches grounded
       metal: that is the known limit in the README (a plastic tank sees
       nothing).

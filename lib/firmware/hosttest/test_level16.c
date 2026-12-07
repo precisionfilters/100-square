@@ -66,11 +66,27 @@ static int probe_on(int bank, int y) {
     return -1;
 }
 
+// The RP2040's sample capacitor remembers the previous channel: the first
+// read after adc_select_input changes the channel is a quarter the old
+// channel's last value, and isn't counted in the statistics below (the
+// firmware must throw it away).
+static int adc_last_ch = -1;
+static uint16_t adc_last_v;
+static uint16_t adc_value(bool count);
 uint16_t adc_read(void) {
+    if (adc_ch != adc_last_ch) {
+        adc_last_ch = adc_ch;
+        return (uint16_t)((3 * adc_value(false) + adc_last_v) / 4);
+    }
+    adc_last_v = adc_value(true);
+    return adc_last_v;
+}
+
+static uint16_t adc_value(bool count) {
     int pin = adc_ch == 0 ? 26 : adc_ch == 2 ? 28 : -1;
     if (!adc_on || pin < 0 || !adc_pin_on[pin]) return 0;
     int y = pins[13] | pins[14] << 1 | pins[15] << 2;
-    if (adc_ch == 0) {
+    if (count && adc_ch == 0) {
         if (y != last_y) {
             last_y = y;
             since_switch = 0;
@@ -84,7 +100,7 @@ uint16_t adc_read(void) {
     if (since_switch <= garbage) {
         v = hi ? 4095 : 0;                   // analog switch / node still settling
     } else {
-        samples[p]++;
+        if (count) samples[p]++;
         int s = swing[p];
         v = 2048 + dc_offset + (hi ? (s + 1) / 2 : -(s / 2));
         if (noise) {
@@ -513,6 +529,26 @@ int main(void) {
         ok(mb_write1(16 + 3, 1) == 0, "probe 4 back in tank 1 (slosh delay 1 s)");
         RUN_UNTIL(pr[3].primed, 1000);
         ok(pr[3].wet && !pr[3].changing, "its first reading is reported at once: wet");
+        // a probe joining a tank isn't "dry" before its first reading: the
+        // level holds and nothing faults, even with no slosh delay
+        for (int p = 0; p < 16; p++) set_hold((uint16_t)(H_TANK + p), hold_default[H_TANK + p]);
+        set_hold(H_TANK + 1, 0);
+        set_hold(H_SLOSH, 0);
+        set_wet(0x000F);
+        fresh(2);
+        ok(tank_level(0) == 3 && fault_bits() == 0, "tank 1 = probes 1, 3, 4, all wet: level 3");
+        ok(mb_write1(16 + 1, 1) == 0, "probe 2 (wet, not read yet) joins tank 1, slosh delay 0");
+        {
+            bool held = true;
+            int steps = 0;
+            while (!pr[1].primed && steps++ < 4000) {
+                step();
+                if (pr[1].primed) break;
+                if (tank_level(0) != 3 || fault_bits() != 0 || tank_fault_bits() != 0) held = false;
+            }
+            OKF(pr[1].primed && held, "until probe 2's first reading (%d ticks) tank 1 stays at 3, no fault", steps);
+        }
+        ok(tank_level(0) == 4 && fault_bits() == 0, "then level 4");
 
         // only probes 3 and 10 in use: every channel of the sweep visits only them
         for (int p = 0; p < 16; p++) set_hold((uint16_t)(H_TANK + p), p == 2 || p == 9 ? 2 : 0);
@@ -648,8 +684,13 @@ int main(void) {
         ok(mb_write_n(0, 36, blk) == 0 && memcmp(hold, blk, sizeof blk) == 0 && tmr_delay == -625,
            "FC16 holding 0-35 in one go (800 Hz = 625 us ticks)");
         ok(mb_read(3, 0, 36, v) == 36 && memcmp(v, blk, sizeof blk) == 0, "FC3 reads them back");
-        uint16_t bad[3] = {200, 50, 0};
-        ok(mb_write_n(32, 3, bad) == 3, "FC16 holding 32-34 with 0 Hz: exception 03");
+        uint16_t bad[3] = {70, 50, 0};
+        ok(mb_write_n(32, 3, bad) == 3 && hold[H_HYST] == 75 && hold[H_SLOSH] == 15 && hold[H_FREQ] == 800 &&
+               tmr_delay == -625,
+           "FC16 holding 32-34 = 70 %, 5 s, 0 Hz: exception 03, and 32 / 33 not changed either (all or nothing)");
+        uint16_t bad2[3] = {200, 50, 1000};
+        ok(mb_write_n(32, 3, bad2) == 3 && hold[H_HYST] == 75 && hold[H_SLOSH] == 15,
+           "FC16 holding 32-34 with hysteresis 200: exception 03, nothing changed");
         ok(mb_write_n(35, 2, blk) == 2, "FC16 holding 35-36: exception 02");
         ok(mb_write1(35, CMD_DEFAULTS) == 0 && memcmp(hold, hold_default, sizeof hold) == 0 && tmr_delay == -500,
            "command 99: defaults (1000 Hz again)");

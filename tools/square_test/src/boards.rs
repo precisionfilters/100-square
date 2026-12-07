@@ -1425,7 +1425,7 @@ pub mod level16 {
         }
         /// Level a wet probe must drop below to read dry again.
         pub fn dry_threshold(&self, probe: usize) -> u16 {
-            ((self.thresholds[probe] as u32 * self.hysteresis_pct as u32) / 100) as u16
+            ((self.thresholds[probe] as u32 * self.hysteresis_pct as u32).div_ceil(100)) as u16
         }
         /// Number of probes in tank `t` (1-4).
         pub fn tank_count(&self, t: u16) -> u16 {

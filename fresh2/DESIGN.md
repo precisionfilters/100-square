@@ -46,9 +46,10 @@ to GND). Sensor drift, not the ADC, sets the accuracy.
 
 **Ratiometric.** CH1 reads the sensors' own supply S5V through the same
 divider. The level is SIG / S5V, so the R-78E's output tolerance, F1's
-resistance (a few ohms, a few mV at the sensors' current) and the divider's
-common gain error all cancel. The 1 % resistors' mismatch between two
-channels (up to about 1.3 %) is a fixed gain error that the fill-table
+resistance (2.5-4.5 ohms cold, up to about 7.5 after a trip: 25-150 mV at
+10-20 mA of sensors) and the divider's common gain error all cancel. The 1 %
+resistors' mismatch between the SIG and S5V dividers (up to about 2.7 %
+worst case, 1.3 % per divider) is a fixed gain error that the fill-table
 calibration removes.
 
 **F1** (MF-R010, 0.1 A hold) feeds S5V from the Pico's 5 V: two sensors take
@@ -73,10 +74,13 @@ sensor 2 ft from the tank's centre sees 0.1 in per 0.25 degree of error,
 about 0.7 gal. It also shows driving (vibration): the firmware holds the
 reading.
 
-Layout per its datasheet: 100n on VDD, DVIO, A_EXTC and D_EXTC beside the
-pins, the four ground pads joined under the body to a solid ground (vias to
-the bottom pour), no signal tracks under it on the top layer. MSL3; no
-conformal coating.
+Layout: 100n on VDD, DVIO, A_EXTC and D_EXTC, the four ground pins (1, 3,
+11, 12) joined under the body to a solid ground (vias to the bottom pour).
+MSL3; no conformal coating. **Not met yet (review 2026-12-07):** Murata asks
+for no signal or power tracks under it on the top layer and the caps right
+at the pins, but 3V3 (pin 4 to pin 9), CSB and SCK pass under the body on
+the top layer, V+ runs under it on the bottom, and the caps are 6-7 mm of
+track away. To re-route before ordering.
 
 The same sensor drives the level panel: the trailer's pitch and roll after
 the learned zero (parked level, `ZERO T`), so the panel and the tank
@@ -89,7 +93,9 @@ trailer, metres from the board; a ribbon and a passive panel (LEDs and
 resistors only) keep everything that can fail in one place, on a board that
 already has the tilt sensor. The series' standard OUT-SINK bank (J1, the
 ULN2803A) needs no new circuit, and its two spare channels (OUT7, OUT8) are
-free for anything else that wants a 12 V sink.
+free for anything else that wants a 12 V sink, **0.1 A for both together**:
+the board's 0.25 A maximum less about 50 mA for the board and up to 80 mA
+for the panel.
 
 **Six LEDs, red-green-red per axis.** Each axis reads in three bands:
 

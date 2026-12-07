@@ -24,7 +24,8 @@ resistors) on J1, so everything can be checked on the bench. Circuits:
 - [ ] The same 12 V on J7 pin 4 (pass-through, before F80).
 - [ ] D90 PWR (if fitted) lights; with USB only and no 12 V it stays off.
 - [ ] 5.0 V / VSYS 4.7 V / 3V3 3.3 V as in step C3.
-- [ ] S5V (J3 pin 1): within 50 mV of the 5 V rail.
+- [ ] S5V (J3 pin 1), no sensors plugged in: within 50 mV of the 5 V rail
+      (with sensors, F1's few ohms drop 25-150 mV more: fine, it cancels).
 - [ ] J1 pins 1, 3: V+ (12 V less D80's 0.4 V). U2 pin 10 the same; pin 9 0 V.
 - [ ] U6 pin 6: 3.3 V. U7 pins 4 and 9: 3.3 V.
 
@@ -35,7 +36,7 @@ A test panel on J1: six LEDs (red, green, red, red, green, red) each from V+
 15), as README "The level panel"; or one LED + 910R moved from pin to pin.
 
 - [ ] Manual: `SET 12 2`, `SET 13 255`: all six LEDs on (and OUT7, OUT8 low:
-      J1 pins 17, 19 about 0.9 V). Supply current up by about 10 mA per LED.
+      J1 pins 17, 19 under 1 V). Supply current up by about 10 mA per LED.
       `SET 13 1`: only OUT1. `SET 13 0`: all off; an off OUT reads V+ through
       its LED (about 10 V on the meter).
 - [ ] An on OUT pin with its LED: 0.7-1.1 V (the ULN2803A's drop).
@@ -103,7 +104,9 @@ the dividers) and the raw codes; `W?` the fresh tanks.
 
 ## Pump input
 
-- [ ] 12 V on J9 pin 1: GP22 high (about 3.3 V at D1); 0 V: low.
+- [ ] 12 V on J9 pin 1: GP22 high (discrete input 0 reads 1; at about
+      0.2 mA D1 is below its knee, so expect 2.5-3.3 V at D1 rather than a
+      sharp 3.3 V: note the value); 0 V: low.
 - [ ] Discrete input 0 and input 0 bit 3 follow it. `SET 9 1`: `W?` tank
       status bit 1 (held) while 12 V is on.
 
@@ -125,8 +128,10 @@ Common step C7 (12 V input, RS485), on J6 pin 4. Then:
 - [ ] **N2, 12 V reversed** on J6 (pin 4 at 0 V, pin 3 at +12 V): under 1 mA,
       nothing warm; correct it and the board starts.
 - [ ] **N4, sensor 5 V shorted** (J3 pin 1 to pin 3) for 10 s: F1 trips (S5V
-      falls), the Pico keeps running and answering. Remove: S5V returns
-      within a minute.
+      falls). Note whether the Pico keeps running or restarts once while F1
+      heats (the 5 V module may hit its 0.5 A limit first): either way it
+      must answer again within a few seconds. Remove: S5V returns within a
+      minute.
 - [ ] **N3, sensor wires swapped** (5 V onto pin 2): CH3 reads 1.67 V, no
       damage.
 - [ ] **N4, an OUT on GND** (J1 pin 5 to pin 6) with OUT1 on: nothing flows,

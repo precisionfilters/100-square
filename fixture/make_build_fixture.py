@@ -7,13 +7,14 @@ stands with either face 1" (25.4 mm) off the bench, both faces open.
 
 What the series allows (measured on every board's layout, 2026-12-07):
 
-- Front face: the Pico, box headers and bus connectors come within 0.3-0.7
-  mm of the board edge, and tc4's thermocouple sockets (and lps1's regulator)
-  overhang it. So nothing may lie on the front face along the edges, and
+- Front face: parts come right up to the board edge (ohm1's banana sockets
+  0.01 mm, the Pico 0.34 mm, box headers 0.54-0.69 mm), and tc4's
+  thermocouple sockets (and lps1's regulator) overhang it. So nothing may lie on the front face along the edges, and
   the fixture's wall stops 0.1 mm below the board's top face.
-- Back face: no pad within 1.25 mm of an edge (lps1, psu1, ui2; 1.75 mm or
-  more on the rest). A 0.8 mm ledge under the board's edge, 2 mm deep, clears
-  them all.
+- Back face: no pad within 1.20 mm of an edge (lps1 1.20, psu1 1.25, ui2
+  1.36, ohm1 1.70; 2.15 mm or more on the rest). A 0.8 mm ledge under the
+  board's edge, 2 mm deep, clears them all, even with the board pushed
+  across the 0.3 mm gap (LEDGE + GAP must stay under 1.2 mm).
 - Corners: an 8.4 mm square at each corner (round the M3 hole) is empty on
   both faces on every board. The fixture uses it: a solid pad under each
   corner (the board is pressed against them when parts go in), and a swing
@@ -31,8 +32,11 @@ Parts:
 - Four clips (build_fixture_clip.stl, print 4), each on an M3 x 10
   thread-forming screw in a boss under the ring beside a corner. Swung in,
   a clip covers 5 x 6.5 mm of the board's corner; swung 90 degrees out it
-  lies on the ring, off the board. The leg next to it stops it swinging
-  past the corner.
+  lies on the ring, off the board. The leg next to it stops it about 9
+  degrees past the corner. **Swinging out, the clip sweeps 12.6 mm along
+  the edge**, past the free corner square: on psu1 it hits F1 and on io16
+  and ui2 it brushes F81, so on those boards fit the clips after the board,
+  already pointing in, and unscrew them to take it out. (A clip that stays in the corner is still to do.)
 
 Built as stacks of flat layers (../lib/csg3d.py slab_mesh, shapely for the
 2D outlines); each mesh is checked to be a closed shell.
@@ -55,7 +59,7 @@ GAP = 0.3                  # board edge to the ring's inside wall
 RING_W = 10.0              # ring width outside the pocket
 RING_TOP = PCB_T - 0.1     # 0.1 mm below the board's top face: clips bear on the board
 RING_BOT = -2.0            # ring and ledge underside (below the back face)
-LEDGE = 0.8                # ledge under the board's edge (back pads are >= 1.25 mm in)
+LEDGE = 0.8                # ledge under the board's edge (back pads are >= 1.20 mm in; LEDGE + GAP < 1.2)
 CORNER_PAD = 7.0           # solid support under each corner (8.4 mm corner square is free)
 RIB_W, RIB_BOT = 3.0, -6.0 # stiffening rib round the outside
 LEG = 25.4                 # each face this far off the bench
@@ -229,6 +233,13 @@ def main():
     x0, y0, x1, y1 = swung_in.bounds
     print(f"clip on the board: {HALF - x0:.2f} x {HALF - y0:.2f} mm from the corner (free: 8.4); "
           f"clear of the leg by {POCKET - translate(co, *PIVOT).bounds[3]:.2f} mm")
+    # swinging out (90 degrees, away from the leg) the clip sweeps further along the edge
+    sweep = unary_union([translate(rotate(co, a, origin=(0, 0)), *PIVOT) for a in range(0, 91, 2)])
+    sx0, sy0, _, _ = sweep.intersection(box(-HALF, -HALF, HALF, HALF)).bounds
+    print(f"clip swinging out sweeps {HALF - sx0:.2f} mm in x {HALF - sy0:.2f} mm along the edge"
+          f"{' (past the free 8.4 mm corner: see the README)' if HALF - sy0 > 8.4 else ''}")
+    if LEDGE + GAP >= 1.2:
+        print(f"LEDGE + GAP = {LEDGE + GAP:.2f} mm: the ledge can reach a back pad (closest 1.20 mm in)")
     if "--png" in sys.argv:
         render((fv, ff), (cv, cf))
     sys.exit(1 if bad1 or bad2 else 0)

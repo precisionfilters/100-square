@@ -58,7 +58,7 @@ The panel is [tilt6](../tilt6/README.md): six 10 mm LEDs in a cross, on a
 | OUT2 | green | width axis level (within 0.30 degree) |
 | OUT3 | red | width axis: the **- end is low** (steady / blinking as OUT1) |
 | OUT4-6 | red, green, red | the same for the length axis |
-| OUT7, OUT8 | - | spare: set by Modbus (holding 13 bits 6, 7) |
+| OUT7, OUT8 | - | spare: set by Modbus (holding 13 bits 6, 7); **0.1 A for both together** (the board's 0.25 A less itself and the panel) |
 
 Which physical side is "+" depends on how the board is mounted; set the
 axes (holding 0 / 1) so tilt6's left red (OUT1) lights when the trailer's
@@ -146,7 +146,9 @@ sensors' 5 V** (each divided by 3: 20k over 10k).
 - **No conformal coating** on or near it, and no flux left under it (its
   datasheet).
 - Hand-solder pads: tin one corner pad, place it, then the rest with plenty
-  of flux; the centre ground pads join under the body.
+  of flux. Its ground pins (1, 3, 11, 12, on the edges; it has no centre
+  pad) are joined under the body by tracks.
+- Zero it (`ZERO T`) at least 12 h after soldering (Murata).
 
 ## Firmware
 
@@ -191,7 +193,7 @@ USB serial commands (any terminal, lines ending in CR or LF):
 | `W?` | Fresh tanks: volume, percent, depth, head at the sensor, ratio, status |
 | `A?` | MCP3424: volts at S5V, SENSOR 1 / 2 and AUX, raw codes |
 | `X?` | Tilt: pitch, roll, the three angles, temperature, STATUS, motion |
-| `L?` | Level LEDs: mode, which OUTs are on / blinking, bands, brightness, auto-off |
+| `L?` | Level LEDs: mode, which OUTs are on / blinking, brightness, auto-off (the bands: `GET 14`, `GET 15`) |
 | `L m` | LED mode: 0 off, 1 level indicator, 2 manual |
 | `O?` / `O hh` | Manual output bits, hex (bit 0 = OUT1); OUT7 / OUT8 follow bits 6 / 7 in every mode |
 | `ZERO T` | Learn the tilt zero (RV parked level) |
@@ -229,9 +231,9 @@ The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared cir
 |---|---|---|
 | J1 V+ (pins 1, 3) | F80 PTC 0.50 A, D80 | N4, the ribbon's V+ on GND: F80 trips, the board goes off and the rest of the chain keeps running; resets when cleared. N1: nothing live |
 | J1 OUT1-8 | ULN2803A (clamp diodes to COM = V+); the panel's resistors | N4, an OUT on GND: nothing flows (a sink only). N3 / N4, V+ straight onto an OUT (a panel resistor bypassed) while that channel is on: the channel carries what its Darlington allows, well over the series' 300 mA per channel with most of 12 V across it, and can fail before F80 trips. Fit the resistors on the panel, next to their LEDs, so only a fault on the panel itself can do this; the ribbon then carries only resistor-limited current. N1: the panel is passive, nothing live |
-| J3 / J4 / J8 5 V (pin 1) | F1 PTC 0.1 A from +5V | N4 (cable short): F1 trips, the Pico's 5 V stays up; resets when cleared. N1: nothing live |
+| J3 / J4 / J8 5 V (pin 1) | F1 PTC 0.1 A from +5V | N4 (cable short): F1 trips and resets when cleared. Until it trips (F1 is only a few ohms) the short can pull the 5 V module (0.5 A) into current limit, so the Pico may restart once: to check on the bench. N1: nothing live. The sensors run only from 12 V (U5), not from USB |
 | J3 / J4 / J8 signal (pin 2) | 20k into U6 (10k to GND) | N3, 5 V on the signal pin: 1.67 V at U6, inside its range. N1, a sensor powered from elsewhere while the board is off: under 0.25 mA into U6's input diodes. N4: reads 0 |
-| J9 PUMP | R22 47k, D1 3.3 V Zener, C12 | As io16's inputs. N1: about 0.25 mA into the dead rail. N3, reversed: D1 conducts forward (about -0.7 V at GP22, 0.25 mA through 47k): wrong reading only |
+| J9 PUMP | R22 47k, D1 3.3 V Zener, C12 | As io16's inputs, but without their 10k load (GP22's pull-down instead). N1: about 0.25 mA into the dead rail. N3, reversed: D1 conducts forward (about -0.7 V at GP22, 0.25 mA through 47k): wrong reading only |
 | J6 / J7 +12 V (pin 4) | F80 PTC 0.50 A, D80 1N5822 | As level16: N1, this board off (F80 tripped) with the bus live: 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 trips F80 and the rest of the chain keeps running |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only on this bus) |
 

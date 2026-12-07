@@ -26,6 +26,9 @@ pico_enable_stdio_usb(bat1 1)
 pico_enable_stdio_uart(bat1 0)
 target_compile_definitions(bat1 PRIVATE
     USBD_PRODUCT="BAT1"
-    PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0)
+    PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0
+    # a host that holds the port open but stops reading: give up on USB output
+    # after 50 ms, not the SDK's 500 ms, which is as long as the watchdog
+    PICO_STDIO_USB_STDOUT_TIMEOUT_US=50000)
 
 pico_add_extra_outputs(bat1)   # produces bat1.uf2 to drag onto the Pico

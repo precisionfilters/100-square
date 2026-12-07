@@ -124,7 +124,7 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [tc4](tc4/README.md) | about $94 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
 | [ui2](ui2/README.md) | about $39 | display + cable, about $23 | encoders, series core |
 | [level16](level16/README.md) | about $30 | probes, about $15 | series core |
-| [fresh2](fresh2/README.md) | about $46 | 2 pressure sensors, $25-60 each; level panel about $8 + its PCB | SCL3300 ($15), series core |
+| [fresh2](fresh2/README.md) | about $46 | 2 pressure sensors, $25-60 each; level panel (tilt6) about $9 with its PCB | SCL3300 ($15), series core |
 | [bat1](bat1/README.md) | about $29 | shunt, NTCs, fuses: about $26 | series core |
 | [tilt6](tilt6/README.md) | about $9 | ribbon, clear-lid box: about $18 | 10 mm LEDs |
 | [relay4](relay4/README.md) | about $30 | load receptacles | 4 relays ($18) |

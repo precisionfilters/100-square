@@ -200,6 +200,11 @@ fn level16_tanks_over_the_wire() {
     for (a, v) in [(0, 0), (0, 4096), (16, 5), (32, 0), (32, 101), (34, 99), (34, 2001), (35, 1), (35, 98)] {
         assert_eq!(m.write_register(12, a, v).unwrap_err().exception_code(), Some(3), "holding {} = {}", a, v);
     }
+    // a block with a bad value changes nothing (all or nothing, as the firmware)
+    let before = m.read_holding(12, 32, 3).unwrap();
+    let e = m.write_registers(12, 32, &[50, 7, 0]).unwrap_err();
+    assert_eq!(e.exception_code(), Some(3));
+    assert_eq!(m.read_holding(12, 32, 3).unwrap(), before);
     m.write_register(12, level16::HOLD_SLOSH, 65535).unwrap();
     m.write_register(12, level16::HOLD_COMMAND, 0).unwrap();
     // command 99: defaults back, the register reads 0

@@ -520,8 +520,19 @@ impl SimSlave {
                     if !self.range_ok(Table::HoldingRegisters, start, cnt) {
                         return Err(EX_ADDRESS);
                     }
+                    // all or nothing, as the firmware (modbus_rtu.c): a refused value
+                    // puts back the registers already written, last first
+                    let mut was = Vec::with_capacity(cnt as usize);
                     for i in 0..cnt as usize {
-                        self.reg_write(start + i as u16, be(6 + 2 * i))?;
+                        let a = start + i as u16;
+                        let old = self.reg_read(Table::HoldingRegisters, a);
+                        if let Err(ex) = self.reg_write(a, be(6 + 2 * i)) {
+                            for (j, v) in was.iter().enumerate().rev() {
+                                let _ = self.reg_write(start + j as u16, *v);
+                            }
+                            return Err(ex);
+                        }
+                        was.push(old);
                     }
                     out.extend_from_slice(&p[1..5]);
                 }

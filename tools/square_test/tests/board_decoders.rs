@@ -233,6 +233,9 @@ fn level16_decode() {
     s.tanks[15] = 0;
     assert_eq!(s.dry_threshold(0), 210);
     assert_eq!(s.dry_threshold(15), 350);
+    // the firmware reads dry when swing * 100 < threshold * hysteresis: 301 x 70 % -> 210.7, so 210 is dry
+    s.thresholds[1] = 301;
+    assert_eq!(s.dry_threshold(1), 211);
     assert!((s.slosh_s() - 2.0).abs() < 1e-9);
     assert_eq!(s.tank_count(4), 3);
     assert_eq!(s.encode()[31], 0);

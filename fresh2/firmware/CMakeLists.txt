@@ -26,6 +26,9 @@ pico_enable_stdio_usb(fresh2 1)
 pico_enable_stdio_uart(fresh2 0)
 target_compile_definitions(fresh2 PRIVATE
     USBD_PRODUCT="FRESH2"
-    PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0)
+    PICO_STDIO_USB_CONNECT_WAIT_TIMEOUT_MS=0
+    # a host that holds the port open but stops reading: give up on USB output
+    # after 50 ms, not the SDK's 500 ms, which is as long as the watchdog
+    PICO_STDIO_USB_STDOUT_TIMEOUT_US=50000)
 
 pico_add_extra_outputs(fresh2)   # produces fresh2.uf2 to drag onto the Pico

@@ -797,6 +797,13 @@ int main(void) {
         set_head(0, 90.0);
         fresh_tanks(5);
         ok((ir(7) & FS_HELD) && abs(irs(3) - 500) <= 2, "pumping: held");
+        set_conn(3, 0.0);       // one reading with the sensor unplugged
+        fresh_tanks(1);
+        ok(!(ir(7) & FS_OK) && ir(1) == 0, "sensor 1 unplugged while held: no reading");
+        set_head(0, 90.0);
+        fresh_tanks(1);
+        OKF((ir(7) & FS_HELD) && abs(irs(3) - 500) <= 2,
+            "plugged back, still pumping: still held at the old depth (%d), not the new one", irs(3));
         pins[22] = 0;
         run_ms(20);
         ok(pump_on, "debounce: a 20 ms drop doesn't count");
@@ -858,9 +865,13 @@ int main(void) {
         set_tilt(30, 0);
         run_ms(1500);
         ok(tl.starts == s0 && tl.ok && moving() && (ir(0) & ST_SAT), "mode 4 tilted 30 deg: SAT -> moving, bit 6, no restart");
+        OKF(!tilt_valid() && ir(20) == 0 && ir(21) == 0 && strcmp(pattern(), "0F00F000") == 0,
+            "the flag stays up: the angles are dropped (inputs 20 / 21 read 0), greens on the fault blink (%s)",
+            pattern());
         set_tilt(1.5, -0.8);
         run_ms(11000);
         ok(!moving(), "level again: still after 10 s");
+        ok(tilt_valid(), "and the angles are back");
     }
 
     // =====================================================================
@@ -1146,6 +1157,9 @@ int main(void) {
            "near band 100 first, then FC16 14-15 = 30, 100");
         uint16_t b3[2] = {200, 400};
         ok(mb_write_n(14, 2, b3) == 3 && hold[14] == 30, "FC16 14-15 = 200, 400 from 30 / 100: exception 03 (write 15 first)");
+        uint16_t b4[2] = {50, 40};
+        ok(mb_write_n(14, 2, b4) == 3 && hold[14] == 30 && hold[15] == 100,
+           "FC16 14-15 = 50, 40 from 30 / 100: exception 03 on 15, and 14 put back to 30 (all or nothing)");
         ok(mb_write1(15, 400) == 0 && mb_write1(14, 200) == 0, "near band first, then the level band");
         mb_write1(14, 30);
         mb_write1(15, 100);

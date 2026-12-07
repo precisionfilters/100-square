@@ -35,9 +35,10 @@ drop at 10 mA; V+ is fresh2's 12 V less its D80 (about 0.4 V):
 | green (InGaN, 525 nm) | 3.0 V | 820R | 9.4 mA | 12.3 mA |
 
 At most two LEDs are on at once in level mode (one per axis; the greens
-count). Brighter: 470R gives about 20 mA, inside a 10 mm LED's rating and
-the ULN2803A's; fresh2's brightness setting (PWM) dims them for night. The
-resistors run at about 0.1 W.
+count). Brighter: 680R gives about 16 mA at 14.4 V, inside a 10 mm LED's
+rating and the ULN2803A's, with 0.18 W in the resistor (still inside 1/4 W;
+lower values need 1/2 W parts). fresh2's brightness setting (PWM) dims them
+for night. The resistors run at up to 0.15 W (green, 14.4 V).
 
 **No GND.** The board has no GND net and no copper pours: the even pins of
 the series bank are left open (README "Connector").

@@ -78,7 +78,7 @@
 // Commands are text lines, ending in CR and/or LF, case-insensitive.
 //
 //   W?          fresh tanks, one line each -> W n vol .. pct .. depth .. sensor ..
-//               ratio .. status ..
+//               ratio .. sig .. status ..
 //   A?          MCP3424: volts at the connectors and raw codes
 //   X?          tilt: pitch, roll, the three angles, temperature, status, motion
 //   L?          level LEDs -> L mode m out o1 ... o8 bits hhhh bright % auto-off
@@ -436,6 +436,7 @@ static void mcp_task(uint32_t now) {
 #define TILT_PERIOD_US 20000u    // one round of readings
 #define TILT_WINDOW 25           // rounds per window (0.5 s)
 #define TILT_BAD_MAX 25          // bad rounds in a row before a restart
+#define TILT_STALE_MAX 25        // flagged rounds in a row (0.5 s) before the angles go stale
 #define TILT_RESET_US 3000u      // after power-up / SW reset
 #define TILT_RETRY_US 1000000u   // a failed start-up is tried again after this
 
@@ -471,6 +472,7 @@ static struct {
     uint32_t prev_cmd;           // the frame the next response answers
     uint16_t status;             // last STATUS
     uint8_t bad;                 // bad rounds in a row
+    uint8_t flagged;             // rounds in a row with a flag up (readings not usable)
     uint32_t starts, frame_errors;
     // the window being filled
     int32_t sum[3];
@@ -567,7 +569,21 @@ static void tilt_round(uint32_t now) {
         tl.motion_seen = true;
         tl.motion_ms = now_ms();
     }
-    if (flagged) return;                                // this round's readings aren't usable
+    if (flagged) {                                      // this round's readings aren't usable
+        // A flag that stays up (SAT more than 10 degrees off flat in mode 3 / 4,
+        // a temperature flag) would leave the last window's angles standing:
+        // after 0.5 s they are dropped, so the panel shows "no tilt" and the
+        // registers read 0, until a clean window again.
+        if (++tl.flagged >= TILT_STALE_MAX) {
+            tl.flagged = TILT_STALE_MAX;
+            tl.have = false;
+            bool sat = tl.sat;               // keep status bit 6 while it lasts
+            tilt_window_clear();
+            tl.sat = sat;
+        }
+        return;
+    }
+    tl.flagged = 0;
     for (int i = 0; i < 3; i++) {
         int32_t a = (int16_t)r[1 + i].data;
         if (a < tl.amin[i]) tl.amin[i] = a;
@@ -645,8 +661,15 @@ static void tilt_task(uint32_t now) {
 
 static bool tilt_valid(void) { return tl.ok && tl.have; }
 
+// Moving: motion (or SAT) seen within the still time. Needs the sensor
+// running, not a full window: a SAT flag that stays up while driving drops the
+// angles (above) but still counts as moving. Old motion is forgotten once the
+// still time is over, so the 32-bit ms clock can't wrap back onto it.
 static bool moving(void) {
-    return tilt_valid() && tl.motion_seen && now_ms() - tl.motion_ms < (uint32_t)hold[H_STILL] * 1000u;
+    if (!tl.ok || !tl.motion_seen) return false;
+    if (now_ms() - tl.motion_ms < (uint32_t)hold[H_STILL] * 1000u) return true;
+    tl.motion_seen = false;
+    return false;
 }
 
 // Angle of the RV along a sensor axis (0 +X ... 5 -Z), degrees, after the zero.
@@ -756,11 +779,18 @@ static void fresh_sample(int f, uint32_t now) {
     q->sig_v = mcp_volts(ch);
     double ratio = s5v_ok() && mcp.have[ch] ? mcp.code[ch] / (double)mcp.code[CH_S5V] : 0.0;
     if (!mcp.have[ch] || !s5v_ok() || ratio < RATIO_MIN || ratio > RATIO_MAX) {
-        uint32_t r = q->readings + (mcp.have[ch] ? 1u : 0u);
+        // status 0: no reading. The last reported depth / volume are kept
+        // (not shown while status is 0) so a hold while moving or pumping
+        // still holds them when readings come back.
+        fresh_t keep = *q;
         memset(q, 0, sizeof *q);
-        q->readings = r;
+        q->readings = keep.readings + (mcp.have[ch] ? 1u : 0u);
+        q->reported = keep.reported;
+        q->depth = keep.depth;
+        q->vol = keep.vol;
+        q->pct = keep.pct;
         q->sig_v = mcp_volts(ch);
-        return;                              // status 0: no reading
+        return;
     }
     q->readings++;
     q->ring[q->i] = ratio;

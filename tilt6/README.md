@@ -41,10 +41,11 @@ auto-off are fresh2 settings too (holding 16 / 17).
 
 **Setting it up.** Which red means which side depends on how fresh2 is
 mounted, so it is set once on fresh2: with the trailer parked level send
-`ZERO T`, then raise the left side a little (a jack, or a block under the
-wheel) and check D1 lights; if D3 lights instead, flip the sign of fresh2's
+`ZERO T`, then lower the left side a little (or raise the right: a jack,
+or a block under the wheel) and check D1 (the left red) lights; if D3 lights instead, flip the sign of fresh2's
 width axis code (holding 1: +X <-> -X, codes 0 <-> 3, 1 <-> 4, 2 <-> 5).
-Then the same at the front with D4 and the length axis (holding 0).
+Then the same at the front: lower the front and check D4 (the top red)
+lights, else flip the length axis (holding 0).
 fresh2's `L?` shows which outputs are on.
 
 ## Connector

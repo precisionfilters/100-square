@@ -20,8 +20,10 @@ endian on the wire. "s16" means a signed 16-bit value (two's complement).
 | Input | 103 | Board type: 1 io16, 2 tc4, 3 ui2, 4 level8 (retired), 5 bat1, 6 ac2, 7 dc3, 10 tank5 (retired), 11 fresh2, 12 level16 (8 ohm1, 9 tach2: drafts) |
 
 Function codes: 01, 02, 03, 04, 05, 06, 15, 16. Unknown addresses give
-exception 02, bad values exception 03. Address 0 is broadcast (writes only, no
-reply). A board's own items always start at address 0 and are contiguous.
+exception 02, bad values exception 03. A write-multiple (16) with a bad value
+changes nothing: the registers before it are put back (since 2026-12-07; a
+command register earlier in the block has already run). Address 0 is
+broadcast (writes only, no reply). A board's own items always start at address 0 and are contiguous.
 
 To find boards, read input registers 100-103 at each address.
 
@@ -371,8 +373,9 @@ Fresh tank n uses input registers 26 + 8(n-1) and holding registers
 | Holding | +6..+15 | Depth at the centre of point 1-10, 0.1 mm, increasing (default 0, 1270) |
 | Holding | +16..+25 | Volume of point 1-10, 0.1 unit, not decreasing (default 0, 340: 5 in = 34.0 gal) |
 
-Input +0..+5 read 0 while status bit 0 is off (no sensor, S5V wrong, the
-MCP3424 not answering; a sensor reads as missing below 5 % or above 95 % of
+Input +0..+4 read 0 while status bit 0 is off (no sensor, S5V wrong, the
+MCP3424 not answering; +5, the signal mV, still shows what the connector
+sees while the ADC answers, to find the fault; a sensor reads as missing below 5 % or above 95 % of
 its supply).
 
 How a fresh tank is worked out: head at the sensor = (ratio - zero) / 0.8 x
@@ -438,7 +441,7 @@ work as tank5's, at new addresses. How it measures and drives the LEDs:
 
 Fresh tank n uses input registers 1 + 8(n-1) and holding registers
 18 + 26(n-1), with tank5's offsets and defaults (see the tank5 section: the
-block tables, what input +0..+5 read without a reading, and how a fresh tank
+block tables, what input +0..+4 read without a reading, and how a fresh tank
 is worked out). Its status bit 1 (held) refers to holding 9 here, bit 2 to
 holding 5.
 

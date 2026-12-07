@@ -315,8 +315,19 @@ static void handle_frame(const uint8_t *f, size_t n) {
         uint8_t nb = p[5];
         if (cnt < 1 || cnt > 123 || nb != cnt * 2 || pn != 6u + nb) { ex = MB_EX_VALUE; break; }
         if (!range_ok(MB_HOLDING, start, cnt)) { ex = MB_EX_ADDRESS; break; }
-        for (uint16_t i = 0; i < cnt && !ex; i++)
-            ex = reg_write((uint16_t)(start + i), be16(p + 6 + 2 * i));
+        // All or nothing: a value refused part-way through the block puts back
+        // the registers already written (last first, so each step returns to a
+        // state that was accepted before), then answers with the exception.
+        static uint16_t was[123];
+        uint16_t done = 0;
+        for (; done < cnt && !ex; done++) {
+            uint16_t a = (uint16_t)(start + done);
+            was[done] = reg_read(MB_HOLDING, a);
+            ex = reg_write(a, be16(p + 6 + 2 * done));
+        }
+        if (ex)
+            for (uint16_t i = (uint16_t)(done - 1); i-- > 0;)   // the refused one changed nothing
+                (void)reg_write((uint16_t)(start + i), was[i]);
         if (!ex) {
             memcpy(out + 1, p, 5);
             on = 6;

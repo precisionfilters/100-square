@@ -209,6 +209,7 @@ static struct {
     uint8_t settle;              // cycles thrown away so far
     uint8_t n;                   // cycles averaged so far
     bool level;                  // drive pin now
+    bool first;                  // the first tick after drive_start is still to come
 } drv;
 static volatile uint16_t raw_swing[N_PROBES];   // latest reading per probe
 static volatile uint32_t raw_count[N_PROBES];   // readings taken
@@ -244,9 +245,14 @@ static uint16_t clip_swing(int32_t acc) {
 static bool drive_tick(repeating_timer_t *rt) {
     (void)rt;
     uint32_t now = time_us_32();
-    adc_select_input(AIN1_INPUT);            // both banks, just before the edge
+    // Both banks, just before the edge. The first conversion after the ADC
+    // input changes still carries charge from the other channel's sample
+    // capacitor (the nodes are ~100k), so it is thrown away (2 us each).
+    adc_select_input(AIN1_INPUT);
+    (void)adc_read();
     uint16_t s0 = adc_read();
     adc_select_input(AIN2_INPUT);
+    (void)adc_read();
     uint16_t s1 = adc_read();
     bool was_high = drv.level;
     drv.level = !was_high;
@@ -260,6 +266,10 @@ static bool drive_tick(repeating_timer_t *rt) {
     if (was_high) {                          // end of the high half
         drv.hi[0] = s0;
         drv.hi[1] = s1;
+        return true;
+    }
+    if (drv.first) {                         // the low half the drive started in
+        drv.first = false;                   // isn't a cycle: the first edge is now
         return true;
     }
     if (drv.settle < SETTLE_CYCLES) {        // end of the low half: one cycle done
@@ -302,6 +312,7 @@ static void drive_start(void) {
     drv.acc[0] = drv.acc[1] = 0;
     drv.n = 0;
     drv.settle = 0;
+    drv.first = true;
     drv.hi[0] = drv.hi[1] = 0;
     drv.level = false;
     gpio_put(DRIVE_PIN, 0);
@@ -370,11 +381,26 @@ static int tank_probes(int t, uint8_t *list) {
     return n;
 }
 
+// True when every probe of tank t has had its first reading.
+static bool tank_ready(int t) {
+    uint8_t list[N_PROBES];
+    int n = tank_probes(t, list);
+    for (int i = 0; i < n; i++)
+        if (!pr[list[i]].primed) return false;
+    return true;
+}
+
+// Wet probes from the bottom without a gap. Until every probe of the tank has
+// a reading (power-up, a probe just joined it), the last level stands: a probe
+// not yet read is neither wet nor dry.
+static uint16_t tank_last[N_TANKS];
 static uint16_t tank_level(int t) {
+    if (!tank_ready(t)) return tank_last[t];
     uint8_t list[N_PROBES];
     int n = tank_probes(t, list);
     int i = 0;
     while (i < n && pr[list[i]].wet) i++;
+    tank_last[t] = (uint16_t)i;
     return (uint16_t)i;
 }
 
@@ -436,6 +462,7 @@ static void update_probes(uint32_t t) {
     }
     // probe-order check, per tank: every wet probe above the lowest dry one
     for (int k = 0; k < N_TANKS; k++) {
+        if (!tank_ready(k)) continue;        // not every probe read yet: no verdict
         uint8_t list[N_PROBES];
         int n = tank_probes(k, list);
         int gap = tank_level(k);

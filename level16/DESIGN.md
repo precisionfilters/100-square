@@ -42,7 +42,8 @@ drive with GP27 held high.
 
 1. **Drive.** GP27 toggles at about 1 kHz between 0 and 3.3 V. Through R3
    (1k, which limits current into a shorted cable) and C3, the common probe
-   swings about 3.3 V peak to peak around 0 V.
+   swings about 3.3 V peak to peak. C3 blocks DC, so only the swing is
+   defined: nothing holds the commons at any DC level.
 2. **The probe node.** Each level probe's node PNn is held at 1.65 V (VMID)
    through 100k (RN1). When liquid bridges the common probe and probe n, the
    liquid resistance Rl and the 100k (RN1 for J1, RN3 for J2) form a divider. The node then swings by
@@ -91,8 +92,12 @@ so a reading picks the same channel on both switches and converts each.
 **One common drive for both banks.** GP27 -> 1k -> 1u feeds pins 1 / 3 of
 both headers. With all 16 probes wet in low-resistance water, each probe
 node loads the drive through about 100k: 16 in parallel is about 6k, so the
-drive at the commons drops by 1k / 7k, about 14 %. The firmware's thresholds
-sit far below the wet swing, so this changes nothing. **VMID** carries
+drive at the commons drops by 1k / 7k, about 14 %. C3 (1u) in series with
+the sixteen 100n DC blocks also sags during each half cycle (about 4.5 ms
+time constant), about 5 % more at 1 kHz: about 19 % in all, against about
+3 % with one probe wet. So a probe's reading depends a little on how many
+others are wet; the thresholds sit far below the wet swing, so the level
+doesn't change. (C3 at 4.7u would cut the sag to about 1 %.) **VMID** carries
 twice level8's load, so C1 is 100u (level8 47u).
 
 **Tanks share a bank's common without cross-talk.** A probe reads wet only
@@ -127,7 +132,9 @@ firmware keeps one table per switch.
 - **States over Modbus / USB:** wet, changing (slosh delay running), fault
   and the tank levels (`S?`). No per-probe LEDs.
 - **Known limit,** as any common-probe system: a broken common wire makes
-  that tank read empty.
+  that tank read empty. All four tanks share one drive (GP27, R3, C3): a
+  common wire shorted to ground, or a failed R3 / C3, makes **every** tank
+  read empty, with no fault.
 
 ## Analog switch channel order
 

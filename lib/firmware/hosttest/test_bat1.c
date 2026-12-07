@@ -649,10 +649,12 @@ int main(void) {
         memcpy(&r1, stub_flash + SET_OFFSET, sizeof r1);
         check(r1.magic == SET_MAGIC && r1.version == SET_VERSION && r1.reg[0] == 2000 && r1.reg[15] == (uint16_t)-50,
               "2 s after: saved (magic, version, values)"); }
-    {   uint8_t r[] = {1, 16, 0, 2, 0, 3, 6, 0x37, 0x78, 0x00, 0x0A, 0x27, 0x10};
+    {   uint16_t h2 = hr(2), h3 = hr(3), h4 = hr(4);
+        uint8_t r[] = {1, 16, 0, 2, 0, 3, 6, 0x37, 0x78, 0x00, 0x0A, 0x27, 0x10};
         bus("FC16 HR2-4 = 14200, 10, 10000 (bad)", r, 13);
         check(is_ex(16, 3), "exception 03 (hold time 10000 s > 3600)");
-        check(hr(2) == 14200 && hr(3) == 10 && hr(4) == 180, "registers before the bad one were written (as modbus_rtu does)");
+        check(h3 != 10 && hr(2) == h2 && hr(3) == h3 && hr(4) == h4,
+              "nothing written: the registers before the bad one are put back (modbus_rtu: all or nothing)");
         wr(3, 20); }
     wr(27, 640);
     run_s(3);

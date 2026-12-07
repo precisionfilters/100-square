@@ -1,7 +1,7 @@
 Refs,Qty,Value,Package,Notes
 U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
 U2 U3,2,74HC4051 (8-channel analog switch),DIP-16 + 16-pin socket,"Select one probe for the Pico's ADC (U2 probes 1-8 -> GP26, U3 probes 9-16 -> GP28); 3.3 V, VEE and enable to GND"
-C2 C5,2,100n,Ceramic disc 2.5 mm pitch,U2 / U3 decoupling
+C2 C5,2,100n 50 V,Ceramic disc 2.5 mm pitch,U2 / U3 decoupling
 RN1 RN3,2,100k x8 bussed (e.g. Bourns 4609X-101-104),SIP-9,Bias each probe node to 1.65 V; pin 1 (dot) = common
 RN2 RN4,2,10k x8 isolated (e.g. Bourns 4116R-1-103),DIP-16,Probe node -> analog switch (protection)
 C21-C28 C31-C38,16,100n 50 V,Ceramic disc 2.5 mm pitch,Probe DC blocks: no DC ever reaches the liquid

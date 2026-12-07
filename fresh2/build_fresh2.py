@@ -126,7 +126,7 @@ PARTS = [
     ("D1", ZV, "3V3", (63.5, 85.0), 0, {"1": "PUMP", "2": "GND"}),
     ("R22", RV, "47k", (69.0, 85.0), 0, {"1": "PUMP", "2": "PUMP_IN"}),
     ("C12", CD3, "100n", (74.5, 82.5), 0, {"1": "PUMP", "2": "GND"}),   # up, clear of F80
-    # SCL3300 inclinometer, top left below the 12 V tabs: 3.3 V, SPI0; 100n
+    # SCL3300 inclinometer, top left: 3.3 V, SPI0; 100n
     # on A_EXTC (2) and VDD (4) left of it, D_EXTC (10) and DVIO (9) right
     ("U7", SCL, "SCL3300-D01", (24.5, 25.0), 0,
      {"1": "GND", "2": "AEXTC", "3": "GND", "4": "3V3", "5": "CSB", "6": "MISO",
@@ -203,8 +203,9 @@ def fanout(ref, depth=0.4, run=0.7, pitch=4 * G, row_pitch=1.0, skip=()):
 def ground_spine(ref, pins, vias):
     """Join a chip's ground pins under its body: each pad's inner end to a
     bar down the middle, with vias to the bottom ground pour. Inner pins
-    boxed in by signal pins need no route of their own, and nothing signal
-    runs under the body (the SCL3300 asks for ground under it)."""
+    boxed in by signal pins need no route of their own. (The SCL3300 asks
+    for nothing else under it on the top layer: not met yet, 3V3 / CSB / SCK
+    still pass under it; see DESIGN.md.)"""
     c = fps[ref].GetPosition()
     cx, cy = pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)
     pads = {p.GetNumber(): p for p in fps[ref].Pads()}
