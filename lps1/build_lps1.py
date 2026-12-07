@@ -15,13 +15,13 @@ the secondary's AC on two tabs.
                    heatsink)
   C1 / C2          2 x 10,000 uF 35 V snap-in: VRAW
   F1               main fuse (ATO 5 A) VRAW -> VREG; the crowbar blows it
-  U1               LM338T, top edge, its tab (= OUT) toward the edge to bolt to
-                   a heatsink of about 1 C/W through an insulating pad
+  U1               LM338T, top edge, its tab (= OUT) 1 mm over the edge to bolt
+                   to a heatsink of 0.7 C/W or better through a mica pad
   R11-R14          120R / 360R + 390R + 270R: 12 V; JP1 (9V) shorts R14,
                    JP3 (5V) shorts R13 + R14. No shunt: 12 V, never more
   crowbar          TL431 (U2) on R31-R34 (2.67k + 3.40k + 3.01k / 2.00k:
                    13.8 V; JP2 (9V) 10.5 V; JP4 (5V) 6.25 V) -> BC327 (Q1)
-                   -> BT151 SCR (Q2) across U1's input (VREG): if OUT runs
+                   -> BT152 SCR (Q2) across U1's input (VREG): if OUT runs
                    high, F1 blows from the reservoir and D6 pulls OUT down
   F2-F4            output fuses (ATO, sized per load), J4-J9 out tabs
   JP5              0 V to EARTH (J3): fit once per system
@@ -98,13 +98,13 @@ PARTS = [
     ("R41", RV, "1k5", (38.5, 15.0), 0, {"1": "OUT", "2": "OLED"}),
     ("D7", LED3, "green OUT", (44.0, 15.0), 0, {"1": "GND", "2": "OLED"}),
     # regulator at the top edge, tab (= OUT) toward the edge
-    ("U1", TO220, "LM338T", (50.0, 3.8), 0, {"1": "ADJ", "2": "OUT", "3": "VREG"}),
+    ("U1", TO220, "LM338T", (50.0, 2.2), 0, {"1": "ADJ", "2": "OUT", "3": "VREG"}),
     ("C12", CD, "100n", (59.5, 3.8), 0, {"1": "VREG", "2": "GND"}),
     ("R11", RV, "120", (52.54, 8.5), 180, {"1": "OUT", "2": "ADJ"}),
-    ("D6", D41, "1N4001", (58.0, 8.5), 0, {"1": "VREG", "2": "OUT"}),    # OUT above IN: protects U1
-    ("D5", D41, "1N4001", (52.0, 13.0), 0, {"1": "OUT", "2": "ADJ"}),    # discharges C11 into OUT
-    ("C11", CP5, "10u 25V", (58.0, 13.5), 0, {"1": "ADJ", "2": "GND"}),
-    ("C13", CP8, "470u 25V", (66.5, 9.5), 0, {"1": "OUT", "2": "GND"}),
+    ("D6", D201, "1N5401", (57.0, 8.5), 0, {"1": "VREG", "2": "OUT"}),   # OUT above IN: protects U1; 200 A surge
+    ("D5", D41, "1N4001", (52.0, 13.2), 0, {"1": "OUT", "2": "ADJ"}),    # discharges C11 into OUT
+    ("C11", CP5, "10u 25V", (58.0, 14.3), 0, {"1": "ADJ", "2": "GND"}),
+    ("C13", CP8, "470u 25V", (66.6, 9.5), 0, {"1": "OUT", "2": "GND"}),
     ("C14", CD, "100n", (64.0, 17.0), 0, {"1": "OUT", "2": "GND"}),
     # voltage select: R12-R14, JP3 / JP1 (regulator) beside JP4 / JP2 (crowbar)
     ("R12", RV, "360", (43.0, 21.0), 0, {"1": "ADJ", "2": "RA"}),
@@ -126,7 +126,7 @@ PARTS = [
     ("Q1", TO92, "BC327", (51.0, 55.0), 0, {"1": "CRC", "2": "CRB", "3": "OUT"}),
     ("R37", RV, "100", (59.0, 53.0), 0, {"1": "CRC", "2": "CRG"}),
     ("R38", RV, "1k", (59.0, 57.0), 0, {"1": "CRG", "2": "GND"}),
-    ("Q2", TO220, "BT151-650R", (65.0, 31.0), 0, {"1": "GND", "2": "VREG", "3": "CRG"}),   # across U1's input
+    ("Q2", TO220, "BT152-600R", (65.0, 31.0), 0, {"1": "GND", "2": "VREG", "3": "CRG"}),   # across U1's input
     ("D9", D201, "1N5822", (64.0, 38.0), 0, {"1": "OUT", "2": "GND"}),  # a load dragging OUT below 0 V
     # output fuses, standing, beside their tabs (pad 1 = OUT at the top)
     ("F2", ATO, "OUT1", (82.0, 10.0), 270, {"1": "OUT", "2": "O1"}),
@@ -149,7 +149,7 @@ if os.environ.get("PLACE_ONLY"):
     refs = sorted(cy)
     for i, a in enumerate(refs):
         A = cy[a]
-        if A[0] < 0.5 or A[1] < 0.3 or A[2] > W - 0.5 or A[3] > H - 0.5:
+        if a != "U1" and (A[0] < 0.5 or A[1] < 0.3 or A[2] > W - 0.5 or A[3] > H - 0.5):   # U1's tab overhangs on purpose
             print("OFF BOARD", a, [round(v, 2) for v in A])
         for b in refs[i + 1:]:
             B = cy[b]
@@ -223,4 +223,5 @@ for ref in ("J1", "J2", "J4", "J5", "J6", "J7", "J8", "J9", "C1", "C2", "F1", "F
 STITCH_KEEPOUT = [(24.5, 43.0, 37.5, 52.5), (28.0, 20.3, 37.0, 36.8),
                   (26.5, 62.9, 55.5, 76.4), (26.5, 81.6, 55.5, 90.5)]
 SILK_FILE = "silk_lps1.py"
+SPLIT_T_JUNCTIONS = True   # a wide OUT track ends part-way along another by C13
 exec(open(os.path.join(HERE, "..", "lib", "pcb_finish.py")).read())

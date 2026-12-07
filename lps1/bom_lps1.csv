@@ -2,19 +2,20 @@ Refs,Qty,Value,Package,Notes
 J1-J9,9,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical, Sturdi-Mount","J1 J2 AC IN (transformer secondary), J3 EARTH, J4 J6 J8 OUT1-3 +, J5 J7 J9 0 V. As tow7 and psu1"
 D1-D4,4,SB560,"DO-201AD, 5 A 60 V Schottky, mounted upright","Bridge. 150 A surge: the first charge of C1 + C2 through a stiff toroid. SR560 or any 5 A 40 V+ Schottky in DO-201AD; a 1N5822 (80 A surge) only on a transformer of 50 VA or less"
 D9,1,1N5822,"DO-201AD, 3 A 40 V Schottky, mounted upright","OUT to 0 V, reversed: holds OUT above -0.5 V if a load drives it negative. Band (cathode) to OUT"
-C1 C2,2,"10,000 uF 35 V snap-in, 105 C","25 mm diameter, 10 mm pin pitch (typically 40-50 mm tall)","Reservoir. Ripple rating 3 A or more each (they share about 6 A RMS at 3 A out). Order 1: Nichicon LGU1V103MELA (the MELB is 30 mm and won't fit). Any 25 mm / 10 mm snap-in"
+C1 C2,2,"10,000 uF 35 V snap-in, 105 C","25 mm diameter, 10 mm pin pitch (typically 40-50 mm tall)","Reservoir. Ripple rating 2.5 A or more each (they share about 4.8 A RMS at 3 A out). Order 1: Nichicon LGU1V103MELA (the MELB is 30 mm and won't fit). Any 25 mm / 10 mm snap-in"
 R43,1,4k7 0.5 W,"Axial, 0207 size, mounted upright",Bleeder: empties C1 + C2 in a few minutes once the mains is off
 F1,1,Littelfuse 178.6165 (ATO/ATC PCB fuse holder),FuseHolder_Blade_ATO_Littelfuse_FLR_178.6165,Main fuse holder. As tow7 and psu1
 -,1,5 A ATO blade fuse,"ATO/ATC, 32 V","Plugs into F1. A plain fuse, **not** an auto-reset breaker: the crowbar relies on it blowing. Keep spares"
 F2-F4,3,Littelfuse 178.6165 (ATO/ATC PCB fuse holder),FuseHolder_Blade_ATO_Littelfuse_FLR_178.6165,One per output
 -,3,ATO blade fuse sized to each load,"ATO/ATC, 32 V","1-3 A; the three together no more than 3 A of load. Leave a holder empty to switch that output off"
-U1,1,TI LM338T/NOPB,"TO-220, 5 A adjustable regulator","Bolts to an off-board heatsink of about 1 C/W at the board's top edge, through a TO-220 insulating pad and shoulder washer: its tab is OUT. Active (2026-12-06, datasheet rev. May 2025)"
--,1,TO-220 insulating kit,"Silicone or Kapton pad, nylon shoulder washer, M3 screw",For U1; check with a meter that the tab is isolated from the heatsink after fitting
--,1,"Heatsink, about 1 C/W","Extruded, about 100 mm x 60 mm finned, or the machine's metal enclosure wall",Off-board. U1 makes up to about 28 W at 3 A
+U1,1,TI LM338T/NOPB,"TO-220, 5 A adjustable regulator","Bolts to an off-board heatsink of 0.7 C/W or better at the board's top edge (its tab stands 1 mm over the edge), through a mica pad with grease and a shoulder washer: its tab is OUT. Active (2026-12-06, datasheet rev. May 2025)"
+-,1,TO-220 insulating kit,"Mica (or Kapton MT) pad, nylon shoulder washer, M3 screw; thermal grease",For U1. Not a silicone pad (about 1.1 C/W: U1 runs too hot). Check with a meter that the tab is isolated from the heatsink after fitting
+-,1,"Heatsink, 0.7 C/W or better","Extruded and finned, rated at about 30 W in natural convection, or the machine's metal enclosure wall",Off-board. U1 makes up to about 31 W at 3 A and high mains (DESIGN.md section 7)
 C11,1,10 uF 25 V,"Radial electrolytic, 5 mm, 2 mm pitch",ADJ bypass (ripple rejection)
 C12 C14 C31,3,100 nF 50 V,"Ceramic disc or MLCC, 2.5 mm pitch","C12 at U1's input, C14 at its output, C31 on the TL431's REF"
 C13,1,470 uF 25 V,"Radial electrolytic, 8 mm, 3.5 mm pitch, low ESR","Output. Order 1: Rubycon 25ZLH470MEFC8X16 (Panasonic's FR 470 uF 25 V is 10 mm: won't fit)"
-D5 D6,2,1N4001,"DO-41, mounted upright","D6: OUT to VREG (U1 protected if its input is shorted); D5: ADJ to OUT (empties C11 into OUT if OUT is shorted). 1N4002-1N4007"
+D5,1,1N4001,"DO-41, mounted upright","ADJ to OUT (empties C11 into OUT if OUT is shorted). 1N4002-1N4007"
+D6,1,1N5401,"DO-201AD, 3 A, 200 A surge, mounted upright","OUT to VREG (U1 protected if its input is shorted): carries the loads' capacitors into the crowbar, and any back-feed. 1N5402-1N5408; not a Schottky"
 R11,1,120 1 %,"Axial, 0207 size, mounted upright",U1's OUT to ADJ: sets 10.4 mA through the divider. **Critical with R12-R14**
 R12 R13 R14,3,"360, 390, 270 1 %","Axial, 0207 size, mounted upright","Output divider: 12 V with no jumper, 9 V with JP1, 5 V with JP3. **1 %**: see DESIGN.md"
 R31 R32 R33 R34,4,"2k67, 3k40, 3k01, 2k00 1 %","Axial, 0207 size, mounted upright","Crowbar divider: trips at 13.8 V, 10.5 V with JP2, 6.25 V with JP4. **1 %**"
@@ -24,14 +25,14 @@ R37,1,100,"Axial, 0207 size, mounted upright",Q1 collector to the SCR's gate
 R38,1,1k,"Axial, 0207 size, mounted upright",SCR gate to cathode (no false firing from noise)
 R41,1,1k5,"Axial, 0207 size, mounted upright","Green OUT LED: 6.7 mA at 12 V, 2 mA at 5 V"
 R42,1,4k7,"Axial, 0207 size, mounted upright",Red FUSE LED: about 4 mA when F1 has blown
-U2,1,TI TL431ACLP,"TO-92 (1 REF, 2 A, 3 K)","Crowbar reference, 1 % (the A grade). TL431BLP (0.5 %) also fits. Check the pin order: some TO-92 TL431s from other makers differ"
-Q1,1,BC327-25,TO-92 (1 C 2 B 3 E),PNP: turns the TL431's current into a gate pulse. BC327-16/-40; **not** a 2N3906 (E-B-C order)
-Q2,1,WeEn BT151-650R,"TO-220 SCR (1 K, 2 A = tab, 3 G)","Crowbar, across U1's input (VREG): blows F1. 12 A RMS, about 100 A surge (check F1's let-through I2t against its I2t rating at BOM time). No heatsink: it conducts only until F1 opens. Its tab is VREG: keep metal off it"
+U2,1,TI TL431ACLP,"TO-92: flat toward you, leads down, left to right REF, A, K","Crowbar reference, 1 % (the A grade). TL431BLP (0.5 %) also fits. TI's datasheet numbers these pins 1 K, 2 A, 3 REF and onsemi's 1 REF, 2 A, 3 K: the same physical order, which the board follows"
+Q1,1,BC327-40,TO-92 (1 C 2 B 3 E),PNP: turns the TL431's current into a gate pulse. BC327-16/-25 also; **not** a 2N3906 (E-B-C order)
+Q2,1,WeEn BT152-600R,"TO-220 SCR (1 K, 2 A = tab, 3 G)","Crowbar, across U1's input (VREG): blows F1. 20 A RMS, 200 A surge, 200 A2s, 200 A/us: each trip is a 220-380 A pulse for under a millisecond (DESIGN.md section 3); a BT151 is too small. No heatsink: it conducts only until F1 opens. Its tab is VREG: keep metal off it"
 D7,1,"3 mm LED, green",LED_D3.0mm,OUT
 D8,1,"3 mm LED, red",LED_D3.0mm,FUSE (lights when F1 has blown)
 JP1-JP5,5,"1x2 pin header, 2.54 mm",PinHeader_1x02_P2.54mm_Vertical,"JP1 + JP2 (9 V), JP3 + JP4 (5 V), JP5 0 V to EARTH. Cut from a strip"
--,3,"Jumper shunt, 2.54 mm",,"Two for a 9 V or 5 V output, one for JP5 on the one supply that bonds 0 V to earth. Solder a wire link instead of the shunt for a permanent setting"
--,1,"Toroidal transformer, 120 V primary, 100-120 VA","Secondary 15 VAC for 12 V out (12 VAC for 9 V, 9 VAC for 5 V); electrostatic shield preferred","Off-board. Secondary rated 5 A or more. Order 1: Hammond 1182N15 (120 VA, 2 x 117 V primaries and 2 x 15 V secondaries, both pairs in parallel: check the phasing before connecting)"
+-,3,"Jumper shunt, 2.54 mm",,"For the bench (9 V / 5 V tests) and JP5. **A 9 V or 5 V supply in the machine uses soldered wire links** in its pair, not shunts (DESIGN.md section 3)"
+-,1,"Toroidal transformer, 120 V primary, 100-120 VA","Secondary 15 VAC for 12 V out (12 VAC for 9 V, 9 VAC for 5 V); electrostatic shield preferred","Off-board. Secondary rated 6 A or more. Order 1: Hammond 1182N15 (120 VA, 2 x 117 V primaries and 2 x 15 V secondaries, both pairs in parallel: check the phasing before connecting)"
 -,1,"IEC C14 inlet with switch and fuse holder","Panel mount","Off-board; its earth pin to the chassis and to J3"
 -,1,T1.6A slow-blow fuse,"5 x 20 mm, 250 V",Primary fuse in the inlet
--,9,"6.35 mm female receptacle, fully insulated","16-14 AWG for the AC and outputs, 18 AWG for EARTH",Off-board
+-,9,"6.35 mm female receptacle, fully insulated","8 x 16-14 AWG for the AC and outputs, 1 x 22-18 AWG for EARTH",Off-board

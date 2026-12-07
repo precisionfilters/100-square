@@ -239,7 +239,7 @@ def pick_symbol(ref, value, fpname):
         return "Regulator_Linear", "LM317_TO-220"
     if "TL431" in v:                          # TO-92: 1 REF, 2 A, 3 K
         return "Reference_Voltage", "TL431LP"
-    if v.startswith("BT151"):                 # SCR, TO-220: 1 K, 2 A, 3 G
+    if v.startswith(("BT151", "BT152")):                 # SCR, TO-220: 1 K, 2 A, 3 G
         return "Device", "Q_SCR_KAG"
     if "LED" in f:
         return "Device", "LED"

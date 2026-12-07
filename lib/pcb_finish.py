@@ -36,6 +36,41 @@ for t in list(board.GetTracks()):
             stubs += 1
 print("removed stubs:", stubs)
 
+# SPLIT_T_JUNCTIONS (optional, default off): where a track ends part-way along
+# another track of its net on the same layer, KiCad's DRC calls the end
+# dangling. Split the other track at that point; the copper is unchanged.
+if globals().get("SPLIT_T_JUNCTIONS"):
+    _splits = 0
+    _tr = [t for t in board.GetTracks() if t.GetClass() == "PCB_TRACK"]
+    for t in _tr:
+        for pt in (t.GetStart(), t.GetEnd()):
+            for u in list(board.GetTracks()):
+                if u is t or u.GetClass() != "PCB_TRACK" or u.GetNetCode() != t.GetNetCode() or u.GetLayer() != t.GetLayer():
+                    continue
+                a, e = u.GetStart(), u.GetEnd()
+                if min((pt - a).EuclideanNorm(), (pt - e).EuclideanNorm()) <= mm(0.005):
+                    continue
+                ax, ay, ex, ey, px, py = (float(v) for v in (a.x, a.y, e.x, e.y, pt.x, pt.y))
+                L2 = (ex - ax) ** 2 + (ey - ay) ** 2
+                if L2 == 0:
+                    continue
+                k = ((px - ax) * (ex - ax) + (py - ay) * (ey - ay)) / L2
+                if not 0 < k < 1:
+                    continue
+                if math.hypot(ax + k * (ex - ax) - px, ay + k * (ey - ay) - py) > mm(0.02):
+                    continue
+                v = pcbnew.PCB_TRACK(board)
+                v.SetLayer(u.GetLayer())
+                v.SetWidth(u.GetWidth())
+                v.SetNet(u.GetNet())
+                v.SetStart(pt)
+                v.SetEnd(e)
+                board.Add(v)
+                u.SetEnd(pt)
+                _splits += 1
+                break
+    print("T-junctions split:", _splits)
+
 # ---------------------------------------------------------------- GND stitching
 # A GND via wherever there is room on a 4 mm grid, so the top and bottom pours
 # tie together and no scrap of pour is left as an island.

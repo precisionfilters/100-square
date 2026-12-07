@@ -14,10 +14,11 @@ R22 R24,2,15k 1 %,1/4 W axial upright,CT divider to VMID (sets the current gain 
 R25 R26,2,22k,1/4 W axial upright,VMID divider
 R27,1,3k3,1/4 W axial upright,LM4040 feed from VSYS
 R28,1,47k,1/4 W axial upright,12 V supply divider top (x 5.7)
-C1 C11,2,1n 50 V C0G/NP0,Ceramic disc 2.5 mm pitch,AMC3330 input filter
-C3 C5 C7 C13 C15 C17,6,1n 50 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
-C4 C6 C14 C16,4,100n 50 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
-C2 C8 C12 C18,4,1u 25 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
+C1 C11,2,1n 50 V C0G/NP0,Ceramic disc 2.5 mm pitch,"AMC3330 input filter. Body 2.54 mm thick or less (KEMET C315 size)"
+C3 C5 C7 C13 C15 C17,6,1n 50 V X7R,Ceramic 2.5 mm pitch,"AMC3330 decoupling. C3 C5 C13 C15: body 2.54 mm thick or less (KEMET C315 size): the high-side row stands 2.84 mm apart"
+C4 C14,2,100n 50 V X7R,"Ceramic 2.5 mm pitch, body 2.54 mm thick or less (KEMET C315C104K5R5TA)","AMC3330 decoupling, high-side row: a C320-size 100n is too thick here"
+C6 C16,2,100n 50 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
+C2 C8 C12 C18,4,1u 25 V X7R,Ceramic 2.5 mm pitch,"AMC3330 decoupling. C2 C12: body 3.2 mm thick or less (KEMET C320 size), 3.16 mm from their neighbours"
 C21 C22,2,10n 50 V,Ceramic 2.5 mm pitch,CT input filter
 C23,1,10u 16 V,Radial electrolytic 5 mm,VMID
 C24 C25 C26 C82,4,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; 5 V

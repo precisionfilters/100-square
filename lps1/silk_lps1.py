@@ -5,6 +5,12 @@ silk("100-square LPS1 v1", 34.0, 2.6, 1.0)
 for ref, fp in fps.items():
     fp.Reference().SetVisible(False)
 
+# U1's tab overhangs the top edge by 1 mm (for the heatsink): drop the parts
+# of its outline that would print over or beyond the edge
+for it in list(fps["U1"].GraphicalItems()):
+    if it.GetLayer() == pcbnew.F_SilkS and pcbnew.ToMM(it.GetBoundingBox().GetTop()) < 0.8:
+        fps["U1"].Remove(it)
+
 # the diode footprints' own "A" letters land on neighbours; the band / circle
 # on the silk still marks the cathode
 for ref in ("D1", "D2", "D3", "D4", "D5", "D6", "D9"):
@@ -46,7 +52,7 @@ for k, txt in enumerate(("OUTPUT VOLTAGE",
                          "12V: no jumpers",
                          "9V: JP1 + JP2",
                          "5V: JP3 + JP4",
-                         "always as a pair",
+                         "9V/5V: solder links",
                          "transformer: back")):
     silk(txt, 31.0, 44.0 + 1.5 * k, 0.8 if k else 0.9)
 
@@ -59,7 +65,7 @@ silk("TL431", 53.54, 51.1, 0.8)
 silk("BC327", 53.54, 58.3, 0.8)
 silk("100", 63.9, 53.0, 0.8)
 silk("1k", 63.6, 57.0, 0.8)
-silk("BT151 SCR", 67.54, 33.4, 0.8)
+silk("BT152 SCR", 67.54, 33.4, 0.8)
 silk("1N5822", 66.54, 41.8, 0.8)
 silk("4k7", 33.0, 61.0, 0.8)
 
@@ -84,17 +90,18 @@ block(41.0, 63.6, ("OUTPUT: Vout = 1.25 x (1 + R2 / 120R)",
                    "5V: JP4 shorts 2k67 + 3k40: 6.25 V",
                    "fires the SCR across U1's input: F1",
                    "blows, D6 pulls OUT down: FUSE LED on"))
-block(41.0, 82.2, ("TRANSFORMER (120 V primary, 100 VA):",
+block(41.0, 82.2, ("TRANSFORMER (120 V primary, 120 VA):",
                    "12V out: 15 VAC   9V: 12 VAC   5V: 9 VAC",
                    "5V from 15 VAC: 1.4 A max (U1 heat)",
                    "primary: T1.6A slow-blow, switch, IEC",
-                   "U1: heatsink 1 C/W at this board's top",
-                   "edge, insulating pad (U1 tab = OUT)",
+                   "U1: heatsink 0.7 C/W on its tab, 1 mm",
+                   "over the top edge; mica + grease (tab = OUT)",
                    "JP5: 0V to EARTH on ONE supply only"))
 # left of the crowbar, behind the voltage table
 block(32.5, 21.0, ("U1 LM338T",
                    "R11 120R",
-                   "D5 D6 1N4001",
+                   "D5 1N4001",
+                   "D6 1N5401",
                    "C11 10u 25V",
                    "C12 C14 100n",
                    "C13 470u 25V",

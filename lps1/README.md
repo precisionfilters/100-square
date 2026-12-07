@@ -37,7 +37,7 @@ IEC inlet (switch, T1.6A) ── 120 V primary ┐
 J4 OUT1 + / J5 0V ── load 1     (F2)
 J6 OUT2 + / J7 0V ── load 2     (F3)       all three share 3 A
 J8 OUT3 + / J9 0V ── load 3     (F4)
-U1 (top edge) ── insulating pad ── heatsink, about 1 C/W
+U1 (top edge) ── mica pad + grease ── heatsink, 0.7 C/W or better
 ```
 
 - **One 0 V for the whole machine.** Run every load's 0 V back to its own
@@ -49,9 +49,12 @@ U1 (top edge) ── insulating pad ── heatsink, about 1 C/W
   12 V**, 12 VAC for 9 V, 9 VAC for 5 V (more in DESIGN.md section 4). A
   toroid with an electrostatic shield between its windings keeps mains noise
   out best; earth the shield lead. Use 16 AWG or heavier from the secondary.
-- **U1** bolts to the heatsink at the board's top edge. Its tab is OUT, so
-  use an insulating pad and a shoulder washer, then check with a meter that
-  the tab doesn't touch the heatsink.
+- **U1** bolts to the heatsink at the board's top edge; its tab stands 1 mm
+  over the edge, so the heatsink face can run past the board. Its tab is
+  OUT, so use a mica or Kapton MT pad with grease and a shoulder washer
+  (not a silicone pad: it runs U1 too hot), then check with a meter that the
+  tab doesn't touch the heatsink. Fix the heatsink and the board to the same
+  plate, so vibration doesn't work U1's leads.
 - **Q2's tab is live** (VREG, about 20 V), but it needs no heatsink: keep
   metal off it.
 
@@ -65,11 +68,13 @@ U1 (top edge) ── insulating pad ── heatsink, about 1 C/W
 | 5 V from a 15 VAC transformer | JP3 + JP4 | 15 VAC | about 1.4 A (U1's heat) |
 
 Always fit a pair. JP1 / JP3 set the regulator; JP2 / JP4 set the crowbar to
-match. If you fit only the crowbar jumper, the crowbar fires at switch-on
-and blows F1: FUSE LED on, nothing else harmed (TESTING.md). If you fit only the
-regulator jumper, the output is right but the crowbar still trips at 13.8 V,
-so it no longer protects a 9 V or 5 V load. For a fixed setting, solder wire
-links instead of the shunts.
+match. **For 9 V and 5 V, solder wire links** into the pair, not shunts: on a
+vibrating machine a shunt can shake out, and with both gone the loads get
+12 V and the crowbar, back at 13.8 V, allows it. Shunts are for the bench.
+If you fit only the crowbar jumper, the crowbar fires at switch-on and
+blows F1: FUSE LED on (check Q2 before the new fuse, TESTING.md). If you fit
+only the regulator jumper, the output is right but the crowbar still trips
+at 13.8 V, so it no longer protects a 9 V or 5 V load.
 
 ## Tabs (Keystone 1287-ST, 1/4" quick-connect)
 
@@ -90,14 +95,16 @@ links instead of the shunts.
 ## Ratings
 
 - **Output:** 12 V, 9 V or 5 V, **3 A in total** across the three outputs.
-- **Regulation:** about 1 % from no load to 3 A, measured at the tabs.
+- **Regulation:** about 1 % from no load to 3 A at U1; about 2 % at the
+  tabs (F2-F4 and the tracks after the sense point drop 0.1-0.17 V).
 - **Ripple:** under 5 mV (the LM338 rejects about 75 dB with C11).
 - **Crowbar:** 13.8 V, 10.5 V or 6.25 V; when it fires, F1 blows.
 - **Fuses:** F1 5 A main (a plain fuse, not an auto-reset breaker); F2-F4
   sized per load, 1-3 A.
 - **Heat:** up to about 28 W in U1 at 3 A and high mains, about 31 W on
-  order 1's Hammond 1182N15 (117 V primary): heatsink about 1 C/W. The
-  board itself stays cool.
+  order 1's Hammond 1182N15 (117 V primary): heatsink 0.7 C/W or better,
+  mica + grease. In a hot enclosure, derate to 2 A. The board itself stays
+  cool.
 - **Height:** about 45-50 mm over C1 / C2.
 
 ## Series exceptions
@@ -121,16 +128,16 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 | Part group | Approx. |
 |---|---|
 | 2 x 10,000 uF 35 V snap-in | $8 |
-| LM338T, BT151, TL431, BC327 | $6 |
+| LM338T, BT152, TL431, BC327 | $7 |
 | 4 x ATO holder + fuses | $6 |
 | 9 x 1287-ST tabs | $6 |
-| 5 Schottkys, 2 x 1N4001, capacitors, 15 resistors (8 at 1 %), 2 LEDs, headers | $5 |
+| 5 Schottkys, 1N4001, 1N5401, capacitors, 15 resistors (8 at 1 %), 2 LEDs, headers | $5 |
 | PCB (5 for $30) | $6 |
-| **Board** | **about $37** |
+| **Board** | **about $38** |
 
 **Off board:** 100-120 VA toroid (120 V, 15 V secondary) about $35-55, IEC
-inlet with switch and fuse holder $8-12, 1 C/W heatsink about $15-25 (or the
-enclosure wall), insulating kit and receptacles about $8: about $65-100.
+inlet with switch and fuse holder $8-12, 0.7 C/W heatsink about $20-35 (or
+the enclosure wall), mica kit and receptacles about $8: about $70-110.
 
 ## Protection
 
@@ -139,7 +146,7 @@ Full table: DESIGN.md section 6.
 | Fault | Protection | Result |
 |---|---|---|
 | An output shorted | F2-F4; U1's current limit and thermal shutdown | U1 limits the current and all three outputs sag until that output's fuse blows; then the other two come back |
-| U1 fails short (input to output) | Crowbar (U2, Q1, Q2) and F1 | OUT rises, Q2 shorts U1's input, F1 blows and D6 pulls OUT down: the loads see at most about 14 V, briefly |
+| U1 fails short (input to output) | Crowbar (U2, Q1, Q2) and F1 | OUT steps up, Q2 shorts U1's input about 40 us later, D6 pulls OUT down and F1 blows: the loads see up to VRAW (about 20 V) for about 40 us |
 | Something drives OUT high (a motor driver pumping back) | Crowbar | F1 blows; replace it once the cause is found. **Known limit:** a regenerating stepper or spindle driver can trip it: see DESIGN.md section 6 |
 | A load drives OUT below 0 V | D9 | Clamped at about -0.5 V |
 | U1's input shorted (the crowbar, or a fault) while C13 and the loads' capacitors are charged | D6 (OUT to VREG), D5 (ADJ to OUT) | They empty into the short through the diodes, not backwards through U1 |

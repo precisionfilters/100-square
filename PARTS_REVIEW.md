@@ -73,7 +73,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
 | MCP3421A0T-E/CH | 1 | 18-bit ADC across the battery shunt (bat1), I2C 0x68 | MCP3421A1-A7 work with a firmware address change. SOT-23-6, the one surface-mount part on bat1 |
 | BC337 | 1 | Backlight switch (ui2) | BC337-25/-40, 2N4401 (same TO-92 pinout: check C-B-E order) |
 | R-78E5.0-0.5 | 10 (U5 on every Pico board) | 12 V to 5 V for the Pico: switching module, 7805 pinout, 10.4 mm tall, no heatsink, low self-draw | R-78E5.0-1.0, Traco TSR 0.5-2450. A TO-220 7805 fits the holes in a pinch (standing, 19 mm tall, triples bat1's battery drain) |
-| 1N4001 | 16 (D81 on the 10 Pico boards, relay4 4, lps1 2) | Reverse protection for the regulators (lps1: the LM338's protection diodes); relay coil flyback (relay4) | 1N4002-1N4007 |
+| 1N4001 | 15 (D81 on the 10 Pico boards, relay4 4, lps1 1) | Reverse protection for the regulators (lps1: D5, an LM338 protection diode; D6 is a 1N5401); relay coil flyback (relay4) | 1N4002-1N4007 |
 | 1N5819 | 11 (D82 on the 10 Pico boards, ohm1 D6) | 5 V into Pico VSYS (OR'd with USB); ohm1 D6 AVDD -> 9 V | Any 1 A Schottky, 20 V or more (SB120, SR1100) |
 | 1N5822 | 12 (D80 on each Pico board, D1 on relay4, D9 on lps1) | Reverse-polarity protection in series with +12 V (D80; D1 on relay4), up to io16's 2.2 A; lps1 D9 holds its output above -0.5 V | 1N5820/5821, SB340-SB360, any 3 A Schottky in DO-201AD. Not a 1N4001-type: it drops twice as much |
 | 3V3 Zener | 15 (io16 7, tc4 8) | Input clamp | BZX55C3V3, BZX79-C3V3, 1N5226B: DO-35 only. **Not** 1N4728A (DO-41: its leads, up to about 0.86 mm, don't fit the 0.8 mm holes) |
@@ -139,13 +139,14 @@ resistors x 4, 10k 0.1 % x 2, CT dividers 10k 1 % x 2 and 15k 1 % x 2, 22k, 3k3,
 the channels. See `dc3/bom_dc3.csv`.
 
 **lps1-only parts** (the linear supply; none of them replaceable by a kit
-value): LM338T (TO-220, on an off-board heatsink with an insulating kit),
-BT151-650R SCR, TL431ACLP, BC327-25, 4 x SB560 (5 A Schottky, DO-201AD),
+value): LM338T (TO-220, on an off-board 0.7 C/W heatsink with a mica kit),
+BT152-600R SCR (sized for the crowbar's 200-380 A pulse), TL431ACLP,
+BC327-40, a 1N5401 (D6: 200 A surge), 4 x SB560 (5 A Schottky, DO-201AD),
 2 x 10,000 uF 35 V snap-in (25 mm, 10 mm pitch), 470 uF 25 V, 10 uF 25 V;
 1 % resistors 120, 360, 390, 270, 2k67, 3k40, 3k01, 2k00; 100, 1k5, 4k7
 (two, one of them 0.5 W); 1x2 headers and shunts (JP1-JP5); nine
 1287-ST tabs. Off board: a 120 V toroid (100-120 VA), an IEC inlet with
-switch and fuse holder, a T1.6A fuse. Its 10k, two 1k, three 100n, two
+switch and fuse holder, a T1.6A fuse. Its 10k, two 1k, three 100n, one
 1N4001, a 1N5822 and two LEDs come from the kit (counted above). See
 `lps1/bom_lps1.csv`.
 
@@ -167,7 +168,7 @@ switch and fuse holder, a T1.6A fuse. Its 10k, two 1k, three 100n, two
 | PTC MF-R025 / MF-R040 / MF-R050 | 2 / 7 / 1 | 5 / 10 / 2 |
 | JST XH B4B-XH-A + XHP-4 | 20 + cables | 25 + 25 |
 | 3V3 Zener | 15 | 25 |
-| 1N4001 / 1N5819 | 16 / 11 | 25 / 15 |
+| 1N4001 / 1N5819 | 15 / 11 | 25 / 15 |
 | 2x10 shrouded header | 11 | 20 |
 | RS485 module, per module | THVD2410DR, SM24CANB; 0805: 2 x 10k, 2 x 2k7, 120 1 %, 2 x 100n 50 V; 1x2 + 2x2 header, 3 shunts, 2 x 1x4 male header (the plug) | one set per Pico board, plus spares |
 

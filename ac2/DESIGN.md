@@ -59,6 +59,11 @@ N  ────────────────────────┴�
   HLDO_IN, 100 n + 1 n on HLDO_OUT (all to N); 100 n on DCDC_IN / LDO_OUT,
   1 n + 1 u on VDD (to GND). Through-hole disc capacitors (2.5 mm pitch)
   right at the pins (series rule: through-hole wherever a part comes in it).
+  The high-side row stands with the bodies' thickness along it, so it is
+  spaced for real leaded MLCCs (2026-12-06): 3.16 mm beside the 1 u (KEMET
+  C320 size, 3.18 mm thick), 2.84 mm between the others (C315 size,
+  2.54 mm). That makes the high-side 100 n a C315 part too; the BOM says
+  which. R13 moved 0.4 mm left to make room.
 - Outputs: OUTP and OUTN each swing ±(Vin) around 1.44 V (0.2-2.7 V at
   clipping), straight into MCP3208 CH0/CH1 (CH2/CH3 for L2). The firmware
   subtracts them: line V = (codeP - codeN) x 2.5 / 4096 / 2 x 221.

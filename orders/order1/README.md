@@ -7,9 +7,10 @@ freely; turn them into decisions in the "Decided" list as they settle.
 ## Decided
 
 - **Boards:** **ui2** (UI board), **bat1** (LiFePO4 battery monitor),
-  **io16**, **relay4**, **tow7**, the **RS485 module** (`../../rs485mod/`)
-  for the three that talk on the bus, and **lps1** (the CNC machine's linear
-  supply, added 2026-12-06).
+  **io16**, **relay4**, **tow7**, **ac2** (the AC power monitor, added
+  2026-12-06), the **RS485 module** (`../../rs485mod/`) for the four that
+  talk on the bus, and **lps1** (the CNC machine's linear supply, added
+  2026-12-06).
 - **RS485:** the series is committed to the plug-in RS485 module
   (2026-12-05): the Pico boards have only its socket (U4), the module
   carries the transceiver (THVD2410, v2), TERM, BIAS and an SM24CANB TVS. A
@@ -30,31 +31,35 @@ freely; turn them into decisions in the "Decided" list as they settle.
 - **Quantity:** 5 PCBs of each (JLCPCB's minimum), parts for **one of each**
   to start. RS485 module: single boards, not a panel (the price is about
   the same); 10 if JLC's quote for 10 is no more than for 5, else 5. Parts
-  for three modules (ui2, bat1, io16).
+  for four modules (ui2, bat1, io16, ac2).
 - **PCBs:** JLCPCB.
 - **Assembly:** none: bare boards, everything hand-soldered here,
   including the surface-mount parts: bat1's U3 (the MCP3421 shunt ADC,
-  SOT-23-6) and the RS485 module's (SOIC-8, SOT-23, 0805s), all on
-  hand-solder pads. JLC assembly was planned for it, but the
+  SOT-23-6), ac2's two AMC3330s (SOIC-16 wide) and the RS485 module's
+  (SOIC-8, SOT-23, 0805s), all on hand-solder pads. ac2's gerbers carry a
+  paste layer; no stencil is needed for hand soldering. JLC assembly was planned for it, but the
   quote forced Standard PCBA and took bat1's order to about $65: not worth
   it for one 6-pin chip. No pick-and-place files: everything is placed by
   hand.
 - **Parts:** DigiKey, including bat1's MCP3421A0T-E/CH; relay4's four T9A
   power relays are **already on hand**: leave them out of the cart.
-- **Picos:** original Pico (not Pico W, not Pico 2). Three: ui2, bat1, io16.
+- **Picos:** original Pico (not Pico W, not Pico 2). Four: ui2, bat1, io16,
+  ac2.
 - **3D prints (JLC3DP, CBY resin):** a mounting frame (`../../mount/`) for
   ui2, bat1, io16 and relay4, and the **tow7 enclosure** (base and lid,
   `../../tow7/enclosure/`); tow7 mounts on the box's own studs, so it
-  needs no frame.
+  needs no frame. ac2 isn't on the frame either: it carries mains and goes
+  in a closed enclosure (see "Open questions").
 - **Bench gear:** already on hand.
 
-## The six boards
+## The seven boards
 
 Together they cover most of the series' shared circuits: the 12 V input,
 the Pico, RS485 (ui2, bat1, io16 on one bus with square_test), OUT-SINK
 banks (ui2, bat1, io16, and relay4 driven from one), the IN bank (io16),
-IN-SW (ui2), and tow7's 15 A tabs and breakers. lps1 stands apart: the
-CNC machine's supply.
+IN-SW (ui2), tow7's 15 A tabs and breakers, and ac2 adds the bus-powered
+connector (12 V from J6 / J7 pin 4 through F80) and the series' only mains
+measurement. lps1 stands apart: the CNC machine's supply.
 
 | Board | Before ordering | Off-board parts | Bring-up needs | Notes |
 |---|---|---|---|---|
@@ -62,9 +67,10 @@ CNC machine's supply.
 | bat1 | ready (firmware builds) | 200 A / 75 mV shunt, 2 A fuse + holder, 3 sense fuses; 2 x 10k B3950 NTCs | calibration on the real battery (`../../bat1/README.md`) | U3 (MCP3421, SOT-23-6) is hand-soldered |
 | io16 | ready (firmware builds) | ribbon cables for the banks | | drives relay4 |
 | relay4 | ready (no firmware) | ribbon from io16 | | **two boards per 8-channel bank**: board A takes OUT1-4, board B (on A's THRU) OUT5-8. One is enough to test |
-| RS485 module | ready (no firmware); plug: 2 x 1x4 cut from a 1x40 header | - | build one first and run it on the bench bus (square_test) before building the other two | plugs into U4 on ui2, bat1, io16 |
+| RS485 module | ready (no firmware); plug: 2 x 1x4 cut from a 1x40 header | - | build one first and run it on the bench bus (square_test) before building the other three | plugs into U4 on ui2, bat1, io16, ac2 |
 | tow7 | ready (no firmware) | 1 x 20 A and 2 x 10 A ATO auto-reset breakers, 20 insulated 1/4" receptacles, 12 AWG wire; for the box: 2 M25 cable glands (or PG16 / 1" grommets), 4 M3 thread-forming board screws, 6 M3 lid screws (length to check), 4 M5 / #10 mounting screws | check one 1287-ST tab in its holes on the first board | wiring board: no Pico, no RS485; goes in its own 3D-printed box (237 x 125.5 x 70 mm) |
-| lps1 | ready (no firmware); 10 cart lines marked CHECK, most of them lps1's | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A (in the cart); a heatsink of about 1 C/W, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
+| ac2 | ready (firmware 1.1 builds; capacitor row re-spaced 2026-12-06); 3 cart lines marked CHECK (the HV and 0.1 % resistors, the C0G 1n); the high-side 100n is the thin C315 part (its own cart line) | 2 x SCT-013-050 clamp-on CTs, 2 x 1 A fuse + line-rated holder, 3 fully insulated receptacles, a closed enclosure (bought elsewhere) | bring-up without mains first: 12 V on the bus, then the CTs, then mains (`../../ac2/TESTING.md`); mains wiring by someone qualified | U2 / U3 (AMC3330, SOIC-16 wide) hand-soldered; powered from the bus cable, no 12 V tabs |
+| lps1 | ready (no firmware; independent review's fixes in, 2026-12-06); 6 of the cart's 13 CHECK lines are lps1's | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A, mica mounting kit (in the cart); a 0.7 C/W heatsink, thermal grease, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
 
 ## Where each board stands
 
@@ -82,12 +88,12 @@ yet; the gerbers and BOMs exist for every board.
 | bat1 | 1.1, host-tested, builds | ready | 200 A / 75 mV shunt bought separately |
 | relay4 | none needed | ready | |
 | tow7 | none needed | ready | check one 1287-ST tab in its holes on the first board; 3D-printed box |
-| ac2 | 1.1, host-tested, builds | ready | mains: bring-up without mains first |
+| ac2 | 1.1, host-tested, builds | ready | in order 1; mains: bring-up without mains first |
 | dc3 | 1.0, host-tested, builds | ready | |
 | ohm1 | not written | firmware, tests, TESTING.md, parts review | |
 | tach2 | not written | firmware, tests, parts review | |
 | psu1 | none needed | re-check the parts in DESIGN.md section 8 | LRS-200-15 (or smaller, see `../../psu1/README.md`) bought separately |
-| lps1 | none needed | the CHECK lines in the cart; the SCR's I2t against F1 (DESIGN.md section 8) | in order 1; heatsink and blade fuses bought separately |
+| lps1 | none needed | the CHECK lines in the cart (the SCR is now a BT152, sized for the crowbar pulse: DESIGN.md section 3) | in order 1; heatsink and blade fuses bought separately |
 
 ## To do before ordering
 
@@ -99,33 +105,42 @@ yet; the gerbers and BOMs exist for every board.
 ## DigiKey cart
 
 `digikey_cart.csv`: one of each board (ui2, bat1, io16, relay4, tow7,
-lps1) and three RS485 modules, merged from the BOMs, plus spares, and the
-cable parts for wiring them up on the bench. 88 lines. relay4's T9A relays
+ac2, lps1) and four RS485 modules, merged from the BOMs, plus spares, and the
+cable parts for wiring them up on the bench. 101 lines. relay4's T9A relays
 are left out (on hand). lps1's off-board transformer, inlet, fuse drawer,
-primary fuse and TO-220 mounting kit are in the cart too.
+primary fuse and TO-220 mica mounting kit are in the cart too.
 
 - **Upload:** DigiKey's BOM Manager (myLists, "Upload a list"): map
   `Quantity`, `Manufacturer` and `Manufacturer Part Number`; the other
   columns are notes. Lines DigiKey can't match, or that are out of stock,
   get flagged there.
-- **Columns:** `Need` is what the six boards use (cable parts: an
+- **Columns:** `Need` is what the seven boards use (cable parts: an
   estimate); `Quantity` is what to buy, rounded up for spares and price
   breaks: one spare of each chip and socket, generous on the resistors,
   capacitors, LEDs and crimps. `Customer Reference` says which board uses
   how many.
-- **Lines marked CHECK** (10): lps1's six (C11, C13 stock, R43, the inlet's
-  fuse drawer, the T1.6A fuse, the TO-220 kit: DigiKey part numbers chosen
-  from search results, not yet seen on the product pages); the white 5 mm LED for tow7 (clear lens;
+- **Lines marked CHECK** (13): lps1's six (C11, C13 stock, R43, the inlet's
+  fuse drawer, the T1.6A fuse: DigiKey part numbers chosen from search
+  results, not yet seen on the product pages; the BT152-600R SCR's status
+  and stock); the white 5 mm LED for tow7 (clear lens;
   any 5 mm white works), the 16-way IDC socket and the ribbon cable (buy by
   the foot). The tow7 yellow (amber) and blue LEDs are diffused Kingbright
   parts, checked. The 1u capacitor shows a long lead time on some DigiKey
-  sites: any 1u 50 V X7R radial with 2.54 mm leads will do.
+  sites: any 1u 50 V X7R radial with 2.54 mm leads will do. ac2's three:
+  the 1.1M 1.6 kV resistors (Vishay VR25), the 10k 0.1 % (YAGEO MFP) and the
+  1n C0G (KEMET): part numbers written from the series' naming, not yet
+  matched on DigiKey; the line's note says what any substitute must meet.
 - **RS485 module socket and plug:** 2 x 1x4 female header per main board
-  (U4), and one 1x40 male strip cut into 1x4 pieces for the plugs (24 pins
-  for three modules).
-- **Picos:** 3, no spare (the spare count is still an open question).
+  (U4), and two 1x40 male strips cut into 1x4 pieces for the plugs (32 pins
+  for four modules) and lps1's five 1x2 jumpers.
+- **Picos:** 4, no spare (the spare count is still an open question).
 - **Part changes from the BOMs:** none in value; the ULN2803A is ST's (TI's
-  DIP version is obsolete).
+  DIP version is obsolete). io16's D11-D17 are onsemi 1N5226B (3.3 V,
+  500 mW, DO-35) for the BOM's BZX55C3V3 / BZX79-C3V3: same voltage and
+  package, a different zener family (softer knee at low current), so check
+  on the first io16 that an input still reads high through its 47k. Where
+  boards share a line, a part with a higher voltage rating stands in (ac2's
+  1u 25 V and 10 uF 16 V come as 50 V and 25 V parts).
 - **RS485:** no MAX3485s and no main-board RS485 resistors, capacitor or
   jumpers any more; the module's parts instead (THVD2410DR, SM24CANB,
   0805 resistors and capacitors, the jumper headers and shunts, the plug
@@ -145,7 +160,8 @@ primary fuse and TO-220 mounting kit are in the cart too.
 | Fully insulated 1/4" (6.35 mm) female receptacles | 20 x 12-10 AWG (TE 63435-1 class) + 8 x 16-14 AWG + 2-8 x 16-14 AWG | tow7 tabs; the 12 V inputs (J5 / J50 on four boards); relay4 loads (2 for its load test, 8 for all four channels) |
 | 12 AWG GXL/TXL wire | as needed | tow7 |
 | 22-26 AWG stranded hook-up wire | as needed | JST XH cables (SXH-001T-P0.6 contacts take 22-28 AWG) |
-| Twisted pair (e.g. 22-24 AWG, or a pair from Cat5) | a few metres | RS485 bus between boards |
+| 2-pair 22 AWG stranded cable (A twisted with B, +12 V twisted with GND); not solid Cat5 | a few metres | RS485 + 12 V bus between boards (J6 / J7, XHP-4 ends) |
+| 3 A time-delay blade fuse (or breaker) + inline holder | 1 | the bus cable's 12 V, once, where the cable starts (ac2 runs from it) |
 | Panel LEDs (12 V, or LED + 2k2) and momentary buttons | 8 + 8 | ui2's LED bank (J1: V+ to an output pin, ui2 has no LED resistors on J1) and button inputs; or one LED + 2k2 and a jumper wire for bring-up |
 | 200 A / 75 mV shunt | 1 | bat1 |
 | 0.5-1 A inline fuses | 3 | bat1 shunt sense wires |
@@ -157,17 +173,25 @@ primary fuse and TO-220 mounting kit are in the cart too.
 | M5 / #10 screws | 4 | tow7 box to the trailer |
 | ATO blade fuse 5 A (plain, **not** a breaker) | 2-3 | lps1 F1, plus spares: the crowbar blows it |
 | ATO blade fuses sized to each load, 1-3 A | 3 + spares | lps1 F2-F4 |
-| Heatsink, about 1 C/W (finned, about 100 x 60 mm), or the machine's aluminium case | 1 | lps1 U1 |
-| Fully insulated 1/4" (6.35 mm) female receptacles, 16-14 AWG | 9 | lps1 tabs |
+| Heatsink, 0.7 C/W or better (finned, rated at about 30 W in natural convection), or the machine's aluminium case wall | 1 | lps1 U1 |
+| Thermal grease (a small tube) | 1 | lps1 U1, with the mica kit |
+| Fully insulated 1/4" (6.35 mm) female receptacles | 8 x 16-14 AWG + 1 x 22-18 AWG | lps1 tabs (the 22-18 AWG one on J3 EARTH) |
 | 16 AWG wire (and 18 AWG for EARTH) | as needed | lps1: transformer secondary, outputs |
+| SCT-013-050 clamp-on CT (50 A : 1 V, voltage output; **not** the SCT-013-000) | 2 | ac2 CT1, CT2: cut the 3.5 mm plug off, crimp an XHP-3 (in the cart) |
+| 1 A fuse (10 x 38 mm midget) + line-rated in-line or DIN holder | 2 + spares | ac2: at the panel end of each hot tap |
+| Fully insulated 1/4" (6.35 mm) female receptacles, 22-18 AWG | 3 | ac2 J1-J3 (mains) |
+| 18 AWG wire, 600 V | as needed | ac2: panel taps to J1-J3 |
+| Closed enclosure for ac2 (non-conductive, with strain reliefs) | 1 | ac2 in the power centre; see "Open questions" |
 | Crimp tools: JST XH (SXH contacts), insulated 1/4" receptacles, IDC press | - | if not already on hand |
 
 ## Open questions
 
 - PCB options: board colour, HASL (lead-free) or ENIG (the main README
   says ENIG if you can, bat1 at least: it resists corrosion better). 1.6 mm,
-  2 layers, 1 oz copper for all six.
+  2 layers, 1 oz copper for all seven.
 - How many spare Picos?
+- ac2's enclosure: a bought plastic box, or a 3D-printed one like tow7's
+  (closed, with strain reliefs for the mains and CT cables)?
 
 ## For a later order with assembly
 

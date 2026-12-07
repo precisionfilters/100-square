@@ -135,7 +135,7 @@ PARTS = [
     # leg 2, mirrored where the tab is
     ("R11", RH, "1.1M HV", (53.52, ROW2), 180, {"1": "L2", "2": "L2A"}),
     ("R12", RH, "1.1M HV", (43.62, ROW2), 180, {"1": "L2A", "2": "VS2"}),
-    ("R13", RH, "10k 0.1%", (35.0, 79.0), 90, {"1": "VS2", "2": "N"}),
+    ("R13", RH, "10k 0.1%", (34.6, 79.0), 90, {"1": "VS2", "2": "N"}),
     ("U3", DWE16, "AMC3330", (AMC_X[1], YB), 90, amc(2)),
     # ---------------- ADC, reference, CT inputs (right) ----------------
     ("U6", DIP16, "MCP3208", MCP, 180,
@@ -173,12 +173,16 @@ PARTS = [
     ("H3", HOLE, "M3", (4.0, H - 4.0), 0, {}),
     ("H4", HOLE, "M3", (W - 4.0, H - 4.0), 0, {}),
 ]
-# AMC3330 decoupling (TI SBASA34B section 7.4), through-hole discs at the pins
+# AMC3330 decoupling (TI SBASA34B section 7.4), through-hole discs at the pins.
+# The high-side row is spaced for the real leaded-MLCC bodies, not the small
+# disc footprint: they stand with their thickness along the row, KEMET C320
+# (1u) up to 3.18 mm thick and C315 (1n, 100n) up to 2.54 mm. Centre to
+# centre: 3.16 mm next to the C320, 2.84 mm between C315s (0.3 mm gap).
 for n, x0 in ((1, AMC_X[0]), (2, AMC_X[1])):
     k = 0 if n == 1 else 10
-    for ref, val, x, sig in ((f"C{k + 2}", "1u", x0 - 6.6, f"HDC{n}"), (f"C{k + 3}", "1n", x0 - 4.0, f"HDC{n}"),
-                             (f"C{k + 4}", "100n", x0 - 1.4, f"HLDO{n}"), (f"C{k + 5}", "1n", x0 + 1.2, f"HLDO{n}"),
-                             (f"C{k + 1}", "1n C0G", x0 + 3.8, f"VS{n}")):
+    for ref, val, x, sig in ((f"C{k + 2}", "1u", x0 - 7.0, f"HDC{n}"), (f"C{k + 3}", "1n", x0 - 3.84, f"HDC{n}"),
+                             (f"C{k + 4}", "100n", x0 - 1.0, f"HLDO{n}"), (f"C{k + 5}", "1n", x0 + 1.84, f"HLDO{n}"),
+                             (f"C{k + 1}", "1n C0G", x0 + 4.68, f"VS{n}")):
         xy, rot, pads = cap_hi(x, sig)
         PARTS.append((ref, CD3, val, xy, rot, pads))
     # low side: 100 n over DCDC_IN (pin 16), 1 n over VDD (pin 12), 1 u beside the
