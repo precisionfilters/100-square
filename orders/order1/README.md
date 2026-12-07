@@ -50,7 +50,7 @@ freely; turn them into decisions in the "Decided" list as they settle.
   `../../tow7/enclosure/`); tow7 mounts on the box's own studs, so it
   needs no frame. ac2 isn't on the frame either: it carries mains and goes
   in a closed enclosure (see "Open questions"). Also the **build fixture**
-  (`../../fixture/`, the fixture plus 4 clips) to hold the boards while
+  (`../../fixture/`, one part; the board screws down into it) to hold the boards while
   they're built.
 - **Bench gear:** already on hand.
 
@@ -170,7 +170,7 @@ primary fuse and TO-220 mica mounting kit are in the cart too.
 | 200 A / 75 mV shunt | 1 | bat1 |
 | 0.5-1 A inline fuses | 3 | bat1 shunt sense wires |
 | 10k B3950 NTC with ring lug | 2 | bat1 |
-| M3 x 10 thread-forming screws (pan head) | 16 + 4 + 4 | board to mounting frame (4 frames); tow7 board to box; build fixture clips (with 4 M3 washers) |
+| M3 x 10 thread-forming screws (pan head) | 16 + 4 + 4 | board to mounting frame (4 frames); tow7 board to box; board to build fixture |
 | M3 lid screws for the tow7 box | 6 | length still to check |
 | #8 washer-head wood screws, 1/2" | 16 | mounting frames to plywood (if panel-mounted) |
 | M25 cable glands (or PG16 / 1" grommets) | 2 | tow7 box |
