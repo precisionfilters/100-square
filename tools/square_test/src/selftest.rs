@@ -486,8 +486,8 @@ fn fresh2_tank_check(i: &fresh2::Inputs, set: &fresh2::Settings) -> Step {
         if t.percent > 1000 {
             return Err(format!("tank {} percent {} > 1000", n, t.percent));
         }
-        if !(500..=9500).contains(&t.ratio) {
-            return Err(format!("tank {} reads OK with a ratio of {:.4} (missing below 0.05, above 0.95)", n, t.ratio_value()));
+        if !(800..=9200).contains(&t.ratio) {
+            return Err(format!("tank {} reads OK with a ratio of {:.4} (missing below 0.08, above 0.92)", n, t.ratio_value()));
         }
         if ts.table_ok() == t.flag(6) {
             return Err(format!("tank {} status bit 6 (table not increasing) is {}, but the table is {}", n, t.flag(6), if ts.table_ok() { "fine" } else { "not increasing" }));

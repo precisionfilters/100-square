@@ -446,7 +446,9 @@ holding 5. Differences from tank5: the full scale (holding +1) defaults to
 **6000 Pa** (a 0-60 mbar Honeywell ABP, ABPDANT060MGAA5), and the
 inputs are read by the Pico's ADC (GP26-28, 1000 rounds averaged into a
 reading a second), so "the MCP3424 not answering" there reads "the ADC
-has no reading yet" here.
+has no reading yet" here, and a sensor reads as missing below **8 %** or
+above **92 %** of its supply (tank5: 5 % / 95 %), clear of an ABP3's 5 % /
+95 % clipping.
 
 Level indicator (mode 1), per axis, with a = the axis angle minus its zero
 (input 20 / 21; + = that axis's + end up):

@@ -1404,7 +1404,7 @@ pub mod fresh2 {
     pub const ST_SAT: u16 = 0x40;
     pub const ST_DARK: u16 = 0x80;
     pub const STATUS_NAMES: [&str; 8] = [
-        "ADC reading (first 1 s round done)",
+        "ADC reading (first 1 s reading done)",
         "SCL3300 started and answering",
         "moving",
         "pump running",

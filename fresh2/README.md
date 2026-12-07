@@ -10,7 +10,7 @@ RTU) or USB. 99.5 x 99.5 mm series board - see `../BOARD_SERIES.md`.
 
 tank5's probes (holding tanks) moved to level16 (`../level16/`): 16 probes,
 up to 4 tanks.
-Planning notes: `../fresh1/NOTES.md` (pressure).
+Planning notes: `../fresh1/NOTES.md` (pressure; an older plan, with an MCP3424 and a 0-5 kPa sensor: this README and DESIGN.md are current).
 
 It runs from the series' **bus connector**: 12 V and RS485 on one 4-pin
 JST-XH, daisy-chained (no 12 V tabs). See "Bus connector" below.
@@ -85,10 +85,12 @@ length up to the bus cable's is fine.
 
 ## Wiring the tanks
 
-- **Fresh tanks (pressure).** One sensor per tank, on a line from a bottom
-  fitting **away from the pump's suction**, e.g. teed in before the
-  low-point drain: "The pressure sensors" below. Keep the cable away from
-  the pump and inverter wiring.
+- **Fresh tanks (pressure).** One sensor per tank, on a line from the
+  **fresh tank's own outlet or drain fitting, on the tank side of every
+  valve and ahead of the pump**: never on the pump's output, a low-point
+  drain line or anything city water reaches (those run at 3-4 bar and more;
+  the sensor takes 2 bar). "The pressure sensors" below. Keep the cable away
+  from the pump and inverter wiring.
 - **Mount the board rigidly to the chassis**, flat, in any orientation that
   is fixed: the tilt sensor reads the board's angle, for the fresh tanks and
   the level panel both. Its offset is learned once with the RV parked level.
@@ -99,17 +101,30 @@ length up to the bus cable's is fine.
 **The part.** Honeywell ABP, **ABPDANT060MGAA5**: DIP package (D), single
 axial barbed port (AN), liquid media (T: a silicone gel over the die, so
 water on the port is fine and its internal surfaces are rated for
-condensing humidity), 0-60 mbar **gauge** (060MG, 6 kPa, 1 psi), analog
-out 10-90 % of the supply (A), 5 V (5). A full 5 in tank is about 12.4
-mbar, a fifth of the range; 60 mbar is the smallest range the
-liquid-media option comes in, and its 2 bar overpressure rating means a
-pump surge can't hurt it. It reads against the air through a vent hole,
-so it must be a **gauge** (G) part: an absolute or differential one reads
-the weather or needs a second line. Honeywell's ABP3 is the successor and
-a drop-in for the ABP in most cases: the same DIP, analog 10-90 %, 5 V,
-060MG and liquid media (its option V). The sensor's materials are
-certified to NSF-169 (food equipment), BPA free and LFGB. About $30-45 a
-tank with its box, vent and fittings (not a live quote).
+condensing humidity), 0-60 mbar **gauge** (060MG: 6 kPa, 0.87 psi), analog
+out 10-90 % of the supply (A), 5 V (5). Not the 0-1 psi part (001PG,
+68.9 mbar): that one needs the full scale (holding +1) set to 6895 Pa, or it
+reads 15 % low. A full 5 in tank is about 12.45 mbar, a fifth of the range;
+60 mbar is the smallest range the liquid-media option comes in. It is rated
+2 bar overpressure and 3.5 bar burst (above burst the water can escape), so
+it must sit only where the tank's own head reaches it (above). It reads
+against the air through a vent hole, so it must be a **gauge** (G) part: an
+absolute or differential one reads the weather or needs a second line.
+
+**The ABP3**, Honeywell's successor, is a drop-in for the ABP "in most
+instances" (Honeywell): **ABP3DANV060MG0A5** (DIP, axial barbed port,
+liquid media with food-grade gel and diagnostics, 060MG, analog, 10-90 %,
+5 V; put together from its order guide, so check the listing). It draws
+4.6-5.5 mA (the ABP about 4), and its output clips at 5 % / 95 % of the
+supply, which the firmware reads as no reading (below 8 %, above 92 %).
+Its die is sensitive to light: keep the port's tube opaque.
+
+**Food contact.** The ABP datasheet lists NSF-169 (food equipment), BPA
+free and LFGB for its silicone-gel option, port 1 only; it also lists
+separate "food grade" options to ask Honeywell about. The ABP3 lists BPA
+free and LFGB. None of them is NSF-61 (drinking water): if that matters,
+ask Honeywell. Use food-grade tube for the line. About $30-45 a tank with
+its box, vent and fittings (not a live quote).
 
 **Wiring: solder the cable straight to its pins.**
 
@@ -127,7 +142,7 @@ tank with its box, vent and fittings (not a live quote).
   with an ohmmeter (J3 pin 1 to sensor pin 6, and so on) before plugging
   it in. Solder each lead 4 s at most at 250 C (datasheet).
 - 3-core cable, about 24 AWG, any length the bus cable runs: the sensor
-  draws about 4 mA and the board reads its own supply at the board
+  draws about 4-5 mA and the board reads its own supply at the board
   (ratiometric), so the cable's drop doesn't matter.
 
 **Potting, and the vent.** The gauge reference is a small hole in the
@@ -141,21 +156,32 @@ the sensor, its caps and the cable end in a small box or a heat-shrink
 sleeve with silicone or epoxy potting compound, leaving the barbed port
 and the vent tube's end free.
 
-**Plumbing.** A tee on the tank's bottom fitting, away from the pump
-suction; from it a soft tube, clamped onto the barb, to the sensor. Mount
-the sensor a little **below** the tank's bottom with the tube rising all
-the way to the tank, so air bubbles rise back into the tank and the line
-bleeds itself. The board reads the head at the sensor; set the sensor's
-zero with the tank empty (`ZERO n`) so the line's own head drops out.
-**Drain the line and the sensor when you winterize:** water freezing in
-the port can break it. Don't blow the line out at more than 2 bar.
+**Plumbing.** A tee on the tank's outlet or drain fitting (above); from it
+a **wide** food-grade tube, **6 mm (1/4 in) bore or more**, opaque, to the
+sensor, with only a short reducer onto the barb (about 2.5 mm). In a tube
+as thin as the barb an air bubble sticks instead of rising, and every 2 cm
+of trapped air reads about 200 Pa (5 gal) low and moves the zero; in a
+wide tube bubbles rise. Mount the sensor a little **below** the tank's
+bottom with the tube rising all the way to the tank, and **fill the line
+when installing** (fill the tank, then open the line at the sensor end
+until water runs out with no air, then connect the sensor), so the line
+holds water, not air. The board reads the head at the sensor; set the
+sensor's zero with the tank empty (`ZERO n`) so the line's own head drops
+out. **Drain the line and the sensor when you winterize:** water freezing
+in the port can break it. Don't blow the line out: it is on the tank side
+and needs no air; never more than 2 bar on the sensor.
 
 **Accuracy.** The ABP's total error band is +-1.5 % of full scale over
-0-50 C: +-90 Pa, about +-9 mm of water, +-2.4 gal on a 34 gal tank 5 in
-deep. Most of that is offset, which `ZERO n` takes out at the
-temperature it is done at; expect about +-1-3 gal over a season. Its
-long-term stability is +-0.25 % (15 Pa, about 0.4 gal): zero it again
-now and then. The Pico's ADC is not the limit (DESIGN.md).
+0-50 C: +-90 Pa, about +-9 mm of water, +-2.5 gal on a 34 gal tank 5 in
+deep. Much of that is offset, which `ZERO n` takes out at the temperature
+it is done at; what is left, mostly its change with temperature, is an
+estimate of about +-1-3 gal over a season (not a bound: after a single
+zero the worst case across 0-50 C is near 3 % of full scale, about 5 gal),
+and outside 0-50 C the error band isn't specified. Its long-term stability
+is +-0.25 % (15 Pa, about 0.4 gal) per 1000 h at 25 C: zero it again now
+and then. The Pico's ADC is not the limit, but it has one known small step
+near 44 mm of head (about 12 gal here): put a fill-table point near there
+(DESIGN.md).
 
 ## Bus connector
 
@@ -193,7 +219,7 @@ bus, keep their 12 V tabs and only pass pin 4 from J6 to J7.
 | GP15, GP14, GP13, GP12, GP11, GP10, GP9, GP8 | ULN2803A inputs: OUT1-8 (as io16 and bat1) |
 | GP16, GP17, GP18 | RS485 DE, RX, TX |
 | GP22 | pump running (J9, through 47k + 3.3 V Zener) |
-| GP23 | high: the Pico's regulator in PWM mode (less ripple on the ADC's 3.3 V) |
+| GP23 | high: the Pico's regulator in PWM mode (less ripple on the ADC's 3.3 V). Pico only: see "Pico W" below |
 | GP26, GP27, GP28 | ADC0-2: SENSOR 1, SENSOR 2, S5V (the sensors' supply) |
 | LED (GP25) | status (the Pico's own LED; the only other LED is D90 PWR, on V+) |
 
@@ -249,6 +275,12 @@ and the divider gain against `build_fresh2.py`.
 - **Status LED (GP25):** 1 Hz blink running; 5 Hz the ADC has no reading
   yet (the first second) or the SCL3300 isn't answering.
 
+**Pico W.** It fits, but build with `PICO_BOARD=pico_w` (`firmware/CMakeLists.txt`):
+on a Pico W, GP23 powers the radio and GP25 is the radio's chip select, so
+that build leaves GP23 alone (no PWM mode for the regulator; the 1 s
+averaging copes) and the status LED doesn't work. The default `pico` build
+on a Pico W would switch its radio on. A plain Pico is the better choice.
+
 Setting up in the RV: mount the board, park the RV level and send `ZERO T`
 (this also sets the level panel's zero); drain each fresh tank and send
 `ZERO 1` / `ZERO 2`; enter each sensor's position; then fill a known amount
@@ -290,7 +322,7 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 | SCL3300-D01 tilt sensor (order SCL3300-D01-1, cut tape; checked 2026-12-07, lead times can be long) | $39 |
 | ULN2803A + socket | $1.30 |
 | 20-pin box header | $0.60 |
-| 3 JST-XH (J3, J4, J9), F1 PTC, D1 Zener, 1 optional LED (power), about 9 resistors, 10 capacitors | $3 |
+| 3 JST-XH (J3, J4, J9), F1 PTC, D1 Zener, 1 optional LED (power), 8 resistors, 11 capacitors | $3 |
 | PCB (5 for $30) | $6 |
 | **Board** | **about $66** |
 

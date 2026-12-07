@@ -71,13 +71,15 @@ the dividers, taking the ADC's reference as 3.30 V) and the mean codes;
 - [ ] `A?` S5V is the meter's J3 pin 1 within 2 % (the Pico's 3.3 V
       reference is not exact; the ratio doesn't depend on it).
 - [ ] 0.50 V on SENSOR 1: GP26 (Pico pin 31) reads 0.262 V and `A?` SIG1
-      about 0.500; 4.50 V: 2.357 V and about 4.500; `W?` ratio = SIG / S5V
-      of the meter's readings within 2 % (the 1 % dividers' mismatch, which
-      calibration removes); note the error.
+      about 0.500; 4.50 V: 2.357 V and about 4.500. At 4.50 V, `W?` ratio =
+      SIG / S5V of the meter's readings within 2 % (the 1 % dividers'
+      mismatch, which calibration removes); note the error. At 0.50 V
+      allow 4 %: there each count of the ADC's offset is 0.3 % of the
+      ratio (`ZERO n` takes it out).
 - [ ] The same on SENSOR 2 (GP27, Pico pin 32, `A?` SIG2).
 - [ ] 5 V straight onto a signal pin: 2.62 V at the Pico pin, nothing warm;
-      `W?` shows that tank's status without bit 0 (a ratio over 0.95 reads
-      as a faulty sensor).
+      `W?` shows that tank's status without bit 0 (a ratio over 0.92 reads
+      as a faulty sensor). 0.40 V (ratio 0.08) or less: no reading either.
 - [ ] Readings steady to about a count (`A?` codes) with the input fixed.
 - [ ] The whole chain, board flat, `ZERO T` done, sensor position 0: 0.50 V
       on SENSOR 1 (S5V 5.00 V), `ZERO 1`, `W?` depth 0.0; then 1.00 V (ratio
@@ -87,10 +89,12 @@ the dividers, taking the ADC's reference as 3.30 V) and the mean codes;
       reverse-polarity protected), port open: `A?` SIG about 0.5 V
       (0.1 x S5V); blow gently into its tube: the reading rises. At the tank
       fitting: about +0.83 V for 5 in (127 mm, 1.24 kPa) of water.
-- [ ] Its vent: pinch the vent tube shut and warm the potted sensor in
-      your hand for a minute: the reading drifts. Let go: it snaps back,
-      which shows the tube is open to the vent hole. With the tube open,
-      warming the sensor barely moves the reading.
+- [ ] Its vent, watching `A?` SIG (`W?` may show no reading meanwhile):
+      pinch the vent tube shut and warm the potted sensor in your hand for
+      a minute: SIG drifts (it can fall below the 0.08 limit). Let go: it
+      snaps back, which shows the tube is open to the vent hole. With the
+      tube open, warming the sensor barely moves the reading. Pinch it
+      gently: nothing rates the reference side for pressure.
 
 ## Tilt (with firmware)
 

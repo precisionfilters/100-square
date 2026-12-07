@@ -220,7 +220,7 @@ Per board, scripted, with a PASS / FAIL line per check:
   the near band, pump / moving / OUT1-8 discrete inputs match input 0 and
   28, no tilt reading reads 0, the S5V bit agrees with the S5V voltage, a tank
   not in use reads 0 with status bit 7 only, a tank without a reading reads
-  0, a good reading has a ratio of 0.05-0.95, status bit 6 matches the fill
+  0, a good reading has a ratio of 0.08-0.92, status bit 6 matches the fill
   table and the volume lies within it, and the panel (input 28) matches the
   LED mode, holding 13, the bands (with their hysteresis) and the angles;
 - the good-frame counter went up.

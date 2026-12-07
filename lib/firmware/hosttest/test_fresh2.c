@@ -227,6 +227,7 @@ int main(void) {
            gpio_func[5] != GPIO_FUNC_SPI,
        "SPI0 on GP2 SCK, GP3 MOSI, GP4 MISO; CS on GP5 as a GPIO");
     ok(adc_on && adc_gpio_mask == (7u << 26), "ADC on; GP26, GP27, GP28 set up as analog inputs");
+    ok(pins[23] == 1, "GP23 high: the Pico's regulator in PWM mode (PICO_SMPS_MODE_PIN)");
     ok(spi_bits == 8 && spi_cpol == 0 && spi_cpha == 0 && spi_order == SPI_MSB_FIRST &&
            spi_baud >= 2000000 && spi_baud <= 4000000,
        "SPI mode 0, MSB first, 2-4 MHz (SCL3300 datasheet)");
@@ -247,6 +248,14 @@ int main(void) {
         OKF(fabsf(hz - 1000.0f) < 1.0f, "PWM %.0f Hz (div %.1f)", hz, pwm_div[4]);
     }
     step();
+    {
+        // the first second: no ADC reading yet
+        const char *a = usbq("A?");
+        OKF(!ain.ok && !(ir(0) & ST_ADC) && !(ir(0) & ST_S5V) && ir(19) == 0 && ir(7) == 0 && ir(15) == 0 &&
+                strstr(a, "ADC starting"),
+            "before the first reading: status bits 0 and 5 off, S5V 0 mV, both tanks status 0, A? 'starting' (%s)",
+            a);
+    }
     OKF(led.fast == 0x12 && led.on == 0 && led.slow == 0,
         "SCL3300 not started yet: OUT2 and OUT5 on the 4 Hz fault blink (fast %02X)", led.fast);
 
@@ -361,13 +370,17 @@ int main(void) {
         double v = 0;
         ok(sscanf(a, "A S5V %lf", &v) == 1 && fabs(v - 5.0) < 0.002 && strstr(a, "SIG2") && strstr(a, "ADC ok"),
            "A? prints volts");
-        // a 100 ms stall (a flash write): one round, then on; no burst to catch up
-        unsigned a2 = adc_reads;
-        T_us += 100000;
-        board_poll();
-        board_poll();
-        OKF(adc_reads - a2 == 3, "100 ms stall: one round on the next pass, no catch-up burst (%u reads)",
-            adc_reads - a2);
+        // stalls (a 45 ms flash sector erase, a 100 ms one): one round, then on; no burst to catch up
+        static const uint32_t stall_ms[] = {5, 45, 100};
+        for (int k = 0; k < 3; k++) {
+            unsigned a2 = adc_reads;
+            T_us += stall_ms[k] * 1000u;
+            board_poll();
+            board_poll();
+            OKF(adc_reads - a2 == 3, "%u ms stall: one round on the next pass, no catch-up burst (%u reads)",
+                stall_ms[k], adc_reads - a2);
+            run_ms(5);
+        }
         fresh_tanks(2);
         ok(ir(7) & FS_OK, "readings go on");
         // S5V tripped (F1): no ratio
@@ -375,8 +388,28 @@ int main(void) {
         set_conn(2, s5v);
         fresh_tanks(2);
         ok((ir(0) & ST_S5V) && !(ir(7) & FS_OK) && ir(1) == 0, "S5V at 0.3 V: status bit 5, no reading");
+        // the S5V window, 4.5-5.5 V
+        static const struct { double v; bool in; } s5w[] = {{4.45, false}, {4.55, true}, {5.45, true}, {5.55, false}};
+        for (int k = 0; k < 4; k++) {
+            s5v = s5w[k].v;
+            set_conn(2, s5v);
+            set_head(0, 60.0);
+            fresh_tanks(1);
+            OKF(!(ir(0) & ST_S5V) == s5w[k].in && ((ir(7) & FS_OK) != 0) == s5w[k].in,
+                "S5V %.2f V: %s (status %04X, tank %04X)", s5v, s5w[k].in ? "in range" : "bit 5, no reading",
+                ir(0), ir(7));
+        }
         s5v = 5.0;
         set_conn(2, s5v);
+        // the sensor-missing limits, 0.08 and 0.92 of S5V (an ABP3 clips at 0.05 / 0.95)
+        static const struct { double r; bool ok; } rw[] = {
+            {0.0, false}, {0.05, false}, {0.07, false}, {0.09, true}, {0.91, true}, {0.93, false}, {0.95, false}};
+        for (int k = 0; k < 7; k++) {
+            set_conn(0, rw[k].r * s5v);
+            fresh_tanks(1);
+            OKF(((ir(7) & FS_OK) != 0) == rw[k].ok, "SENSOR 1 at %.2f of S5V: %s (tank status %04X)", rw[k].r,
+                rw[k].ok ? "a reading" : "no reading (missing / clipped)", ir(7));
+        }
         set_head(0, 60.0);
     }
 

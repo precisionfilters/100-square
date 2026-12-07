@@ -1457,7 +1457,7 @@ fn fresh2_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
         }
         ui.end_row();
         ui.label("Sensor ratio SIG / S5V").on_hover_text(
-            "averaged; 0.1 = 0.5 V on 5 V (empty, for a 0.5-4.5 V sensor); a sensor reads as missing below 0.05 or above 0.95; input +4",
+            "averaged; 0.1 = 0.5 V on 5 V (empty, for a 0.5-4.5 V sensor); a sensor reads as missing below 0.08 or above 0.92; input +4",
         );
         for k in 0..TANKS {
             let z = set.map(|s| s.tanks[k].zero_ratio());

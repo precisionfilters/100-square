@@ -12,12 +12,14 @@ Checks:
   2. Every signal net on the Pico's header is used by the firmware.
   3. Each pin can do the job the firmware gives it on the RP2040 (SPI0, ADC
      on GP26-28, PWM on every OUT pin, no two OUT pins on the same PWM
-     channel); nothing on GP23-25 or GP29 (not on the header).
+     channel); nothing on GP23-25 or GP29 (not on the header) except GP23
+     through the SDK's PICO_SMPS_MODE_PIN (a Pico only, inside #ifdef).
   4. The OUT-SINK bank: OUT_PINS[n-1] is OUTn's pin; the board's DRVn goes to
      ULN2803A U2 input n, whose output (pin 19 - n) is OUTn on J1 pin 2n + 3;
      U2's GND (9) and COM (10, V+) are right.
   5. The ADC input of SENSOR 1 / 2 and S5V (CH_* = GP - 26) matches the
-     board's divider rows (ADC_SIG), and both sides use 20k over 22k.
+     board's divider rows (ADC_SIG), and each row is 20k from its signal
+     and 22k to GND into its ADn node, as the firmware's 42 / 22 assumes.
   6. The SCL3300 (U7) gets SCK, MOSI, MISO and CSB on its own SCK, MOSI,
      MISO and CSB pins (datasheet pins 8, 7, 6, 5).
 Exit code 0 when everything matches.
@@ -159,6 +161,8 @@ need(all(len(v) == 1 for v in pwm_ch.values()) and len(pwm_ch) == N_OUT,
      ", ".join(f"OUT{v[0]} {s}{c}" for (s, c), v in sorted(pwm_ch.items(), key=lambda x: x[1][0])))
 need("GPIO_FUNC_PWM" in src and "pwm_set_gpio_level(OUT_PINS[i]" in src, "the firmware drives OUT_PINS by PWM")
 need(not used & {23, 24, 25, 29}, "nothing on GP23-25 / GP29 (not on the Pico's header)")
+need(re.search(r"#ifdef PICO_SMPS_MODE_PIN[^\n]*\n\s*gpio_init\(PICO_SMPS_MODE_PIN\)", src) is not None,
+     "GP23 only through PICO_SMPS_MODE_PIN, inside #ifdef (undefined for a Pico W)")
 need(len(used) == len(fw_pins), "no GPIO used twice")
 
 print("4. OUT-SINK bank: Pico -> ULN2803A U2 -> J1")
@@ -186,8 +190,10 @@ for name, pin_name, net in (("CH_SIG1", "SIG1_PIN", "SIG1"), ("CH_SIG2", "SIG2_P
     row_net = adc_sig.get(int(ad[2:])) if ad.startswith("AD") else None
     need(ch[name] == ADC_GP.get(gp) and ain_pins[ch[name]] == pin_name and row_net == net,
          f"{name} = ADC input {ch[name]} = {pin_name} GP{gp} = {ad} <- divider row of {row_net} (want {net})")
-need("DIV_GAIN (42.0 / 22.0)" in src and '"20k"' in board_src and '"22k"' in board_src,
-     "divider gain 42 / 22 in the firmware; 20k over 22k on the board")
+bot = re.search(r'RV, "22k", [^\n]*\{"1": "GND", "2": f"AD\{k\}"\}', board_src)
+top = re.search(r'RV, "20k", [^\n]*\{"1": ADC_SIG\[k\], "2": f"AD\{k\}"\}', board_src)
+need("DIV_GAIN (42.0 / 22.0)" in src and bot is not None and top is not None,
+     "divider gain 42 / 22 in the firmware; on the board each ADC row is 20k from its signal and 22k to GND")
 
 print("6. SCL3300 SPI pins")
 u7 = part_nets("U7")

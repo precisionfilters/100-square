@@ -15,7 +15,9 @@
 // input is scaled by 22/42 (20k over 22k, 100n at the pin). ratio = SIG / S5V
 // (equal dividers and the same ADC reference, so the supply and the reference
 // both cancel), averaged over the last N readings (holding 10). The board
-// switches the Pico's regulator to PWM mode (GP23) for a quieter 3.3 V. A
+// switches the Pico's regulator to PWM mode (GP23) for a quieter 3.3 V (on
+// a Pico only: a Pico W's GP23 powers its radio, and its PICO_BOARD=pico_w
+// build leaves this out; the averaging copes without it). A
 // 0.5-4.5 V sensor on 5 V gives 0.1-0.9 of its supply over its range:
 //   pressure Pa = (ratio - zero) / 0.8 x full scale Pa
 //   head at the sensor, mm = pressure / 9.80665 (fresh water)
@@ -355,7 +357,8 @@ static void save_settings(void) {
 // ---- ADC (the Pico's own: GP26-28) --------------------------------------------
 #define ADC_ROUND_US 1000u       // one round of the three inputs every 1 ms
 #define ADC_ROUNDS 1000u         // rounds per reading: 1 s
-#define ADC_LATE_US 50000u       // this far behind (a flash write): start the next round now
+#define ADC_LATE_US 2000u        // more than this behind (a flash write, a blocked USB print):
+                                 // start again from now, so rounds are lost, never bunched
 #define ADC_VREF 3.3             // the Pico's ADC reference (its own 3.3 V, filtered)
 #define DIV_GAIN (42.0 / 22.0)   // 20k over 22k in front of every input
 
@@ -383,7 +386,7 @@ static void fresh_sample(int f, uint32_t now);
 
 static void ain_task(uint32_t now) {
     if ((int32_t)(now - ain.next_us) < 0) return;
-    if (now - ain.next_us > ADC_LATE_US) ain.next_us = now;   // no burst of rounds to catch up
+    if (now - ain.next_us > ADC_LATE_US) ain.next_us = now;   // no burst of rounds after a stall
     ain.next_us += ADC_ROUND_US;
     for (int ch = 0; ch < N_AIN; ch++) {
         adc_select_input((uint)ch);
@@ -688,8 +691,9 @@ enum {                           // fresh tank status bits (input 7 / 15)
 #define DEG_TO_RAD (3.14159265358979323846 / 180.0)
 #define WATER_PA_PER_MM 9.80665  // fresh water, 1000 kg/m3
 #define SENSOR_SPAN 0.8          // 0.5-4.5 V of 5 V
-#define RATIO_MIN 0.05           // below / above this the sensor is missing or shorted
-#define RATIO_MAX 0.95
+#define RATIO_MIN 0.08           // below / above this the sensor is missing, shorted or clipped:
+#define RATIO_MAX 0.92           // an ABP3 clips at 0.05 / 0.95, an ABP at 0.025 / 0.975; a tank
+                                 // uses 0.1-0.3, and the dividers' 1 % mismatch moves it < 2 %
 
 typedef struct {
     double ring[16];
@@ -1329,7 +1333,7 @@ static void led_init(void) {
 static void bus_init(void) {
     adc_init();
     for (int ch = 0; ch < N_AIN; ch++) adc_gpio_init(AIN_PINS[ch]);   // digital input off, no pulls
-#ifdef PICO_SMPS_MODE_PIN
+#ifdef PICO_SMPS_MODE_PIN                    // GP23 on a Pico; not defined for a Pico W (its GP23 is the radio's power)
     gpio_init(PICO_SMPS_MODE_PIN);           // the Pico's regulator to PWM mode: less ripple on the ADC
     gpio_set_dir(PICO_SMPS_MODE_PIN, GPIO_OUT);
     gpio_put(PICO_SMPS_MODE_PIN, 1);

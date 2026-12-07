@@ -137,7 +137,7 @@ PARTS = [
 # sensor supply), then GP27 (sensor 2), GP26 (sensor 1), as the pins run.
 # 22/42: 4.5 V -> 2.36 V, 5.25 V -> 2.75 V, inside the ADC's 3.3 V; 12 V by
 # mistake on a signal pin is under 0.5 mA into the Pico's clamp.
-ADC_ROWS = {3: 17.8, 2: 23.3, 1: 28.8}          # ADn -> row y
+ADC_ROWS = {3: 19.4, 2: 24.9, 1: 30.4}          # ADn -> row y (top row 2 mm below the supply's value labels)
 ADC_SIG = {1: "SIG1", 2: "SIG2", 3: "S5V"}
 ADC_X = 61.5                                    # the 22k's body (pad 1), clear of the Pico's courtyard
 for k, y in ADC_ROWS.items():

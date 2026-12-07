@@ -33,8 +33,11 @@ J6/J7 pin 4 +12V_BUS ─[F80 PTC 0.50 A]─ D80 1N5822 ─ V+ ─ D81 ─ U5 5 V
 analog 10-90 % of its 5 V supply (ABPDANT060MGAA5), off the board on a
 line from the tank and potted on its leads with a vent tube
 (README "The pressure sensors"). A 34 gal tank 5 in deep is 1.24 kPa
-full; 1 gal is about 35 Pa. At 0.67 mV / Pa a full tank is about 0.83 V
-above the 0.5 V zero. The firmware's default full scale is 6000 Pa.
+full; 1 gal is about 36.6 Pa. At 0.67 mV / Pa a full tank is about 0.83 V
+above the 0.5 V zero. The firmware's default full scale is 6000 Pa. A
+sensor reads as missing (no reading) below 0.08 or above 0.92 of S5V: a
+tank uses 0.1-0.3, and an ABP3 clips at 0.05 / 0.95, an ABP at 0.025 /
+0.975, so a failed sensor pinned at its clip never passes as a level.
 
 **Divider 20k over 22k** (x 22/42 = 0.524) scales 4.5 V to 2.36 V and S5V
 (up to 5.25 V) to 2.75 V, inside the ADC's 3.3 V; 5 V by mistake on a
@@ -43,27 +46,37 @@ signal pin is 2.62 V. The 10.5k source and the 100n at each ADC pin
 connects, and filter what the cable picks up.
 
 **The Pico's ADC.** 12 bits over 3.3 V is 0.81 mV a count: about 2.3 Pa at
-the sensor through the divider, 15 counts per gallon, and in practice
+the sensor through the divider, 16 counts per gallon, and in practice
 about 9 effective bits. The firmware reads the three inputs back to back
 every 1 ms and averages 1000 rounds into one reading a second, a whole
 number of 50 and 60 Hz cycles, so mains hum averages out and the noise
-dithers the mean to well under a count. The RP2040's ADC has small steps
-in its transfer curve (its datasheet's ADC section): a fixed error at a
-given level, which the fill-table calibration absorbs. GP23 high puts the
-Pico's regulator in PWM mode, for less ripple on the 3.3 V. The sensor
+dithers the mean to well under a count. A stall in the main loop of more
+than 2 ms (a 45 ms flash erase while saving settings) drops rounds rather
+than bunching them, so a reading then takes a little over 1 s.
+
+The RP2040's ADC has known steps in its transfer curve (DNL spikes at
+codes 512, 1536, 2560 and 3584, in its datasheet's ADC section). Only
+the first falls in a tank's range: code 512 is 0.79 V at the connector,
+about 44 mm of head (about 12 gal on a 34 gal tank 5 in deep), where the
+reading can jump by a few mm. It is a fixed error at that level: a
+fill-table point near it absorbs it. The ADC's own offset (a few counts)
+does not cancel in the ratio, but `ZERO n` takes it out with the sensor's.
+GP23 high puts the Pico's regulator in PWM mode, for less ripple on the
+3.3 V (on a Pico; a Pico W's GP23 powers its radio, so its `pico_w` build
+leaves this out and relies on the averaging). The sensor
 (+-1.5 % total error band), not the ADC, sets the accuracy: about
 +-1-3 gal after `ZERO n` (README).
 
 **Ratiometric.** GP28 reads the sensors' own supply S5V through the same
 divider, and the level is SIG / S5V, so the R-78E's output tolerance, F1's
 resistance (2.5-4.5 ohms cold, up to about 7.5 after a trip: 20-60 mV at
-the two ABPs' 8 mA), the ADC's reference (the Pico's 3.3 V) and the
+the two ABPs' 8 mA, two ABP3s' up to 11 mA), the ADC's reference (the Pico's 3.3 V) and the
 dividers' common gain all cancel. The 1 % resistors' mismatch between the
 SIG and S5V dividers (up to about 1.9 % worst case, 0.95 % per divider) is
 a fixed gain error that the fill-table calibration removes.
 
 **F1** (MF-R010, 0.1 A hold) feeds S5V from U5's 5 V (the R-78E's output, ahead of D82, so the sensors run only with 12 V on, not from USB): two sensors take
-about 8 mA (any 0.5-4.5 V sensors up to about 40 mA each fit). A shorted
+about 8-11 mA (any 0.5-4.5 V sensors up to about 40 mA each fit). A shorted
 sensor cable trips it instead of dragging down the 5 V that runs the Pico.
 
 ## Tilt: SCL3300

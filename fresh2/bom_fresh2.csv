@@ -1,5 +1,5 @@
 Refs,Qty,Value,Package,Notes
-U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
+U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),"Original Pico (a Pico W fits, with a pico_w build: no regulator PWM mode, no status LED; README 'Pico W') - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers"
 U2,1,ULN2803A (ST),DIP-18 + 18-pin socket,"OUT-SINK driver for J1 (level LEDs): GP15..GP8 -> inputs 1-8; outputs sink the panel LEDs' current. COM (pin 10) to V+"
 J1,1,20-pin (2x10) shrouded box header,2.54 mm vertical,"LEVEL LEDS (series OUT-SINK bank): 1+3 = V+ (12 V), 5-19 odd = OUT1-8, evens GND. OUT1-3 width axis (+ end low, level, - end low), OUT4-6 length axis, OUT7-8 spare. To the level panel by 20-way ribbon"
 R41 R43 R45,3,20k 1 %,1/4 W metal film mounted upright,"Divider tops into the Pico's ADC: SENSOR 1 (GP26), SENSOR 2 (GP27), sensor 5 V (GP28); with R42-R46 each input x 22/42 (4.5 V -> 2.36 V, 5 V -> 2.62 V)"
@@ -24,11 +24,11 @@ D82,1,1N5819 (Schottky),DO-41 mounted upright,U5 -> Pico VSYS (OR'd with USB ins
 C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,U5 input
 C82,1,100n,Ceramic disc 2.5 mm pitch,U5 output
 Bus fuse,1,3 A blade fuse,Inline holder,"Off-board, once, where the bus cable's 12 V starts (the XH contacts' 3 A); each board's own PTC covers the board"
-Sensors,2,"Honeywell ABPDANT060MGAA5 (ABP, 0-60 mbar gauge, liquid media, analog 10-90 %, 5 V; the ABP3 equivalent also fits)","DIP-6, single axial barbed port","Off-board, one per fresh tank, on a line from a bottom fitting away from the pump (README 'The pressure sensors'). Cable soldered to pins 6 (5 V), 3 (SIG), 1 (GND); not reverse-polarity protected"
+Sensors,2,"Honeywell ABPDANT060MGAA5 (ABP, 0-60 mbar gauge, liquid media, analog 10-90 %, 5 V). Not the 0-1 psi 001PG. ABP3 equivalent: ABP3DANV060MG0A5 (from its order guide; check the listing)","DIP-6, single axial barbed port","Off-board, one per fresh tank, on a line from the tank's own outlet or drain, tank side of every valve, never where the pump or city water reach (2 bar max; README 'The pressure sensors'). Cable soldered to pins 6 (5 V), 3 (SIG), 1 (GND); not reverse-polarity protected"
 Sensor caps,2,100n ceramic,Leaded,"At each sensor, on its leads before potting: pin 6 (5 V) to pin 1 (GND)"
 Sensor caps,2,1n ceramic,Leaded,"At each sensor, on its leads before potting: pin 3 (Vout) to pin 1 (GND)"
 Sensor potting,2,"Small box or heat-shrink sleeve, silicone or epoxy potting, vent tube",,"Glue the tube over the vent hole under the body (between the pin rows: do not plug) and lead it to a dry place; leave the port free"
-Sensor cable and tube,2,"3-core cable about 24 AWG; soft tube to fit the barb, clamps, a tee per tank",,"Sensor a little below the tank, tube rising all the way to it (self-bleeding); drain for winter"
+Sensor cable and tube,2,"3-core cable about 24 AWG; food-grade opaque tube 6 mm (1/4 in) bore or more, a short reducer onto the barb (about 2.5 mm), clamps, a tee per tank",,"Sensor a little below the tank, tube rising all the way to it; fill the line when installing (thin tube traps air: about 5 gal per 2 cm); drain for winter"
 H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions
 D90,1,3 mm LED,LED_D3.0mm,"Power LED (optional fit): on when 12 V reaches the board, not from USB alone. Flat side / short lead = cathode (square pad)"
 R90,1,2k2,1/4 W axial mounted upright,"Power LED resistor from V+: (12 V - 0.4 V - 2 V) / 2k2 = 4.4 mA"

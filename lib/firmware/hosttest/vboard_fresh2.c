@@ -63,6 +63,9 @@ static void vb_board_tick(void) {
     double d = fmod(t, 240.0);
     scl.vib = d >= 30.0 && d < 45.0 ? 0.04 : 0.002;
     scl.temp_c = 22.0 + 3.0 * vb_wave(t, 600.0, 0.0);
+    // A Pico's loop comes round in microseconds; this one sleeps about 1-2 ms a
+    // pass, so give the ADC a second chance each pass to keep 1000 rounds a second.
+    ain_task((uint32_t)T_us);
 }
 
 int main(int argc, char **argv) {

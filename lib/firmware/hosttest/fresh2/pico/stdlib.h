@@ -13,6 +13,7 @@ typedef uint64_t absolute_time_t;
 #define PICO_ERROR_TIMEOUT (-1)
 #define PICO_ERROR_GENERIC (-1)
 #define PICO_DEFAULT_LED_PIN 25
+#define PICO_SMPS_MODE_PIN 23     // as the SDK's boards/pico.h (pico_w.h leaves it out)
 #define GPIO_FUNC_SPI 1
 #define GPIO_FUNC_I2C 3
 #define GPIO_FUNC_PWM 4

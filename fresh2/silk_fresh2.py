@@ -36,7 +36,7 @@ for k, txt in enumerate(("LEVEL PANEL",
 for k, txt in ((3, "5V"), (2, "S2"), (1, "S1")):
     silk(txt, ADC_X - 2.4, ADC_ROWS[k], 0.8)
 for k, txt in enumerate(("ADC 20k / 22k", "x 22/42 = 0.524")):
-    silk(txt, ADC_X + 4.25, 34.4 + 1.6 * k, 0.8)
+    silk(txt, ADC_X + 4.25, ADC_ROWS[1] + 5.6 + 1.6 * k, 0.8)
 
 # --- sensors, pump (bottom edge): label above each connector ---
 for ref, txt in (("J3", "SENSOR 1"), ("J4", "SENSOR 2")):
