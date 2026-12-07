@@ -1,11 +1,11 @@
 // Virtual fresh2: the real firmware, its RS485 port on TCP (default 5029),
-// with the MCP3424 and SCL3300 emulated (fresh2_sim.c) and default settings:
-//   CH1  S5V, the sensors' supply: 5.02 V, a few mV of ripple
-//   CH3  fresh tank 1 (0-5 kPa, 0.5-4.5 V ratiometric sensor): a steady
+// with the Pico's ADC and the SCL3300 emulated (fresh2_sim.c) and default
+// settings:
+//   GP28 S5V, the sensors' supply: 5.02 V, a few mV of ripple
+//   GP26 fresh tank 1 (0-60 mbar, 0.5-4.5 V ratiometric sensor): a steady
 //        fill from 10 to 120 mm of water and back down every 4 minutes
-//   CH4  fresh tank 2, the same sensor: fills quickly from 25 to 105 mm in
+//   GP27 fresh tank 2, the same sensor: fills quickly from 25 to 105 mm in
 //        the first 90 s of each 5-minute cycle, then drains slowly
-//   CH2  AUX: a slow swing between 1.0 and 4.0 V over 90 s
 //   GP22 pump running from 60 to 100 s into every 3 minutes
 //   SCL3300  the RV parked on soft ground: pitch wandering about +-2.4 deg
 //        (periods of 170 s and 47 s), roll about +-1.4 deg (230 s, 61 s), a
@@ -51,10 +51,9 @@ static void vb_board_tick(void) {
     double t = T_us / 1e6;
 
     s5v = 5.02 + vb_noise(0.003);
-    set_conn(1, s5v);
+    set_conn(2, s5v);
     set_head(0, vb_fill(t, 240.0, 120.0, 10.0, 120.0) + vb_noise(0.3));
     set_head(1, vb_fill(t, 300.0, 90.0, 25.0, 105.0) + vb_noise(0.3));
-    set_conn(2, 2.5 + 1.5 * vb_wave(t, 90.0, 0.0) + vb_noise(0.002));
 
     pins[PUMP_PIN] = fmod(t, 180.0) >= 60.0 && fmod(t, 180.0) < 100.0;
 

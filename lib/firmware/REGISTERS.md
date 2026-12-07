@@ -396,7 +396,7 @@ Holding 0-45 and 47-98 are saved in flash (2 s after the last change).
 ## fresh2 (board type 11, firmware 1.0)
 
 tank5 without the holding-tank probes, plus a level panel: 2 fresh tanks on
-0.5-4.5 V pressure sensors (J3, J4), a spare input (J8 AUX), an SCL3300 tilt
+0.5-4.5 V pressure sensors (J3, J4) read by the Pico's ADC, an SCL3300 tilt
 sensor, a pump-running input (J9) and an 8-channel OUT-SINK bank (J1 LEVEL
 LEDS, ULN2803A) for a 6-LED level panel. The pressure, tilt and pump parts
 work as tank5's, at new addresses. How it measures and drives the LEDs:
@@ -407,11 +407,10 @@ work as tank5's, at new addresses. How it measures and drives the LEDs:
 | Discrete inputs | 0 | Pump running (J9, 50 ms debounce) |
 | Discrete inputs | 1 | Moving (motion within the last "still time", holding 7) |
 | Discrete inputs | 2-9 | OUT1-8 driven now: on or blinking (0 while the LEDs have timed out) |
-| Input | 0 | Status: bit 0 MCP3424 answering, 1 SCL3300 started and answering, 2 moving, 3 pump running, 4 tilted beyond holding 5, 5 S5V (sensor supply) outside 4.5-5.5 V, 6 SCL3300 saturated (shaken hard, or modes 3 / 4 more than 10° off flat), 7 LEDs timed out (auto-off, holding 17) |
+| Input | 0 | Status: bit 0 ADC reading (set once the first 1 s reading is in), 1 SCL3300 started and answering, 2 moving, 3 pump running, 4 tilted beyond holding 5, 5 S5V (sensor supply) outside 4.5-5.5 V, 6 SCL3300 saturated (shaken hard, or modes 3 / 4 more than 10° off flat), 7 LEDs timed out (auto-off, holding 17) |
 | Input | 1-8 | Fresh tank 1, tank5's block (below) |
 | Input | 9-16 | Fresh tank 2 |
-| Input | 17 | AUX (J8) signal, mV at the connector |
-| Input | 18 | AUX / S5V, 0.0001 (0 without a good S5V reading) |
+| Input | 17-18 | Reserved, read 0 (were the AUX input, dropped 2026-12-07) |
 | Input | 19 | S5V, the sensors' supply, mV |
 | Input | 20 | Pitch, 0.01°, s16: the angle of the length axis (holding 0), minus its zero (+ = that axis's + end up) |
 | Input | 21 | Roll, 0.01°, s16: the width axis (holding 1) |
@@ -428,7 +427,7 @@ work as tank5's, at new addresses. How it measures and drives the LEDs:
 | Holding | 7 | Still time after motion, s (0-3600, default 10) |
 | Holding | 8 | SCL3300 mode 1-4 (default 4, inclination, low noise). Modes 3 and 4 only within 10° of the board lying flat: a board mounted on edge needs mode 1. A change restarts the sensor |
 | Holding | 9 | Hold the fresh readings while the pump runs: 0 no (default), 1 yes |
-| Holding | 10 | Fresh-tank averaging, readings (1-16, default 4; one reading about every 1.07 s) |
+| Holding | 10 | Fresh-tank averaging, readings (1-16, default 4; one reading a second) |
 | Holding | 11 | Command (reads 0): 1 learn the tilt zero (RV parked level, not moving), 2 zero fresh tank 1 (empty), 3 zero fresh tank 2, 99 load defaults; 0 does nothing. Other values, or a command that can't run now: exception 03 (1: no tilt reading, moving, or an angle beyond +-90.00°; 2 / 3: no reading from that tank, or its sensor ratio above 0.5, which is not an empty tank) |
 | Holding | 12 | LED mode: 0 off, 1 level indicator (default), 2 manual (OUT1-6 follow holding 13 bits 0-5) |
 | Holding | 13 | Manual output bits, 0-255 (bit n-1 = OUTn; default 0). OUT1-6 use them in mode 2 only; OUT7 and OUT8 (spares) follow bits 6 and 7 in every mode |
@@ -443,7 +442,11 @@ Fresh tank n uses input registers 1 + 8(n-1) and holding registers
 18 + 26(n-1), with tank5's offsets and defaults (see the tank5 section: the
 block tables, what input +0..+4 read without a reading, and how a fresh tank
 is worked out). Its status bit 1 (held) refers to holding 9 here, bit 2 to
-holding 5.
+holding 5. Differences from tank5: the full scale (holding +1) defaults to
+**6000 Pa** (a 0-60 mbar Honeywell ABP, ABPDANT060MGAA5), and the
+inputs are read by the Pico's ADC (GP26-28, 1000 rounds averaged into a
+reading a second), so "the MCP3424 not answering" there reads "the ADC
+has no reading yet" here.
 
 Level indicator (mode 1), per axis, with a = the axis angle minus its zero
 (input 20 / 21; + = that axis's + end up):

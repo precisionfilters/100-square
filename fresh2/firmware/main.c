@@ -1,6 +1,6 @@
 // FRESH2 firmware for the Raspberry Pi Pico (RP2040), Pico SDK, C.
 // The fresh-water tanks and the trailer's level on one board: 2 fresh tanks
-// on 0.5-4.5 V ratiometric pressure sensors (MCP3424, 18 bit), an SCL3300
+// on 0.5-4.5 V ratiometric pressure sensors (the Pico's ADC), an SCL3300
 // inclinometer that corrects them for the RV not being level and drives a
 // 6-LED level panel through an OUT-SINK bank (ULN2803A, 8 channels), a
 // pump-running input, RS485 Modbus RTU and USB serial. tank5 with the
@@ -9,12 +9,14 @@
 // ../../lib/firmware/REGISTERS.md (fresh2).
 //
 // ---- Fresh tanks (pressure) -------------------------------------------------
-// The MCP3424 converts one channel at a time, one-shot, 18 bit (267 ms):
-// CH1 S5V (the sensors' supply), CH3 sensor 1, CH4 sensor 2, CH2 AUX, then
-// round again (about 1.07 s a round). Every input is divided by 3 (20k / 10k).
-// ratio = SIG / S5V (both through equal dividers, so the supply cancels),
-// averaged over the last N readings (holding 10). A 0.5-4.5 V sensor on 5 V
-// gives 0.1-0.9 of its supply over its range:
+// The Pico's ADC reads GP26 (sensor 1), GP27 (sensor 2) and GP28 (S5V, the
+// sensors' supply) back to back every 1 ms; 1000 rounds (1 s, a whole number
+// of 50 and 60 Hz cycles) make one reading per input, their mean code. Every
+// input is scaled by 22/42 (20k over 22k, 100n at the pin). ratio = SIG / S5V
+// (equal dividers and the same ADC reference, so the supply and the reference
+// both cancel), averaged over the last N readings (holding 10). The board
+// switches the Pico's regulator to PWM mode (GP23) for a quieter 3.3 V. A
+// 0.5-4.5 V sensor on 5 V gives 0.1-0.9 of its supply over its range:
 //   pressure Pa = (ratio - zero) / 0.8 x full scale Pa
 //   head at the sensor, mm = pressure / 9.80665 (fresh water)
 // Tilt: with pitch p (the tank's length axis, + = the end the sensor offset
@@ -80,7 +82,7 @@
 //
 //   W?          fresh tanks, one line each -> W n vol .. pct .. depth .. sensor ..
 //               ratio .. sig .. status ..
-//   A?          MCP3424: volts at the connectors and raw codes
+//   A?          ADC: volts at the connectors and mean codes
 //   X?          tilt: pitch, roll, the three angles, temperature, status, motion
 //   L?          level LEDs -> L mode m out o1 ... o8 bits hhhh bright % auto-off
 //               min dark 0/1 (each output 0 off, 1 on, B blinking 1 Hz, F 4 Hz)
@@ -111,7 +113,7 @@
 //                    the centre 0.1 mm s16 | head at the sensor 0.1 mm s16 |
 //                    ratio 0.0001 | signal mV | status | readings (wraps)
 //   input 9-16       fresh tank 2, the same
-//   input 17-19      AUX mV, AUX ratio 0.0001, S5V mV
+//   input 17-18      reserved, read 0 (were AUX);  19  S5V mV
 //   input 20-27      pitch, roll 0.01 deg s16 | angle X, Y, Z 0.01 deg s16 |
 //                    SCL3300 temperature 0.1 C s16 | SCL3300 STATUS | motion mg
 //   input 28         OUT1-8 driven (bit 0 = OUT1); bits 8-15: those blinking
@@ -126,10 +128,10 @@
 //   OUT1-8 = GP15, GP14, GP13, GP12, GP11, GP10, GP9, GP8 -> ULN2803A U2
 //            inputs 1-8 -> J1 LEVEL LEDS
 //   RS485  = GP18 TX (module DI), GP17 RX (RO), GP16 DE (DE + RE#)
-//   I2C0   = GP20 SDA, GP21 SCL (4k7 pull-ups) -> MCP3424 U6 (0x68)
+//   ADC    = GP26 sensor 1, GP27 sensor 2, GP28 S5V (each x 22/42)
 //   PUMP   = GP22 (12 V -> 47k -> 3.3 V Zener; high = pump running)
-//   LED    = GP25 (the Pico's): 1 Hz blink = running, 5 Hz = MCP3424 or
-//            SCL3300 not answering
+//   LED    = GP25 (the Pico's): 1 Hz blink = running, 5 Hz = SCL3300 not
+//            answering (or no ADC reading yet)
 
 #include <ctype.h>
 #include <math.h>
@@ -140,8 +142,8 @@
 
 #include "hardware/clocks.h"
 #include "hardware/flash.h"
+#include "hardware/adc.h"
 #include "hardware/gpio.h"
-#include "hardware/i2c.h"
 #include "hardware/pwm.h"
 #include "hardware/spi.h"
 #include "hardware/sync.h"
@@ -171,9 +173,10 @@
 #define RS485_DE 16              // DE485
 #define RS485_RX 17              // RX485
 #define RS485_TX 18              // TX485
-#define I2C_SDA 20               // SDA
-#define I2C_SCL 21               // SCL
 #define PUMP_PIN 22              // PUMP
+#define SIG1_PIN 26              // AD1 (ADC input 0)
+#define SIG2_PIN 27              // AD2 (ADC input 1)
+#define S5V_PIN 28               // AD3 (ADC input 2)
 
 // ULN2803A input n = OUTn (U2 is turned 180: output pin 19 - n -> J1)
 static const uint OUT_PINS[N_OUT] = {OUT1_PIN, OUT2_PIN, OUT3_PIN, OUT4_PIN,
@@ -242,7 +245,7 @@ static void make_defaults(void) {
     for (int f = 0; f < N_FRESH; f++) {
         uint16_t *b = d + H_FRESH + f * FB_SIZE;
         b[FB_USE] = 1;
-        b[FB_FS] = 5000;         // 0-5 kPa sensor
+        b[FB_FS] = 6000;         // 0-60 mbar sensor (Honeywell ABP ...060MGAA5)
         b[FB_ZERO] = 1000;       // 0.1 = 0.5 V of 5 V
         b[FB_NPTS] = 2;
         b[FB_DEPTH + 1] = 1270;  // 127.0 mm (5 in) ...
@@ -349,85 +352,53 @@ static void save_settings(void) {
     restore_interrupts(irq);                         // the PWM ran on in hardware
 }
 
-// ---- MCP3424 (I2C0, 0x68) ----------------------------------------------------
-#define I2C_BAUD 100000u
-#define I2C_TIMEOUT_US 2000u
-#define MCP_ADDR 0x68
-// RDY = 1 (start), channel, one-shot, 18 bit / 3.75 SPS, gain 1
-#define MCP_CFG(ch) ((uint8_t)(0x80u | (unsigned)(ch) << 5 | 0x0Cu))
-#define MCP_CONV_US 260000u      // 266.7 ms nominal, -2 %: start polling
-#define MCP_POLL_US 10000u
-#define MCP_TIMEOUT_US 600000u   // no result: start the conversion again
-#define MCP_RETRY_US 250000u     // chip not answering: try again this often
-#define MCP_SILENT_US 2000000u   // no result for this long: "not answering"
-#define MCP_LSB_V (2.048 / 131072.0)
-#define DIV_GAIN 3.0             // 20k over 10k in front of every input
+// ---- ADC (the Pico's own: GP26-28) --------------------------------------------
+#define ADC_ROUND_US 1000u       // one round of the three inputs every 1 ms
+#define ADC_ROUNDS 1000u         // rounds per reading: 1 s
+#define ADC_LATE_US 50000u       // this far behind (a flash write): start the next round now
+#define ADC_VREF 3.3             // the Pico's ADC reference (its own 3.3 V, filtered)
+#define DIV_GAIN (42.0 / 22.0)   // 20k over 22k in front of every input
 
-enum { CH_S5V = 0, CH_AUX = 1, CH_SIG1 = 2, CH_SIG2 = 3 };   // = MCP3424 channel - 1
-static const uint8_t MCP_ORDER[4] = {CH_S5V, CH_SIG1, CH_SIG2, CH_AUX};
+enum { CH_SIG1 = 0, CH_SIG2 = 1, CH_S5V = 2, N_AIN = 3 };   // = ADC input (GP26 + n)
+static const uint AIN_PINS[N_AIN] = {SIG1_PIN, SIG2_PIN, S5V_PIN};
 
 static struct {
-    bool ok;                     // results coming
-    bool busy;                   // a conversion was started
-    uint8_t step;                // index into MCP_ORDER
-    uint8_t cfg;                 // config byte of the conversion running
-    uint32_t start_us, poll_us, retry_us, last_us;
-    int32_t code[4];             // latest result per channel
-    bool have[4];
-    uint32_t results;
-} mcp;
+    bool ok;                     // a reading has been made
+    uint32_t next_us;            // next round
+    uint32_t rounds;             // rounds in the reading being summed
+    uint32_t sum[N_AIN];
+    double code[N_AIN];          // last reading: mean code, 0-4095
+    bool have[N_AIN];
+    uint32_t results;            // readings made
+} ain;
 
-static double mcp_volts(int ch) { return mcp.have[ch] ? mcp.code[ch] * MCP_LSB_V * DIV_GAIN : 0.0; }
+static double ain_volts(int ch) { return ain.have[ch] ? ain.code[ch] * ADC_VREF / 4096.0 * DIV_GAIN : 0.0; }
 
 static bool s5v_ok(void) {
-    double v = mcp_volts(CH_S5V);
-    return mcp.have[CH_S5V] && v >= 4.5 && v <= 5.5;
-}
-
-static void mcp_start(uint32_t now) {
-    uint8_t c = MCP_CFG(MCP_ORDER[mcp.step]);
-    mcp.retry_us = now;
-    if (i2c_write_timeout_us(i2c0, MCP_ADDR, &c, 1, false, I2C_TIMEOUT_US) == 1) {
-        mcp.cfg = c;
-        mcp.busy = true;
-        mcp.start_us = now;
-        mcp.poll_us = now;
-    }
+    double v = ain_volts(CH_S5V);
+    return ain.have[CH_S5V] && v >= 4.5 && v <= 5.5;
 }
 
 static void fresh_sample(int f, uint32_t now);
 
-static void mcp_task(uint32_t now) {
-    if (mcp.busy && now - mcp.start_us >= MCP_CONV_US && now - mcp.poll_us >= MCP_POLL_US) {
-        mcp.poll_us = now;
-        uint8_t b[4];
-        if (i2c_read_timeout_us(i2c0, MCP_ADDR, b, 4, false, I2C_TIMEOUT_US) == 4) {
-            if ((b[3] & 0x7Fu) != (mcp.cfg & 0x7Fu)) {
-                mcp.busy = false;            // power-on default or a glitch: start again
-            } else if (!(b[3] & 0x80u)) {    // RDY = 0: the result
-                int32_t raw = (int32_t)(((uint32_t)b[0] << 16 | (uint32_t)b[1] << 8 | b[2]) & 0x3FFFFu);
-                if (raw & 0x20000) raw -= 0x40000;
-                uint8_t ch = MCP_ORDER[mcp.step];
-                mcp.code[ch] = raw;
-                mcp.have[ch] = true;
-                mcp.ok = true;
-                mcp.last_us = now;
-                mcp.results++;
-                mcp.step = (uint8_t)((mcp.step + 1u) & 3u);
-                mcp.busy = false;
-                if (ch == CH_SIG1) fresh_sample(0, now);
-                if (ch == CH_SIG2) fresh_sample(1, now);
-                mcp_start(now);
-            }
-        }
+static void ain_task(uint32_t now) {
+    if ((int32_t)(now - ain.next_us) < 0) return;
+    if (now - ain.next_us > ADC_LATE_US) ain.next_us = now;   // no burst of rounds to catch up
+    ain.next_us += ADC_ROUND_US;
+    for (int ch = 0; ch < N_AIN; ch++) {
+        adc_select_input((uint)ch);
+        ain.sum[ch] += adc_read();
     }
-    if (mcp.busy && now - mcp.start_us > MCP_TIMEOUT_US) mcp.busy = false;
-    if (!mcp.busy && now - mcp.retry_us >= (mcp.ok ? 0u : MCP_RETRY_US)) mcp_start(now);
-    if (mcp.ok && now - mcp.last_us > MCP_SILENT_US) {
-        mcp.ok = false;
-        memset(mcp.have, 0, sizeof mcp.have);
-        for (int f = 0; f < N_FRESH; f++) fresh_sample(f, now);   // -> no reading
+    if (++ain.rounds < ADC_ROUNDS) return;
+    for (int ch = 0; ch < N_AIN; ch++) {
+        ain.code[ch] = ain.sum[ch] / (double)ain.rounds;
+        ain.have[ch] = true;
+        ain.sum[ch] = 0;
     }
+    ain.rounds = 0;
+    ain.ok = true;
+    ain.results++;
+    for (int f = 0; f < N_FRESH; f++) fresh_sample(f, now);
 }
 
 // ---- SCL3300 inclinometer (SPI0) ----------------------------------------------
@@ -705,7 +676,7 @@ static void pump_task(uint32_t t) {
 
 // ---- fresh tanks ----------------------------------------------------------------
 enum {                           // fresh tank status bits (input 7 / 15)
-    FS_OK = 1u << 0,             // reading valid (sensor in range, S5V right, ADC answering)
+    FS_OK = 1u << 0,             // reading valid (sensor in range, S5V right)
     FS_HELD = 1u << 1,           // moving or pumping: depth / volume / percent held
     FS_TILT = 1u << 2,           // tilted beyond the limit (holding 5)
     FS_DRY_END = 1u << 3,        // tilted with no water over the sensor: may read low
@@ -767,7 +738,7 @@ static double tilt_correct(const uint16_t *b, double head, double p_deg, double 
     return (head + *h) * sqrt(nz2 > 0.0 ? nz2 : 0.0);
 }
 
-// A new reading of fresh tank f's sensor (or the ADC stopped answering).
+// A new reading of fresh tank f's sensor.
 static void fresh_sample(int f, uint32_t now) {
     (void)now;
     fresh_t *q = &fr[f];
@@ -778,20 +749,20 @@ static void fresh_sample(int f, uint32_t now) {
         q->status = FS_UNUSED;
         return;
     }
-    q->sig_v = mcp_volts(ch);
-    double ratio = s5v_ok() && mcp.have[ch] ? mcp.code[ch] / (double)mcp.code[CH_S5V] : 0.0;
-    if (!mcp.have[ch] || !s5v_ok() || ratio < RATIO_MIN || ratio > RATIO_MAX) {
+    q->sig_v = ain_volts(ch);
+    double ratio = s5v_ok() && ain.have[ch] ? ain.code[ch] / ain.code[CH_S5V] : 0.0;
+    if (!ain.have[ch] || !s5v_ok() || ratio < RATIO_MIN || ratio > RATIO_MAX) {
         // status 0: no reading. The last reported depth / volume are kept
         // (not shown while status is 0) so a hold while moving or pumping
         // still holds them when readings come back.
         fresh_t keep = *q;
         memset(q, 0, sizeof *q);
-        q->readings = keep.readings + (mcp.have[ch] ? 1u : 0u);
+        q->readings = keep.readings + (ain.have[ch] ? 1u : 0u);
         q->reported = keep.reported;
         q->depth = keep.depth;
         q->vol = keep.vol;
         q->pct = keep.pct;
-        q->sig_v = mcp_volts(ch);
+        q->sig_v = ain_volts(ch);
         return;
     }
     q->readings++;
@@ -1023,27 +994,28 @@ static bool set_hold(uint16_t a, uint16_t v) {
 enum {
     I_STATUS = 0,
     I_FRESH = 1,                 // 8 per fresh tank
-    I_AUX_MV = 17, I_AUX_RATIO = 18, I_S5V_MV = 19,
+    I_RESERVED = 17,             // 17-18: read 0 (were AUX mV and ratio)
+    I_S5V_MV = 19,
     I_PITCH = 20, I_ROLL = 21, I_ANG = 22, I_TEMP = 25, I_SCL_STATUS = 26, I_MOTION = 27,
     I_LEDS = 28,
     N_INPUT = 29
 };
 enum { IF_VOL = 0, IF_PCT, IF_DEPTH, IF_HEAD, IF_RATIO, IF_MV, IF_STATUS, IF_READINGS, IF_SIZE };
-_Static_assert(I_FRESH + N_FRESH * IF_SIZE == I_AUX_MV, "input map");
+_Static_assert(I_FRESH + N_FRESH * IF_SIZE == I_RESERVED, "input map");
 enum {                           // board status bits (input 0)
-    ST_MCP = 1u << 0, ST_SCL = 1u << 1, ST_MOVING = 1u << 2, ST_PUMP = 1u << 3,
+    ST_ADC = 1u << 0, ST_SCL = 1u << 1, ST_MOVING = 1u << 2, ST_PUMP = 1u << 3,
     ST_TILT = 1u << 4, ST_S5V = 1u << 5, ST_SAT = 1u << 6, ST_DARK = 1u << 7,
 };
 enum { D_PUMP = 0, D_MOVING = 1, D_OUT = 2, N_DISCRETE = D_OUT + N_OUT };
 
 static uint16_t board_status(void) {
     uint16_t s = 0;
-    if (mcp.ok) s |= ST_MCP;
+    if (ain.ok) s |= ST_ADC;
     if (tl.ok) s |= ST_SCL;
     if (moving()) s |= ST_MOVING;
     if (pump_on) s |= ST_PUMP;
     if (tilt_over()) s |= ST_TILT;
-    if (mcp.ok && !s5v_ok()) s |= ST_S5V;
+    if (ain.ok && !s5v_ok()) s |= ST_S5V;
     if (tl.ok && (tl.sat || tl.sat_seen)) s |= ST_SAT;
     if (led.dark) s |= ST_DARK;
     return s;
@@ -1065,14 +1037,11 @@ static uint16_t fresh_reg(int f, int k) {
 }
 
 static uint16_t input_reg(uint16_t a) {
-    if (a >= I_FRESH && a < I_AUX_MV) return fresh_reg((a - I_FRESH) / IF_SIZE, (a - I_FRESH) % IF_SIZE);
+    if (a >= I_FRESH && a < I_RESERVED) return fresh_reg((a - I_FRESH) / IF_SIZE, (a - I_FRESH) % IF_SIZE);
     if (a >= I_ANG && a < I_ANG + 3) return tilt_valid() ? s16_of(tl.ang[a - I_ANG] * 100.0) : 0;
     switch (a) {
     case I_STATUS: return board_status();
-    case I_AUX_MV: return u16_of(mcp_volts(CH_AUX) * 1000.0);
-    case I_AUX_RATIO:
-        return s5v_ok() && mcp.have[CH_AUX] ? u16_of(mcp.code[CH_AUX] * 10000.0 / mcp.code[CH_S5V]) : 0;
-    case I_S5V_MV: return u16_of(mcp_volts(CH_S5V) * 1000.0);
+    case I_S5V_MV: return u16_of(ain_volts(CH_S5V) * 1000.0);
     case I_PITCH: return s16_of(pitch() * 100.0);
     case I_ROLL: return s16_of(roll() * 100.0);
     case I_TEMP: return tilt_valid() ? s16_of(tl.temp * 10.0) : 0;
@@ -1166,9 +1135,9 @@ static void print_fresh(void) {
 }
 
 static void print_adc(void) {
-    printf("A S5V %.4f SIG1 %.4f SIG2 %.4f AUX %.4f codes %ld %ld %ld %ld MCP3424 %s\n", mcp_volts(CH_S5V),
-           mcp_volts(CH_SIG1), mcp_volts(CH_SIG2), mcp_volts(CH_AUX), (long)mcp.code[0], (long)mcp.code[1],
-           (long)mcp.code[2], (long)mcp.code[3], mcp.ok ? "ok" : "none");
+    printf("A S5V %.4f SIG1 %.4f SIG2 %.4f codes %.1f %.1f %.1f ADC %s\n", ain_volts(CH_S5V),
+           ain_volts(CH_SIG1), ain_volts(CH_SIG2), ain.code[CH_S5V], ain.code[CH_SIG1], ain.code[CH_SIG2],
+           ain.ok ? "ok" : "starting");
 }
 
 static void print_tilt(void) {
@@ -1358,11 +1327,13 @@ static void led_init(void) {
 }
 
 static void bus_init(void) {
-    i2c_init(i2c0, I2C_BAUD);
-    gpio_set_function(I2C_SDA, GPIO_FUNC_I2C);
-    gpio_set_function(I2C_SCL, GPIO_FUNC_I2C);
-    gpio_pull_up(I2C_SDA);                   // 4k7 on the board as well
-    gpio_pull_up(I2C_SCL);
+    adc_init();
+    for (int ch = 0; ch < N_AIN; ch++) adc_gpio_init(AIN_PINS[ch]);   // digital input off, no pulls
+#ifdef PICO_SMPS_MODE_PIN
+    gpio_init(PICO_SMPS_MODE_PIN);           // the Pico's regulator to PWM mode: less ripple on the ADC
+    gpio_set_dir(PICO_SMPS_MODE_PIN, GPIO_OUT);
+    gpio_put(PICO_SMPS_MODE_PIN, 1);
+#endif
     spi_init(TILT_SPI, TILT_BAUD);
     spi_set_format(TILT_SPI, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
     gpio_set_function(TILT_SCK, GPIO_FUNC_SPI);
@@ -1382,13 +1353,13 @@ static void board_init(void) {
     mb_init(RS485_TX, RS485_RX, RS485_DE, FW_VERSION_REG);
     mb_set_board_id(MB_BOARD_FRESH2);
     uint32_t now = time_us_32();
-    mcp.retry_us = now - MCP_RETRY_US;
+    ain.next_us = now;
     tilt_restart(now, false);
 }
 
 static void status_led(uint32_t t) {
 #ifdef PICO_DEFAULT_LED_PIN
-    bool fault = !mcp.ok || !tl.ok;
+    bool fault = !ain.ok || !tl.ok;
     gpio_put(PICO_DEFAULT_LED_PIN, fault ? (t / 100u) & 1u : (t / 500u) & 1u);
 #else
     (void)t;
@@ -1402,7 +1373,7 @@ static void board_poll(void) {
 
     uint32_t t = now_ms(), us = time_us_32();
     pump_task(t);
-    mcp_task(us);
+    ain_task(us);
     tilt_task(us);
     led_task(t);
     status_led(t);

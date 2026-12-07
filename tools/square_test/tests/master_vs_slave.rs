@@ -232,14 +232,14 @@ fn fresh2_over_the_wire() {
 
     // simulated: about 90 mm over sensor 1 and 30 mm over sensor 2, pitch +1.52, roll -0.38
     let i = read(&mut m);
-    assert_eq!(i.status, fresh2::ST_MCP | fresh2::ST_SCL);
+    assert_eq!(i.status, fresh2::ST_ADC | fresh2::ST_SCL);
     let (t1, t2) = (i.tanks[0], i.tanks[1]);
     assert_eq!((t1.status, t2.status), (fresh2::FS_OK, fresh2::FS_OK));
-    assert_eq!((t1.head, t1.depth, t1.volume, t1.percent, t1.ratio), (900, 900, 241, 708, 2412));
-    assert_eq!((t2.head, t2.depth, t2.volume, t2.percent, t2.ratio), (300, 300, 80, 236, 1471));
-    assert_eq!((t1.signal_mv, t2.signal_mv), (1211, 738));
+    assert_eq!((t1.head, t1.depth, t1.volume, t1.percent, t1.ratio), (900, 900, 241, 709, 2177));
+    assert_eq!((t2.head, t2.depth, t2.volume, t2.percent, t2.ratio), (300, 300, 80, 236, 1392));
+    assert_eq!((t1.signal_mv, t2.signal_mv), (1093, 699));
     assert_eq!((i.pitch, i.roll, i.angle), (152, -38, [152, -38, 8985]));
-    assert_eq!((i.aux_mv, i.aux_ratio, i.s5v_mv), (1234, 2458, 5020));
+    assert_eq!(i.s5v_mv, 5020);
     // panel: OUT1 blinks (the + end of the width axis low, between the bands), OUT6 on (rear low, far)
     assert_eq!(i.leds, 0x0121);
     let d = m.read_discrete(11, 0, fresh2::DISCRETE).unwrap();
@@ -297,8 +297,8 @@ fn fresh2_over_the_wire() {
     m.write_registers(11, t1 + fresh2::T_DEPTH, &[0, 500, 1270]).unwrap();
     m.write_registers(11, t1 + fresh2::T_VOLUME, &[0, 100, 340]).unwrap();
     let t = read(&mut m).tanks[0];
-    // 89.96 mm (tilted again: the zero is back at 0): 10.0 + 24.0 x 39.96 / 77 = 22.45
-    assert_eq!((t.volume, t.percent, t.status), (225, 660, fresh2::FS_OK));
+    // 89.99 mm (tilted again: the zero is back at 0): 10.0 + 24.0 x 39.99 / 77 = 22.46
+    assert_eq!((t.volume, t.percent, t.status), (225, 661, fresh2::FS_OK));
     // not increasing: volume 0, status bit 6
     m.write_register(11, t1 + fresh2::T_DEPTH + 2, 400).unwrap();
     let t = read(&mut m).tanks[0];
@@ -310,7 +310,7 @@ fn fresh2_over_the_wire() {
 
     // zero tank 1 (empty): the head reads 0
     m.write_register(11, fresh2::HOLD_COMMAND, fresh2::cmd_zero(0)).unwrap();
-    assert_eq!(m.read_holding(11, t1 + fresh2::T_ZERO, 1).unwrap(), vec![2412]);
+    assert_eq!(m.read_holding(11, t1 + fresh2::T_ZERO, 1).unwrap(), vec![2177]);
     let t = read(&mut m).tanks[0];
     assert_eq!((t.head, t.depth, t.volume, t.percent), (0, 0, 0, 0));
 

@@ -1,7 +1,7 @@
 # 100-square FRESH2 (2 pressure tanks + tilt + level LEDs, Raspberry Pi Pico)
 
 The fresh-water half of the old tank5: **two pressure sensors** for flat
-fresh-water tanks (plus a spare AUX input), a **tilt sensor** to correct them
+fresh-water tanks, a **tilt sensor** to correct them
 for the RV not being level, a **pump input**, and an **8-channel OUT-SINK
 bank** that drives a small **level panel** at the front of the trailer:
 6 LEDs, red-green-red per axis, so you can level the trailer from where you
@@ -38,8 +38,7 @@ hardware. Nothing has been built yet. The level panel is its own board, [`../til
 | Connector | What |
 |---|---|
 | J1 LEVEL LEDS (left edge, standard OUT-SINK bank) | pins 1, 3 = V+ (12 V); 5, 7 ... 19 = OUT1-8 (sinks, ULN2803A); even pins GND. io16's / bat1's pinout. To the level panel by a 20-way ribbon |
-| J3 SENSOR 1, J4 SENSOR 2 (JST-XH 3-pin, bottom edge) | 1 = 5 V, 2 = signal (0.5-4.5 V), 3 = GND |
-| J8 AUX (JST-XH 3-pin) | the same; a spare input (propane sender with R32 fitted, temperature, a third pressure sensor) |
+| J3 SENSOR 1, J4 SENSOR 2 (JST-XH 3-pin, bottom edge) | 1 = 5 V, 2 = signal (0.5-4.5 V), 3 = GND. For the potted Honeywell ABP sensors: "The pressure sensors" below |
 | J9 PUMP (JST-XH 2-pin) | 1 = 12 V while the water pump runs, 2 = GND (optional: hold the fresh reading while pumping) |
 | J6, J7 BUS (JST-XH **4-pin**, right edge) | 1 = A, 2 = B, 3 = GND, **4 = +12 V**, straight through (daisy chain). **12 V current: 0.25 A max** (the level panel included); F80 (0.50 A PTC) is this board's fuse |
 
@@ -86,16 +85,77 @@ length up to the bus cable's is fine.
 
 ## Wiring the tanks
 
-- **Fresh tanks (pressure).** A 0-5 kPa (or 0-2.5 kPa), 0.5-4.5 V ratiometric
-  316L transmitter on a bottom fitting **away from the pump's suction**, e.g.
-  teed in before the low-point drain. Full (5 in of water) is about 1.24 kPa,
-  so a 0-5 kPa sensor uses about a quarter of its range: the 18-bit ADC still
-  resolves well under 1 Pa (about 0.03 gal). Keep the cable short and away from
+- **Fresh tanks (pressure).** One sensor per tank, on a line from a bottom
+  fitting **away from the pump's suction**, e.g. teed in before the
+  low-point drain: "The pressure sensors" below. Keep the cable away from
   the pump and inverter wiring.
 - **Mount the board rigidly to the chassis**, flat, in any orientation that
   is fixed: the tilt sensor reads the board's angle, for the fresh tanks and
   the level panel both. Its offset is learned once with the RV parked level.
 - **Holding tanks (probes)** go to level16 (`../level16/README.md`).
+
+## The pressure sensors
+
+**The part.** Honeywell ABP, **ABPDANT060MGAA5**: DIP package (D), single
+axial barbed port (AN), liquid media (T: a silicone gel over the die, so
+water on the port is fine and its internal surfaces are rated for
+condensing humidity), 0-60 mbar **gauge** (060MG, 6 kPa, 1 psi), analog
+out 10-90 % of the supply (A), 5 V (5). A full 5 in tank is about 12.4
+mbar, a fifth of the range; 60 mbar is the smallest range the
+liquid-media option comes in, and its 2 bar overpressure rating means a
+pump surge can't hurt it. It reads against the air through a vent hole,
+so it must be a **gauge** (G) part: an absolute or differential one reads
+the weather or needs a second line. Honeywell's ABP3 is the successor and
+a drop-in for the ABP in most cases: the same DIP, analog 10-90 %, 5 V,
+060MG and liquid media (its option V). The sensor's materials are
+certified to NSF-169 (food equipment), BPA free and LFGB. About $30-45 a
+tank with its box, vent and fittings (not a live quote).
+
+**Wiring: solder the cable straight to its pins.**
+
+| fresh2 J3 / J4 | Cable | ABP pin |
+|---|---|---|
+| 1 (5 V) | red | 6 (Vsupply) |
+| 2 (SIG) | white | 3 (Vout) |
+| 3 (GND) | black | 1 (GND) |
+| - | - | 2, 4, 5: not connected; leave them unsoldered |
+
+- On the sensor's leads, as Honeywell asks: **100n from pin 6 to pin 1**
+  (supply) and **1n from pin 3 to pin 1** (output). The board has 100n at
+  each ADC pin too.
+- The ABP is **not reverse-polarity protected**: check the finished cable
+  with an ohmmeter (J3 pin 1 to sensor pin 6, and so on) before plugging
+  it in. Solder each lead 4 s at most at 250 C (datasheet).
+- 3-core cable, about 24 AWG, any length the bus cable runs: the sensor
+  draws about 4 mA and the board reads its own supply at the board
+  (ratiometric), so the cable's drop doesn't matter.
+
+**Potting, and the vent.** The gauge reference is a small hole in the
+**underside of the body, between the two pin rows**, and Honeywell's
+drawing says "do not plug". Before potting, glue a short piece of
+tube over that hole (a dab of silicone around it) and lead it out of the
+potting, ending in a dry place: inside the trailer, or in the board's
+box, pointing down so nothing drips in. A sealed vent makes the sensor
+read against a trapped bubble, which drifts with temperature. Then pot
+the sensor, its caps and the cable end in a small box or a heat-shrink
+sleeve with silicone or epoxy potting compound, leaving the barbed port
+and the vent tube's end free.
+
+**Plumbing.** A tee on the tank's bottom fitting, away from the pump
+suction; from it a soft tube, clamped onto the barb, to the sensor. Mount
+the sensor a little **below** the tank's bottom with the tube rising all
+the way to the tank, so air bubbles rise back into the tank and the line
+bleeds itself. The board reads the head at the sensor; set the sensor's
+zero with the tank empty (`ZERO n`) so the line's own head drops out.
+**Drain the line and the sensor when you winterize:** water freezing in
+the port can break it. Don't blow the line out at more than 2 bar.
+
+**Accuracy.** The ABP's total error band is +-1.5 % of full scale over
+0-50 C: +-90 Pa, about +-9 mm of water, +-2.4 gal on a 34 gal tank 5 in
+deep. Most of that is offset, which `ZERO n` takes out at the
+temperature it is done at; expect about +-1-3 gal over a season. Its
+long-term stability is +-0.25 % (15 Pa, about 0.4 gal): zero it again
+now and then. The Pico's ADC is not the limit (DESIGN.md).
 
 ## Bus connector
 
@@ -132,12 +192,13 @@ bus, keep their 12 V tabs and only pass pin 4 from J6 to J7.
 | GP2, GP3, GP4, GP5 | SPI0 to the SCL3300 tilt sensor U7: SCK, MOSI, MISO, CS |
 | GP15, GP14, GP13, GP12, GP11, GP10, GP9, GP8 | ULN2803A inputs: OUT1-8 (as io16 and bat1) |
 | GP16, GP17, GP18 | RS485 DE, RX, TX |
-| GP20, GP21 | I2C0 SDA, SCL to the MCP3424 U6 (address 0x68) |
 | GP22 | pump running (J9, through 47k + 3.3 V Zener) |
+| GP23 | high: the Pico's regulator in PWM mode (less ripple on the ADC's 3.3 V) |
+| GP26, GP27, GP28 | ADC0-2: SENSOR 1, SENSOR 2, S5V (the sensors' supply) |
 | LED (GP25) | status (the Pico's own LED; the only other LED is D90 PWR, on V+) |
 
-MCP3424 channels: **CH3 = SENSOR 1, CH4 = SENSOR 2, CH2 = AUX, CH1 = the
-sensors' 5 V** (each divided by 3: 20k over 10k).
+Each ADC input comes through 20k over 22k (x 22/42 = 0.524) with 100n at
+the pin: 4.5 V reads 2.36 V, 5 V 2.62 V, inside the ADC's 3.3 V.
 
 ## Handling the SCL3300
 
@@ -162,12 +223,13 @@ sensors' 5 V** (each divided by 3: 20k over 10k).
 `bash ../tools/build_firmware.sh fresh2`). Board type 11. The Modbus register
 map is in
 [`../lib/firmware/REGISTERS.md`](../lib/firmware/REGISTERS.md#fresh2-board-type-11-firmware-10).
-`python firmware/check_pins.py` checks every firmware pin and the MCP3424
-channels against `build_fresh2.py`.
+`python firmware/check_pins.py` checks every firmware pin, the ADC inputs
+and the divider gain against `build_fresh2.py`.
 
-- **Fresh tanks:** the MCP3424 converts S5V, SENSOR 1, SENSOR 2 and AUX in
-  turn at 18 bits (about 1.07 s a round); each sensor is read as SIG / S5V,
-  so the 5 V supply cancels. Head at the sensor -> depth at the tank's
+- **Fresh tanks:** the Pico's ADC reads SENSOR 1, SENSOR 2 and S5V every
+  1 ms and averages 1000 rounds into one reading a second (a whole number
+  of 50 and 60 Hz cycles); each sensor is read as SIG / S5V, so the 5 V
+  supply and the ADC's reference cancel. Head at the sensor -> depth at the tank's
   centre, corrected for pitch and roll and the sensor's position, then
   volume from a fill table of up to 10 points. Held while the RV moves (and
   10 s after), and while the pump runs if asked.
@@ -184,8 +246,8 @@ channels against `build_fresh2.py`.
   13's bits drive OUT1-8 directly). OUT7 / OUT8 follow holding 13 bits 6 / 7
   in every mode. Bands: level 0.30 degree (holding 14), near 1.00 degree
   (holding 15), in 0.01 degree.
-- **Status LED (GP25):** 1 Hz blink running; 5 Hz the MCP3424 or the SCL3300
-  isn't answering.
+- **Status LED (GP25):** 1 Hz blink running; 5 Hz the ADC has no reading
+  yet (the first second) or the SCL3300 isn't answering.
 
 Setting up in the RV: mount the board, park the RV level and send `ZERO T`
 (this also sets the level panel's zero); drain each fresh tank and send
@@ -198,7 +260,7 @@ USB serial commands (any terminal, lines ending in CR or LF):
 | Command | Does |
 |---|---|
 | `W?` | Fresh tanks: volume, percent, depth, head at the sensor, ratio, status |
-| `A?` | MCP3424: volts at S5V, SENSOR 1 / 2 and AUX, raw codes |
+| `A?` | ADC: volts at S5V and SENSOR 1 / 2 (at the connectors), the mean codes, `ADC ok` / `starting` |
 | `X?` | Tilt: pitch, roll, the three angles, temperature, STATUS, motion |
 | `L?` | Level LEDs: mode, which OUTs are on / blinking, brightness, auto-off (the bands: `GET 14`, `GET 15`) |
 | `L m` | LED mode: 0 off, 1 level indicator, 2 manual |
@@ -209,12 +271,12 @@ USB serial commands (any terminal, lines ending in CR or LF):
 | `SAVE`, `SET a v`, `GET a`, `E 0/1`, `M a [baud]`, `M?`, `P`, `V?`, `?` | As on the other boards; with `E 1` an `L` line is also printed whenever the LED pattern changes or the LEDs time out |
 
 The host test `../lib/firmware/hosttest/test_fresh2.c` runs the real
-firmware against a simulated MCP3424 and SCL3300, with a model tank for the
+firmware against a simulated ADC and SCL3300, with a model tank for the
 tilt correction, and checks the LED outputs. The desktop test program
 `../tools/square_test` has a fresh2 tab (both tanks, tilt, the level panel,
 every setting, the fill table and the zero commands) and runs its self test
 on fresh2. A virtual board, the real firmware on the PC with simulated tanks,
-tilt, pump and AUX, serves RS485 on 127.0.0.1:5029
+tilt and pump, serves RS485 on 127.0.0.1:5029
 (`../lib/firmware/hosttest/vboard_fresh2.c`); the self test passes all 15
 checks against it.
 
@@ -226,14 +288,13 @@ Rough parts cost for one board: typical single-quantity distributor prices (2026
 |---|---|
 | Series core: Pico, RS485 (module + socket, 4-pin JST-XH), 5 V module, F80 PTC and diodes | $16 |
 | SCL3300-D01 tilt sensor (order SCL3300-D01-1, cut tape; checked 2026-12-07, lead times can be long) | $39 |
-| MCP3424 | $4 |
 | ULN2803A + socket | $1.30 |
 | 20-pin box header | $0.60 |
-| 4 JST-XH (J3, J4, J8, J9), F1 PTC, D1 Zener, 1 optional LED (power), about 13 resistors, 9 capacitors | $3 |
+| 3 JST-XH (J3, J4, J9), F1 PTC, D1 Zener, 1 optional LED (power), about 9 resistors, 10 capacitors | $3 |
 | PCB (5 for $30) | $6 |
-| **Board** | **about $70** |
+| **Board** | **about $66** |
 
-**Off board:** 2 pressure transmitters (0-5 kPa, 316L, 0.5-4.5 V), about $25-60 each; the level panel, [tilt6](../tilt6/README.md), about $9 with its PCB, plus a ribbon (about $3) and a clear-lid box.
+**Off board:** 2 Honeywell ABP pressure sensors (ABPDANT060MGAA5, potted with a vent tube), about $30-45 a tank; the level panel, [tilt6](../tilt6/README.md), about $9 with its PCB, plus a ribbon (about $3) and a clear-lid box.
 
 ## Protection
 
@@ -243,8 +304,8 @@ The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared cir
 |---|---|---|
 | J1 V+ (pins 1, 3) | F80 PTC 0.50 A, D80 | N4, the ribbon's V+ on GND: F80 trips, the board goes off and the rest of the chain keeps running; resets when cleared. N1: nothing live |
 | J1 OUT1-8 | ULN2803A (clamp diodes to COM = V+); the panel's resistors | N4, an OUT on GND: nothing flows (a sink only). N3 / N4, V+ straight onto an OUT (a panel resistor bypassed) while that channel is on: the channel carries what its Darlington allows, well over the series' 300 mA per channel with most of 12 V across it, and can fail before F80 trips. Fit the resistors on the panel, next to their LEDs, so only a fault on the panel itself can do this; the ribbon then carries only resistor-limited current. N1: the panel is passive, nothing live |
-| J3 / J4 / J8 5 V (pin 1) | F1 PTC 0.1 A from +5V | N4 (cable short): F1 trips and resets when cleared. Until it trips (F1 is only a few ohms) the short can pull the 5 V module (0.5 A) into current limit, so the Pico may restart once: to check on the bench. N1: nothing live. The sensors run only from 12 V (U5), not from USB |
-| J3 / J4 / J8 signal (pin 2) | 20k into U6 (10k to GND) | N3, 5 V on the signal pin: 1.67 V at U6, inside its range. N1, a sensor powered from elsewhere while the board is off: under 0.25 mA into U6's input diodes. N4: reads 0 |
+| J3 / J4 5 V (pin 1) | F1 PTC 0.1 A from +5V | N4 (cable short): F1 trips and resets when cleared. Until it trips (F1 is only a few ohms) the short can pull the 5 V module (0.5 A) into current limit, so the Pico may restart once: to check on the bench. N1: nothing live. The sensors run only from 12 V (U5), not from USB |
+| J3 / J4 signal (pin 2) | 20k into the ADC pin (22k and 100n to GND) | N3, 5 V on the signal pin: 2.62 V at the pin, inside its 3.3 V. N1, a sensor powered from elsewhere while the board is off: under 0.25 mA into the pin's diode. N4: reads 0. The ABP itself is not reverse-polarity protected: check its cable before plugging it in |
 | J9 PUMP | R22 47k, D1 3.3 V Zener, C12 | As io16's inputs, but without their 10k load (GP22's pull-down instead). N1: about 0.25 mA into the dead rail. N3, reversed: D1 conducts forward (about -0.7 V at GP22, 0.25 mA through 47k): wrong reading only |
 | J6 / J7 +12 V (pin 4) | F80 PTC 0.50 A, D80 1N5822 | As level16: N1, this board off (F80 tripped) with the bus live: 12 V and A / B still pass to the next board. N2 / N3, pin 4 reversed or pins 3 and 4 swapped: D80 (and D81) block it here, but a pass-through board beyond it trips its F81, and any other ground path shorts the chain's 12 V until its 3 A fuse blows (`../DESIGN.md` section 10). N4: an overload after F80 trips F80 and the rest of the chain keeps running |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only on this bus) |

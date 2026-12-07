@@ -77,5 +77,5 @@ if board == 11:
         sx = lambda x: x - 65536 if x > 32767 else x
         tanks = "  ".join(f"T{n + 1} {sx(v[3 + 8 * n]) / 10:5.1f} mm {v[1 + 8 * n] / 10:3.1f} gal "
                           f"{v[2 + 8 * n] / 10:5.1f} % st {v[7 + 8 * n]:06b}" for n in range(2))
-        print(f"status {v[0]:08b}  {tanks}  AUX {v[17]} mV  S5V {v[19]} mV  pitch {sx(v[20]) / 100:+.2f}  "
+        print(f"status {v[0]:08b}  {tanks}  S5V {v[19]} mV  pitch {sx(v[20]) / 100:+.2f}  "
               f"roll {sx(v[21]) / 100:+.2f}  T {sx(v[25]) / 10:.1f} C  motion {v[27]} mg  LEDs {v[28]:04x}")

@@ -1,6 +1,6 @@
 # FRESH2 design
 
-2 pressure sensors (+ a spare input), a tilt sensor and an 8-channel
+2 pressure sensors, a tilt sensor and an 8-channel
 OUT-SINK bank for a front level panel, around a Raspberry Pi Pico, reporting
 over RS485 (Modbus RTU) and USB. It is tank5 without the probes (those moved
 to level16) and with a level-LED driver in their place. RS485, the 5 V supply
@@ -10,10 +10,10 @@ and the OUT-SINK bank are the series' shared circuits
 ## Block diagram
 
 ```
-+5V ─[F1 PTC 0.1 A]─ S5V ─> J3 / J4 / J8 pin 1 (sensor supply)
-SENSOR 1 ─[20k]─┬─ U6 CH3+        S5V ─[20k]─┬─ U6 CH1+ (ratiometric reference)
-               [10k] GND                    [10k] GND
-SENSOR 2 ─> CH4+, AUX ─> CH2+, the same; U6 MCP3424 ── I2C0 GP20/GP21 (0x68)
++5V ─[F1 PTC 0.1 A]─ S5V ─> J3 / J4 pin 1 (sensor supply)
+SENSOR 1 ─[20k]─┬─ GP26 ADC0      S5V ─[20k]─┬─ GP28 ADC2 (ratiometric reference)
+         [22k]+[100n] GND             [22k]+[100n] GND
+SENSOR 2 ─> GP27 ADC1, the same       GP23 high: the Pico's regulator in PWM mode
 
 U7 SCL3300 ── SPI0 GP2-GP5
 J9 PUMP 12 V ─[47k R22]─┬─ GP22
@@ -29,36 +29,42 @@ J6/J7 pin 4 +12V_BUS ─[F80 PTC 0.50 A]─ D80 1N5822 ─ V+ ─ D81 ─ U5 5 V
 
 ## Pressure inputs
 
-**The signal.** A 0.5-4.5 V ratiometric sensor on 5 V. A 34 gal tank 5 in
-deep is 1.24 kPa full; 1 gal is about 35 Pa. On a 0-5 kPa sensor (0.8 mV / Pa)
-a full tank is about 1 V above the 0.5 V zero.
+**The sensor.** A Honeywell ABP, 0-60 mbar gauge (6 kPa), liquid media,
+analog 10-90 % of its 5 V supply (ABPDANT060MGAA5), off the board on a
+line from the tank and potted on its leads with a vent tube
+(README "The pressure sensors"). A 34 gal tank 5 in deep is 1.24 kPa
+full; 1 gal is about 35 Pa. At 0.67 mV / Pa a full tank is about 0.83 V
+above the 0.5 V zero. The firmware's default full scale is 6000 Pa.
 
-**Divider by 3.** 20k over 10k scales 4.5 V to 1.5 V, inside the MCP3424's
-+-2.048 V range with room for a sensor that overshoots; 5 V by mistake on a
-signal pin is 1.67 V. The 6.7k source impedance against the MCP3424's input
-(about 2.25 M at gain 1) is a 0.3 % gain error, the same on every channel.
+**Divider 20k over 22k** (x 22/42 = 0.524) scales 4.5 V to 2.36 V and S5V
+(up to 5.25 V) to 2.75 V, inside the ADC's 3.3 V; 5 V by mistake on a
+signal pin is 2.62 V. The 10.5k source and the 100n at each ADC pin
+(1 ms) hold the pin steady while the ADC's small sampling capacitor
+connects, and filter what the cable picks up.
 
-**MCP3424.** 18 bits over +-2.048 V is 15.6 uV per count: 0.06 Pa at the
-sensor through the divider, about 600 counts per gallon. Each conversion takes
-267 ms (3.75 per second) and integrates over it, which also rejects mains
-and pump noise; no input capacitors. The inputs are single-ended (CHn-
-to GND). Sensor drift, not the ADC, sets the accuracy.
+**The Pico's ADC.** 12 bits over 3.3 V is 0.81 mV a count: about 2.3 Pa at
+the sensor through the divider, 15 counts per gallon, and in practice
+about 9 effective bits. The firmware reads the three inputs back to back
+every 1 ms and averages 1000 rounds into one reading a second, a whole
+number of 50 and 60 Hz cycles, so mains hum averages out and the noise
+dithers the mean to well under a count. The RP2040's ADC has small steps
+in its transfer curve (its datasheet's ADC section): a fixed error at a
+given level, which the fill-table calibration absorbs. GP23 high puts the
+Pico's regulator in PWM mode, for less ripple on the 3.3 V. The sensor
+(+-1.5 % total error band), not the ADC, sets the accuracy: about
++-1-3 gal after `ZERO n` (README).
 
-**Ratiometric.** CH1 reads the sensors' own supply S5V through the same
-divider. The level is SIG / S5V, so the R-78E's output tolerance, F1's
-resistance (2.5-4.5 ohms cold, up to about 7.5 after a trip: 25-150 mV at
-10-20 mA of sensors) and the divider's common gain error all cancel. The 1 %
-resistors' mismatch between the SIG and S5V dividers (up to about 2.7 %
-worst case, 1.3 % per divider) is a fixed gain error that the fill-table
-calibration removes.
+**Ratiometric.** GP28 reads the sensors' own supply S5V through the same
+divider, and the level is SIG / S5V, so the R-78E's output tolerance, F1's
+resistance (2.5-4.5 ohms cold, up to about 7.5 after a trip: 20-60 mV at
+the two ABPs' 8 mA), the ADC's reference (the Pico's 3.3 V) and the
+dividers' common gain all cancel. The 1 % resistors' mismatch between the
+SIG and S5V dividers (up to about 1.9 % worst case, 0.95 % per divider) is
+a fixed gain error that the fill-table calibration removes.
 
 **F1** (MF-R010, 0.1 A hold) feeds S5V from U5's 5 V (the R-78E's output, ahead of D82, so the sensors run only with 12 V on, not from USB): two sensors take
-about 10-20 mA. A shorted sensor cable trips it instead of dragging down the
-5 V that runs the Pico.
-
-**AUX** is the same input on CH2: a third pressure sensor, a 0-5 V
-temperature sensor, or a resistive sender (propane) with R32 fitted as its
-pull-up from S5V (not fitted for a voltage-output sensor).
+about 8 mA (any 0.5-4.5 V sensors up to about 40 mA each fit). A shorted
+sensor cable trips it instead of dragging down the 5 V that runs the Pico.
 
 ## Tilt: SCL3300
 
@@ -181,8 +187,7 @@ series standard on every Pico board (the high-current ones keep their tabs and o
 
 ## Current
 
-Pico about 25 mA at 5 V, U6 under 1 mA, U7 about 1.2 mA, two sensors
-10-20 mA, the RS485 module up to 30 mA transmitting into a terminated bus:
+Pico about 25 mA at 5 V, U7 about 1.2 mA, two ABP sensors about 8 mA, the RS485 module up to 30 mA transmitting into a terminated bus:
 about 80 mA at 5 V, 40-50 mA at 12 V through the R-78E. The power LED, if
 fitted, adds 4.4 mA at 12 V. The level panel adds up to 0.1 A at 12 V
 (eight channels at 12.5 mA; in use at most two LEDs are lit).

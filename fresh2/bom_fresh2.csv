@@ -2,15 +2,12 @@ Refs,Qty,Value,Package,Notes
 U1,1,Raspberry Pi Pico (RP2040),Pico module (THT pads),Original Pico or Pico W - NOT Pico 2 (RP2350 input erratum E9); solder directly or on 2x20 headers
 U2,1,ULN2803A (ST),DIP-18 + 18-pin socket,"OUT-SINK driver for J1 (level LEDs): GP15..GP8 -> inputs 1-8; outputs sink the panel LEDs' current. COM (pin 10) to V+"
 J1,1,20-pin (2x10) shrouded box header,2.54 mm vertical,"LEVEL LEDS (series OUT-SINK bank): 1+3 = V+ (12 V), 5-19 odd = OUT1-8, evens GND. OUT1-3 width axis (+ end low, level, - end low), OUT4-6 length axis, OUT7-8 spare. To the level panel by 20-way ribbon"
-U6,1,MCP3424-E/SL,SOIC-14 (surface mount; hand-soldering pads),"18-bit 4-channel I2C ADC, address 0x68 (Adr0 / Adr1 to GND). CH3 SENSOR 1, CH4 SENSOR 2, CH2 AUX, CH1 sensor 5 V. Tack one corner, then solder the rest; 1.27 mm pitch"
-C6,1,100n,Ceramic disc 2.5 mm pitch,U6 decoupling
-R20 R21,2,4k7,1/4 W axial mounted upright,I2C pull-ups (SDA / SCL) to 3.3 V
-R41 R43 R45 R47,4,20k 1 %,1/4 W metal film mounted upright,"Divider tops: SENSOR 1, SENSOR 2, AUX, sensor 5 V; with R42-R48 each input / 3 (4.5 V -> 1.5 V, inside the MCP3424's 2.048 V)"
-R42 R44 R46 R48,4,10k 1 %,1/4 W metal film mounted upright,Divider bottoms (to GND)
+R41 R43 R45,3,20k 1 %,1/4 W metal film mounted upright,"Divider tops into the Pico's ADC: SENSOR 1 (GP26), SENSOR 2 (GP27), sensor 5 V (GP28); with R42-R46 each input x 22/42 (4.5 V -> 2.36 V, 5 V -> 2.62 V)"
+R42 R44 R46,3,22k 1 %,1/4 W metal film mounted upright,Divider bottoms (to GND); 1 % or better: the SIG and S5V dividers' match sets the ratio
+C17 C18 C19,3,100n,Ceramic disc 2.5 mm pitch,"At the ADC pins GP26, GP27, GP28 (filter, and charge for the ADC's sampling)"
 F1,1,Bourns MF-R010,"Radial PTC, 0.1 A hold, 5.1 mm leads",+5V -> sensor supply (S5V): a shorted sensor cable trips it instead of pulling the Pico's 5 V down
 C11,1,100n,Ceramic disc 2.5 mm pitch,Sensor supply decoupling
-J3 J4 J8,3,JST XH B3B-XH-A (3-pin),2.5 mm vertical,"SENSOR 1, SENSOR 2, AUX: 1 = 5 V  2 = SIG  3 = GND"
-R32,1,DNP (fit for a resistive sender),1/4 W axial mounted upright,AUX pull-up from S5V: not fitted for a 0.5-4.5 V sensor
+J3 J4,2,JST XH B3B-XH-A (3-pin),2.5 mm vertical,"SENSOR 1, SENSOR 2: 1 = 5 V  2 = SIG  3 = GND"
 J9,1,JST XH B2B-XH-A (2-pin),2.5 mm vertical,PUMP: 1 = 12 V while the pump runs  2 = GND
 R22,1,47k,1/4 W axial mounted upright,Pump input series resistor (about 0.2 mA at 12 V)
 D1,1,3.3 V Zener 500 mW (BZX79-C3V3 or 1N5226BTR),DO-35 mounted upright,Clamps the pump input for GP22; band = square pad
@@ -27,7 +24,11 @@ D82,1,1N5819 (Schottky),DO-41 mounted upright,U5 -> Pico VSYS (OR'd with USB ins
 C81,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,U5 input
 C82,1,100n,Ceramic disc 2.5 mm pitch,U5 output
 Bus fuse,1,3 A blade fuse,Inline holder,"Off-board, once, where the bus cable's 12 V starts (the XH contacts' 3 A); each board's own PTC covers the board"
-Sensors,2,"Pressure transmitter, 0-5 kPa, 0.5-4.5 V ratiometric, 5 V supply",316L stainless,"Fresh tanks: on a bottom fitting away from the pump (see README)"
+Sensors,2,"Honeywell ABPDANT060MGAA5 (ABP, 0-60 mbar gauge, liquid media, analog 10-90 %, 5 V; the ABP3 equivalent also fits)","DIP-6, single axial barbed port","Off-board, one per fresh tank, on a line from a bottom fitting away from the pump (README 'The pressure sensors'). Cable soldered to pins 6 (5 V), 3 (SIG), 1 (GND); not reverse-polarity protected"
+Sensor caps,2,100n ceramic,Leaded,"At each sensor, on its leads before potting: pin 6 (5 V) to pin 1 (GND)"
+Sensor caps,2,1n ceramic,Leaded,"At each sensor, on its leads before potting: pin 3 (Vout) to pin 1 (GND)"
+Sensor potting,2,"Small box or heat-shrink sleeve, silicone or epoxy potting, vent tube",,"Glue the tube over the vent hole under the body (between the pin rows: do not plug) and lead it to a dry place; leave the port free"
+Sensor cable and tube,2,"3-core cable about 24 AWG; soft tube to fit the barb, clamps, a tee per tank",,"Sensor a little below the tank, tube rising all the way to it (self-bleeding); drain for winter"
 H1-H4,4,M3 mounting hole,3.2 mm,Series-standard positions
 D90,1,3 mm LED,LED_D3.0mm,"Power LED (optional fit): on when 12 V reaches the board, not from USB alone. Flat side / short lead = cathode (square pad)"
 R90,1,2k2,1/4 W axial mounted upright,"Power LED resistor from V+: (12 V - 0.4 V - 2 V) / 2k2 = 4.4 mA"

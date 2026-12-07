@@ -1273,7 +1273,7 @@ pub mod dc3 {
 pub mod fresh2 {
     //! Two fresh-water tanks on 0.5-4.5 V pressure sensors, an SCL3300 tilt
     //! sensor that corrects them and drives a 6-LED level panel (OUT-SINK bank),
-    //! a pump-running input and a spare AUX input.
+    //! and a pump-running input. The Pico's ADC reads the sensors and S5V.
     use super::*;
     pub use super::ac2::Setting;
     pub use super::bat1::SettingDef;
@@ -1296,8 +1296,7 @@ pub mod fresh2 {
     /// Tank n's block starts at 1 + 8 (n - 1).
     pub const INPUT_TANK: u16 = 1;
     pub const TANK_INPUTS: u16 = 8;
-    pub const INPUT_AUX_MV: u16 = 17;
-    pub const INPUT_AUX_RATIO: u16 = 18;
+    /// 17-18 reserved, read 0 (were the AUX input).
     pub const INPUT_S5V_MV: u16 = 19;
     pub const INPUT_PITCH: u16 = 20;
     pub const INPUT_ROLL: u16 = 21;
@@ -1396,7 +1395,7 @@ pub mod fresh2 {
     }
 
     /// Board status bits (input 0).
-    pub const ST_MCP: u16 = 0x01;
+    pub const ST_ADC: u16 = 0x01;
     pub const ST_SCL: u16 = 0x02;
     pub const ST_MOVING: u16 = 0x04;
     pub const ST_PUMP: u16 = 0x08;
@@ -1405,7 +1404,7 @@ pub mod fresh2 {
     pub const ST_SAT: u16 = 0x40;
     pub const ST_DARK: u16 = 0x80;
     pub const STATUS_NAMES: [&str; 8] = [
-        "MCP3424 answering",
+        "ADC reading (first 1 s round done)",
         "SCL3300 started and answering",
         "moving",
         "pump running",
@@ -1512,7 +1511,7 @@ pub mod fresh2 {
     /// A tank's settings at their offsets in its block (= tank 1's offsets from 18).
     pub const TANK_SETTINGS: [Setting; 6] = [
         set(0, "In use (1 = yes)", "", 1.0, false, 1, 0, 1, false),
-        set(1, "Sensor full scale", "Pa", 1.0, false, 5000, 100, 65535, true),
+        set(1, "Sensor full scale", "Pa", 1.0, false, 6000, 100, 65535, true),
         set(2, "Zero (ratio with the tank empty)", "", 0.0001, false, 1000, 0, 5000, true),
         set(3, "Sensor position along (+ toward the length axis' + end)", "mm", 1.0, true, 0, -5000, 5000, false),
         set(4, "Sensor position across (+ toward the width axis' + end)", "mm", 1.0, true, 0, -5000, 5000, false),
@@ -1649,9 +1648,6 @@ pub mod fresh2 {
     pub struct Inputs {
         pub status: u16,
         pub tanks: [Tank; TANKS],
-        pub aux_mv: u16,
-        /// AUX / S5V, 0.0001.
-        pub aux_ratio: u16,
         pub s5v_mv: u16,
         /// 0.01 deg, + = the length axis' + end up.
         pub pitch: i16,
@@ -1677,8 +1673,6 @@ pub mod fresh2 {
             Some(Inputs {
                 status: r[INPUT_STATUS as usize],
                 tanks: [t(0), t(1)],
-                aux_mv: r[INPUT_AUX_MV as usize],
-                aux_ratio: r[INPUT_AUX_RATIO as usize],
                 s5v_mv: r[INPUT_S5V_MV as usize],
                 pitch: s16(r[INPUT_PITCH as usize]),
                 roll: s16(r[INPUT_ROLL as usize]),
@@ -1703,9 +1697,6 @@ pub mod fresh2 {
         }
         pub fn temp_c(&self) -> f64 {
             self.temp as f64 / 10.0
-        }
-        pub fn aux_ratio_value(&self) -> f64 {
-            self.aux_ratio as f64 / 10000.0
         }
         /// OUT n+1 driven (on or blinking).
         pub fn driven(&self, n: usize) -> bool {
@@ -1736,14 +1727,14 @@ pub mod fresh2 {
     }
 
     impl Default for TankSettings {
-        /// The firmware's defaults: 0-5 kPa sensor, zero 0.1 (0.5 V on 5 V),
+        /// The firmware's defaults: 0-60 mbar (6 kPa) sensor, zero 0.1 (0.5 V on 5 V),
         /// table 0 mm = 0, 127 mm (5 in) = 34.0 gal.
         fn default() -> Self {
             let mut depth = [0; POINTS];
             let mut volume = [0; POINTS];
             depth[1] = 1270;
             volume[1] = 340;
-            TankSettings { in_use: 1, full_scale_pa: 5000, zero: 1000, pos_length: 0, pos_width: 0, points: 2, depth, volume }
+            TankSettings { in_use: 1, full_scale_pa: 6000, zero: 1000, pos_length: 0, pos_width: 0, points: 2, depth, volume }
         }
     }
 

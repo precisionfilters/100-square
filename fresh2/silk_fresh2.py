@@ -30,10 +30,16 @@ for k, txt in enumerate(("LEVEL PANEL",
                          "OUT6 length - end low (red)",
                          "OUT7 OUT8 spare",
                          "red blinking: nearly level")):
-    silk(txt, 80.0, 24.0 + 1.6 * k, 0.9 if k == 0 else 0.8)
+    silk(txt, 81.5, 24.0 + 1.6 * k, 0.9 if k == 0 else 0.8)
 
-# --- sensors, AUX, pump (bottom edge): label above each connector ---
-for ref, txt in (("J3", "SENSOR 1"), ("J4", "SENSOR 2"), ("J8", "AUX")):
+# --- ADC dividers (right of the Pico, rows GP28 / GP27 / GP26 from the top) ---
+for k, txt in ((3, "5V"), (2, "S2"), (1, "S1")):
+    silk(txt, ADC_X - 2.4, ADC_ROWS[k], 0.8)
+for k, txt in enumerate(("ADC 20k / 22k", "x 22/42 = 0.524")):
+    silk(txt, ADC_X + 4.25, 34.4 + 1.6 * k, 0.8)
+
+# --- sensors, pump (bottom edge): label above each connector ---
+for ref, txt in (("J3", "SENSOR 1"), ("J4", "SENSOR 2")):
     x = SENS_X[ref] + 2.5
     silk(txt, x, SENS_Y - 4.4, 0.8)
     silk("5V SIG GND", x, SENS_Y + 4.6, 0.8)
@@ -64,8 +70,8 @@ for k, txt in enumerate((
         "panel: V+ -> R -> LED -> OUTn (sunk)",
         "R = (12V - Vf - 0.9V) / 10 mA:",
         "red 910R, green 820R",
-        "SENSORS: SIG / 3 (20k / 10k) -> MCP3424",
-        "CH3 S1  CH4 S2  CH2 AUX  CH1 5V (ratio)",
+        "SENSORS: SIG x 22k / (20k + 22k) -> ADC",
+        "GP26 S1  GP27 S2  GP28 5V (ratio)",
         "S5V: +5V -> F1 PTC 0.1 A",
         "PUMP: 47k + 3V3 Zener -> GP22")):
     silk(txt, 18.0, 9.2 + 1.55 * k, 0.8, layer=BACK)

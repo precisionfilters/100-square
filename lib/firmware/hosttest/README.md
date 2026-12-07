@@ -32,8 +32,8 @@ at the set averaging, the over-current limit compare and the ALERT line),
 shared by `test_dc3.c` and `vboard_dc3.c`.
 
 fresh2's chips are emulated in `fresh2_sim.c`, shared by `test_fresh2.c` and
-`vboard_fresh2.c`: the MCP3424 (one-shot 18-bit conversions of 266.7 ms,
-power-on config), the SCL3300 (32-bit off-frame SPI with CRC and return
+`vboard_fresh2.c`: the Pico's ADC on GP26-28 (12-bit reads with a little
+dither, clipped at 3.3 V, behind the 20k / 22k dividers), the SCL3300 (32-bit off-frame SPI with CRC and return
 status, SW reset, modes, STATUS flags, WHOAMI, saturation) and the PWM slices
 of the LED outputs (`fresh2/hardware/pwm.h`). Its timestamps take `T_us`'s
 type, 32 bit in the test and 64 bit in the virtual board, so a virtual board

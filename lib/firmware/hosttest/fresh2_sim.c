@@ -1,9 +1,11 @@
 // fresh2's chips for the host test and the virtual board (as ina228_sim.c is
 // for dc3): #include'd after main.c and sim_bus.c / vboard_bus.c (needs T_us
 // and pins[]); the includer provides gpio_put().
-//   - MCP3424 at 0x68: one-shot conversions of 266.7 ms, 18-bit codes of the
-//     voltage at each input (vin[], volts after the 20k / 10k divider: set
-//     them with set_conn / set_head), RDY bit, power-on config 0x90.
+//   - The Pico's ADC: adc_read() gives the 12-bit code of the voltage at the
+//     selected input (vin[], volts at GP26-28 after the 20k / 22k dividers:
+//     set them with set_conn / set_head), with a uniform dither of one count
+//     so a mean of many reads resolves below one count, as the real ADC's
+//     noise does. adc_init / adc_gpio_init are recorded.
 //   - SCL3300 on SPI0: 32-bit off-frame protocol with CRC and return status,
 //     SW reset, modes, ANG_CTRL, STATUS flags (cleared on read), WHOAMI,
 //     accelerations and angles from a gravity vector (set_tilt) plus
@@ -49,61 +51,28 @@ static uint8_t lit_now(void) {                   // bit n-1 = OUTn's pin pulsing
     return b;
 }
 
-// ---- MCP3424 ---------------------------------------------------------------------------
-i2c_inst_t *stub_i2c0 = (i2c_inst_t *)&lcg;
-static unsigned i2c_baud;
-static double vin[4];            // volts at CH1-CH4's inputs (after the dividers)
-static bool mcp_present = true;
-static uint8_t mcp_reg = 0x10;   // config (RDY kept apart): power-on = continuous, CH1, 12 bit
-static bool mcp_conv, mcp_done;
-static sim_time_t mcp_t0;
-static int32_t mcp_data;
-static uint8_t mcp_log[64];
-static int mcp_nlog;
-
-uint i2c_init(i2c_inst_t *i, uint b) { (void)i; i2c_baud = b; return b; }
-
-static int32_t mcp_code(double v) {
-    double c = floor(v / (2.048 / 131072.0) + 0.5);
-    return (int32_t)(c > 131071 ? 131071 : c < -131072 ? -131072 : c);
+// ---- the Pico's ADC -----------------------------------------------------------------------
+static double vin[3];            // volts at GP26, GP27, GP28 (after the dividers)
+static bool adc_on;
+static unsigned adc_gpio_mask, adc_in, adc_reads;
+void adc_init(void) { adc_on = true; }
+void adc_gpio_init(unsigned g) { adc_gpio_mask |= 1u << g; }
+void adc_select_input(unsigned i) { adc_in = i; }
+uint16_t adc_read(void) {
+    adc_reads++;
+    lcg = lcg * 1103515245u + 12345u;
+    double c = floor(vin[adc_in % 3] / 3.3 * 4096.0 + ((lcg >> 8) & 0xFFFF) / 65536.0);
+    return (uint16_t)(c > 4095 ? 4095 : c < 0 ? 0 : c);
 }
 
-int i2c_write_timeout_us(i2c_inst_t *i, uint8_t addr, const uint8_t *src, size_t len, bool ns, uint to) {
-    (void)i; (void)ns; (void)to;
-    if (!mcp_present || addr != 0x68 || len != 1) return PICO_ERROR_GENERIC;
-    mcp_reg = src[0] & 0x7F;
-    if (mcp_nlog < 64) mcp_log[mcp_nlog++] = src[0];
-    if ((src[0] & 0x80) && !(src[0] & 0x10)) {       // one-shot start
-        mcp_conv = true;
-        mcp_done = false;
-        mcp_t0 = T_us;
-    }
-    return 1;
-}
-
-int i2c_read_timeout_us(i2c_inst_t *i, uint8_t addr, uint8_t *dst, size_t len, bool ns, uint to) {
-    (void)i; (void)ns; (void)to;
-    if (!mcp_present || addr != 0x68) return PICO_ERROR_GENERIC;
-    if (mcp_conv && T_us - mcp_t0 >= 266667u) {
-        mcp_conv = false;
-        mcp_done = true;
-        mcp_data = mcp_code(vin[(mcp_reg >> 5) & 3]);
-    }
-    uint32_t d = (uint32_t)mcp_data & 0x3FFFFu;
-    if (mcp_data < 0) d |= 0xFC0000u;                // sign bits repeated (18-bit mode)
-    uint8_t b[4] = {(uint8_t)(d >> 16), (uint8_t)(d >> 8), (uint8_t)d,
-                    (uint8_t)(mcp_reg | (mcp_done ? 0 : 0x80))};
-    memcpy(dst, b, len < 4 ? len : 4);
-    return (int)len;
-}
-
-// sensor (connector) volts -> the input after the 20k / 10k divider
+// connector volts -> the ADC pin after the 20k / 22k divider: input 0 = SENSOR 1,
+// 1 = SENSOR 2, 2 = S5V (the sensors' supply)
 static double s5v = 5.0;
-static void set_conn(int ch, double v) { vin[ch - 1] = v / 3.0; }
-// a 0-5 kPa, 0.5-4.5 V ratiometric sensor with head_mm of water over it
+static void set_conn(int in, double v) { vin[in] = v * 22.0 / 42.0; }
+// a 0-60 mbar, 10-90 % ratiometric sensor with head_mm of water over it
 static void set_head(int f, double head_mm) {
-    double ratio = 0.1 + 0.8 * head_mm * 9.80665 / 5000.0;
-    set_conn(f == 0 ? 3 : 4, ratio * s5v);
+    double ratio = 0.1 + 0.8 * head_mm * 9.80665 / 6000.0;
+    set_conn(f, ratio * s5v);
 }
 
 // ---- SCL3300 ---------------------------------------------------------------------------

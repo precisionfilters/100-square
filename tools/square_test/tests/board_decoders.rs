@@ -271,12 +271,12 @@ fn level16_decode() {
 fn fresh2_inputs_decode() {
     use fresh2::*;
     let mut r = [0u16; 29];
-    r[0] = ST_MCP | ST_SCL | ST_PUMP;
+    r[0] = ST_ADC | ST_SCL | ST_PUMP;
     // tank 1: 24.1, 70.8 %, depth 90.0 mm, head 89.9 mm, ratio 0.2412, 1211 mV, OK + held, 77 readings
     r[1..9].copy_from_slice(&[241, 708, 900, 899, 2412, 1211, FS_OK | FS_HELD, 77]);
     // tank 2: no reading (sensor missing): only the signal and status
     r[9..17].copy_from_slice(&[0, 0, (-5i16) as u16, 0, 0, 12, 0, 65535]);
-    r[17..20].copy_from_slice(&[1234, 2458, 5020]);
+    r[19] = 5020;
     r[20] = 152;
     r[21] = (-38i16) as u16;
     r[22..25].copy_from_slice(&[152, (-38i16) as u16, 8985]);
@@ -298,8 +298,7 @@ fn fresh2_inputs_decode() {
     let t2 = i.tanks[1];
     assert!(!t2.ok() && t2.in_use());
     assert_eq!((t2.depth, t2.signal_mv, t2.readings), (-5, 12, 65535));
-    assert_eq!((i.aux_mv, i.s5v_mv), (1234, 5020));
-    assert!((i.aux_ratio_value() - 0.2458).abs() < 1e-9);
+    assert_eq!(i.s5v_mv, 5020);
     assert!((i.pitch_deg() - 1.52).abs() < 1e-9 && (i.roll_deg() + 0.38).abs() < 1e-9);
     assert_eq!(i.angle, [152, -38, 8985]);
     assert!((i.angle_deg(2) - 89.85).abs() < 1e-9);
@@ -322,7 +321,7 @@ fn fresh2_settings() {
     assert_eq!(&h[12..18], &[1, 0, 30, 100, 100, 0]);
     for k in 0..2 {
         let b = &h[18 + 26 * k..44 + 26 * k];
-        assert_eq!(&b[..8], &[1, 5000, 1000, 0, 0, 2, 0, 1270]);
+        assert_eq!(&b[..8], &[1, 6000, 1000, 0, 0, 2, 0, 1270]);
         assert_eq!(&b[16..18], &[0, 340]);
         assert!(b[8..16].iter().chain(&b[18..]).all(|&x| x == 0));
     }
@@ -392,8 +391,8 @@ fn fresh2_tank_maths() {
     let t = TankSettings::default();
     assert!(t.table_ok() && t.table_fault().is_none());
     assert!((t.zero_ratio() - 0.1).abs() < 1e-12);
-    // head = (ratio - zero) / 0.8 x full scale / 9.80665: 0.1 above zero on 5 kPa = 625 Pa = 63.7 mm
-    assert!((t.head_mm(0.2) - 625.0 / 9.80665).abs() < 1e-9);
+    // head = (ratio - zero) / 0.8 x full scale / 9.80665: 0.1 above zero on 6 kPa = 750 Pa = 76.5 mm
+    assert!((t.head_mm(0.2) - 750.0 / 9.80665).abs() < 1e-9);
     assert!(t.head_mm(0.1).abs() < 1e-12);
     // fill table: 0 mm = 0, 127 mm = 34.0
     let (v, p, over) = t.table_volume(63.5).unwrap();

@@ -33,7 +33,7 @@ PARTS = [
      "Package_SO.3dshapes/SOIC-14_3.9x8.7mm_P1.27mm.step",
      "SOIC-14 3.9 x 8.7 mm, 1.27 mm pitch (JEDEC MS-012AB; KiCad's IPC pads have "
      "their inner ends at 1.5 mm), pads lengthened outward to 2.7 mm for hand "
-     "soldering. MCP3424 (fresh2)"),
+     "soldering. Was fresh2's MCP3424; no board uses it since 2026-12-07"),
     # Murata's recommended pads (SCL3300-D01 datasheet, Doc. 4921 rev. 4,
     # figure 11): 0.61 x 0.98 mm, 1.0 mm pitch, 7.87 mm over the outer ends,
     # so the inner ends sit 2.955 mm from the centre. Body 8.6 x 7.0 mm (7.6

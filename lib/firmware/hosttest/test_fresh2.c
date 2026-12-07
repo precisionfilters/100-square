@@ -1,4 +1,4 @@
-// Host test: fresh2 firmware 1.0 - MCP3424 conversion and the ratiometric
+// Host test: fresh2 firmware 1.0 - the Pico's ADC (GP26-28) and the ratiometric
 // fresh-tank reading, SCL3300 start-up / frames / tilt, tilt correction
 // against a model tank, holds (motion, pump), fill table, the level LEDs on
 // the OUT-SINK bank (bands, blinking, hysteresis, sensor fault, modes,
@@ -7,8 +7,9 @@
 //
 // Simulated in fresh2_sim.c (shared with vboard_fresh2.c; as test_tank5.c,
 // without the probes):
-//   - MCP3424 at 0x68: one-shot conversions of 266.7 ms, 18-bit codes of the
-//     voltage at each input (sensor volts / 3), RDY bit, power-on config 0x90.
+//   - The Pico's ADC: 12-bit codes of the voltage at GP26-28 (connector volts
+//     x 22/42), dithered by one count so a mean of many reads resolves below
+//     one count.
 //   - SCL3300 on SPI0: 32-bit off-frame protocol with CRC and return status,
 //     SW reset, modes, ANG_CTRL, STATUS flags (cleared on read), WHOAMI,
 //     accelerations and angles from a gravity vector plus vibration.
@@ -67,9 +68,9 @@ static void run_ms(uint32_t ms) {
     } while (0)
 
 static void fresh_tanks(uint32_t k) {    // both fresh tanks: k new sensor readings
-    uint32_t a = fr[0].readings, b = fr[1].readings, r0 = mcp.results;
+    uint32_t a = fr[0].readings, b = fr[1].readings, r0 = ain.results;
     RUN_UNTIL(fr[0].readings - a >= k && fr[1].readings - b >= k, 2000 * k + 2000);
-    if (mcp.results == r0) printf("  (no MCP3424 results)\n");
+    if (ain.results == r0) printf("  (no ADC readings)\n");
 }
 
 static void tilt_windows(int k) {        // k new tilt windows
@@ -217,17 +218,15 @@ int main(void) {
 
     // =====================================================================
     printf("\n-- power-up\n");
-    set_conn(1, s5v);
+    set_conn(2, s5v);
     set_head(0, 60.0);
     set_head(1, 20.0);
-    set_conn(2, 1.0);
     board_init();
     ok(pins[5] == 1, "SCL3300 CS (GP5) high (deselected) at start-up");
     ok(gpio_func[2] == GPIO_FUNC_SPI && gpio_func[3] == GPIO_FUNC_SPI && gpio_func[4] == GPIO_FUNC_SPI &&
            gpio_func[5] != GPIO_FUNC_SPI,
        "SPI0 on GP2 SCK, GP3 MOSI, GP4 MISO; CS on GP5 as a GPIO");
-    ok(gpio_func[20] == GPIO_FUNC_I2C && gpio_func[21] == GPIO_FUNC_I2C && i2c_baud == 100000,
-       "I2C0 on GP20 SDA / GP21 SCL, 100 kHz");
+    ok(adc_on && adc_gpio_mask == (7u << 26), "ADC on; GP26, GP27, GP28 set up as analog inputs");
     ok(spi_bits == 8 && spi_cpol == 0 && spi_cpha == 0 && spi_order == SPI_MSB_FIRST &&
            spi_baud >= 2000000 && spi_baud <= 4000000,
        "SPI mode 0, MSB first, 2-4 MHz (SCL3300 datasheet)");
@@ -336,53 +335,49 @@ int main(void) {
     ok(!moving(), "not moving after 10 s");
 
     // =====================================================================
-    printf("\n-- MCP3424\n");
+    printf("\n-- ADC (the Pico's, GP26-28)\n");
     {
-        mcp_nlog = 0;
+        fresh_tanks(1);                          // just past a reading
+        uint32_t r1 = ain.results, t1 = T_us;
+        unsigned a1 = adc_reads;
+        RUN_UNTIL(ain.results != r1, 1500);
+        OKF(adc_reads - a1 == 3000 && T_us - t1 >= 999000 && T_us - t1 <= 1001000,
+            "one reading = 1000 rounds of GP26 / GP27 / GP28 over 1 s (%u reads, %.3f s)", adc_reads - a1,
+            (T_us - t1) / 1e6);
+        ok(ain.ok && (ir(0) & ST_ADC) && !(ir(0) & ST_S5V), "status bit 0 (ADC reading), S5V in range");
+        OKF(abs(ir(19) - 5000) <= 1, "S5V %u mV", ir(19));
+        OKF(ir(17) == 0 && ir(18) == 0, "inputs 17-18 (were AUX) read 0");
+        set_conn(0, 1.2345);
         fresh_tanks(2);
-        int k = 0;
-        while (k < 4 && mcp_log[k] != 0x8C) k++;
-        OKF(mcp_nlog >= k + 4 && k < 4 && mcp_log[k + 1] == 0xCC && mcp_log[k + 2] == 0xEC && mcp_log[k + 3] == 0xAC,
-            "one-shot, 18 bit, gain 1: CH1 (S5V) -> CH3 -> CH4 -> CH2 (%02X %02X %02X %02X)", mcp_log[k],
-            mcp_log[k + 1], mcp_log[k + 2], mcp_log[k + 3]);
-        ok(mcp.ok && (ir(0) & ST_MCP) && !(ir(0) & ST_S5V), "status bit 0 (MCP3424 OK), S5V in range");
-        OKF(ir(19) == 5000 && ir(17) == 1000, "S5V %u mV, AUX %u mV", ir(19), ir(17));
-        OKF(ir(18) == 2000, "AUX ratio 1.000 V / 5.000 V = 0.2000 (input 18 = %u)", ir(18));
-        set_conn(2, -0.03);
+        OKF(abs(ir(6) - 1235) <= 1, "the mean resolves below one count (1.5 mV here): 1.2345 V reads %u mV",
+            ir(6));
+        set_conn(0, 6.9);
         fresh_tanks(2);
-        OKF(mcp.code[CH_AUX] == -640 && ir(17) == 0, "negative input: code %ld, AUX reads 0 mV",
-            (long)mcp.code[CH_AUX]);
-        set_conn(2, 6.3);
+        OKF(ain.code[CH_SIG1] > 4094.9 && abs(ir(6) - 6298) <= 2 && ir(7) == 0,
+            "6.9 V on SENSOR 1: clipped at code 4095 (%u mV), no reading", ir(6));
+        set_head(0, 60.0);
         fresh_tanks(2);
-        OKF(mcp.code[CH_AUX] == 131071, "over range: clipped at %ld", (long)mcp.code[CH_AUX]);
-        set_conn(2, 4.5);
-        fresh_tanks(2);
-        OKF(mcp.code[CH_AUX] == 96000 && ir(17) == 4500, "4.500 V on AUX = 1.500 V at CH2 = code 96000 (%ld)",
-            (long)mcp.code[CH_AUX]);
         const char *a = usbq("A?");
-        ok(starts(a, "A S5V 5.0000 SIG1") && strstr(a, "AUX 4.5000") && strstr(a, "MCP3424 ok"), "A? prints volts");
-        // a power glitch puts the chip back to its default config
-        mcp_reg = 0x10;
-        mcp_conv = false;
-        uint32_t r0 = mcp.results;
-        run_ms(2500);
-        ok(mcp.results - r0 >= 2 && mcp.ok, "config lost (power glitch): set again, results continue");
-        // chip missing
-        mcp_present = false;
-        run_ms(2200);
-        ok(!mcp.ok && !(ir(0) & ST_MCP) && ir(7) == 0 && ir(1) == 0 && ir(19) == 0,
-           "MCP3424 gone: status bit 0 off, fresh tanks 'no reading', S5V 0");
-        mcp_present = true;
-        mcp_data = 0;
+        double v = 0;
+        ok(sscanf(a, "A S5V %lf", &v) == 1 && fabs(v - 5.0) < 0.002 && strstr(a, "SIG2") && strstr(a, "ADC ok"),
+           "A? prints volts");
+        // a 100 ms stall (a flash write): one round, then on; no burst to catch up
+        unsigned a2 = adc_reads;
+        T_us += 100000;
+        board_poll();
+        board_poll();
+        OKF(adc_reads - a2 == 3, "100 ms stall: one round on the next pass, no catch-up burst (%u reads)",
+            adc_reads - a2);
         fresh_tanks(2);
-        ok(mcp.ok && (ir(7) & FS_OK), "back: readings return");
+        ok(ir(7) & FS_OK, "readings go on");
         // S5V tripped (F1): no ratio
         s5v = 0.3;
-        set_conn(1, s5v);
+        set_conn(2, s5v);
         fresh_tanks(2);
         ok((ir(0) & ST_S5V) && !(ir(7) & FS_OK) && ir(1) == 0, "S5V at 0.3 V: status bit 5, no reading");
         s5v = 5.0;
-        set_conn(1, s5v);
+        set_conn(2, s5v);
+        set_head(0, 60.0);
     }
 
     // =====================================================================
@@ -396,7 +391,7 @@ int main(void) {
         double want_vol = 60.0 / 127.0 * 340.0;
         OKF(abs(ir(1) - (int)lround(want_vol)) <= 1 && abs(ir(2) - (int)lround(60.0 / 127.0 * 1000.0)) <= 1,
             "volume %u (want %.0f), percent %u (0.1 units, default table 127 mm = 34.0 gal)", ir(1), want_vol, ir(2));
-        double ratio = 0.1 + 0.8 * 60.0 * 9.80665 / 5000.0;
+        double ratio = 0.1 + 0.8 * 60.0 * 9.80665 / 6000.0;
         OKF(abs(ir(5) - (int)lround(ratio * 10000)) <= 1 && abs(ir(6) - (int)lround(ratio * 5000)) <= 1,
             "ratio %u (want %.0f), signal %u mV", ir(5), ratio * 10000, ir(6));
         ok(ir(7) == FS_OK && ir(15) == FS_OK, "both tanks status = reading OK (tilt-corrected, level)");
@@ -404,12 +399,13 @@ int main(void) {
             ir(9), ir(10), irs(11));
         // ratiometric: the supply moves, the reading doesn't
         s5v = 4.8;
-        set_conn(1, s5v);
+        set_conn(2, s5v);
         set_head(0, 60.0);
         fresh_tanks(6);
-        OKF(abs(irs(4) - 600) <= 1 && ir(19) == 4800, "S5V 4.8 V: head still %d (ratiometric)", irs(4));
+        OKF(abs(irs(4) - 600) <= 1 && abs(ir(19) - 4800) <= 1, "S5V 4.8 V: head still %d (ratiometric)",
+            irs(4));
         s5v = 5.0;
-        set_conn(1, s5v);
+        set_conn(2, s5v);
         set_head(0, 60.0);
         // averaging: a step shows in steps of 1/4
         fresh_tanks(6);
@@ -455,7 +451,7 @@ int main(void) {
         ok(strcmp(usbq("CAL 1 11 5"), "OK\n") != 0 && strcmp(usbq("CAL 3 1 5"), "OK\n") != 0, "CAL out of range: ERR");
         // zero
         set_head(0, 0.0);
-        set_conn(3, 0.45);                      // a sensor that reads 0.45 V empty
+        set_conn(0, 0.45);                      // a sensor that reads 0.45 V empty
         fresh_tanks(5);
         OKF(irs(4) < -50, "sensor with a 0.45 V zero reads %d (below 0)", irs(4));
         ok(strcmp(usbq("ZERO 1"), "OK\n") == 0 && hold[18 + 2] == 900, "ZERO 1: zero = 0.0900");
@@ -464,7 +460,7 @@ int main(void) {
         mb_write1(18 + 2, 1000);
         ok(mb_write1(11, CMD_ZERO_2) == 0 && hold[44 + 2] == 1000, "command 3: zero tank 2 (it is empty)");
         // a missing sensor
-        set_conn(3, 0.0);
+        set_conn(0, 0.0);
         fresh_tanks(2);
         ok(ir(7) == 0 && ir(1) == 0 && ir(6) == 0, "sensor 1 unplugged (0 V): status 0, volume 0");
         ok(mb_write1(11, CMD_ZERO_1) == 3, "zeroing a missing sensor: exception 03");
@@ -573,7 +569,7 @@ int main(void) {
         set_head(0, 90.0);
         fresh_tanks(5);
         ok((ir(7) & FS_HELD) && abs(irs(3) - 500) <= 2, "pumping: held");
-        set_conn(3, 0.0);       // one reading with the sensor unplugged
+        set_conn(0, 0.0);       // one reading with the sensor unplugged
         fresh_tanks(1);
         ok(!(ir(7) & FS_OK) && ir(1) == 0, "sensor 1 unplugged while held: no reading");
         set_head(0, 90.0);
@@ -1016,7 +1012,7 @@ int main(void) {
         }
         ok(mb_write1(11, CMD_DEFAULTS) == 0 && memcmp(hold, hold_default, sizeof hold) == 0, "command 99: defaults");
         run_ms(2100);
-        ok(fs->hold[18 + 1] == 5000 && fs->hold[16] == 100 && fs->hold[17] == 0, "defaults saved");
+        ok(fs->hold[18 + 1] == 6000 && fs->hold[16] == 100 && fs->hold[17] == 0, "defaults saved");
     }
 
     printf("\n%d checks, %d failed\n", checks, fails);

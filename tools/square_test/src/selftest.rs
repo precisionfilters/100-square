@@ -449,13 +449,12 @@ fn fresh2_status_check(d: &[bool], i: &fresh2::Inputs) -> Step {
             return Err(format!("S5V {} mV but status bit 5 (S5V outside 4.5-5.5 V) is {}", v, i.flag(5)));
         }
     } else if i.flag(5) {
-        return Err("status bit 5 (S5V) set while the MCP3424 is not answering".into());
+        return Err("status bit 5 (S5V) set before the ADC has a reading".into());
     }
     Ok(format!(
-        "status {:#04x}, S5V {} mV, AUX {} mV, pitch {:+.2}\u{b0}, roll {:+.2}\u{b0}, motion {} mg",
+        "status {:#04x}, S5V {} mV, pitch {:+.2}\u{b0}, roll {:+.2}\u{b0}, motion {} mg",
         i.status,
         i.s5v_mv,
-        i.aux_mv,
         i.pitch_deg(),
         i.roll_deg(),
         i.motion_mg

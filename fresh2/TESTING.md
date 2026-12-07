@@ -10,7 +10,7 @@ resistors) on J1, so everything can be checked on the bench. Circuits:
 
 ## Before power
 
-- [ ] U6 (MCP3424) and U7 (SCL3300): no bridges between pins (loupe); every
+- [ ] U7 (SCL3300): no bridges between pins (loupe); every
       pin wetted. U7's ground pads 1, 3, 11, 12 all read 0 ohm to GND.
 - [ ] Ohmmeter, J6 pin 4 to J7 pin 4: 0 ohm (the 12 V pass-through); J6
       pin 4 to GND: open.
@@ -25,9 +25,11 @@ resistors) on J1, so everything can be checked on the bench. Circuits:
 - [ ] D90 PWR (if fitted) lights; with USB only and no 12 V it stays off.
 - [ ] 5.0 V / VSYS 4.7 V / 3V3 3.3 V as in step C3.
 - [ ] S5V (J3 pin 1), no sensors plugged in: within 50 mV of the 5 V rail
-      (with sensors, F1's few ohms drop 25-150 mV more: fine, it cancels).
+      (with sensors, F1's few ohms drop 20-60 mV more: fine, it cancels).
 - [ ] J1 pins 1, 3: V+ (12 V less D80's 0.4 V). U2 pin 10 the same; pin 9 0 V.
-- [ ] U6 pin 6: 3.3 V. U7 pins 4 and 9: 3.3 V.
+- [ ] U7 pins 4 and 9: 3.3 V. Pico pin 35 (ADC_VREF): 3.3 V.
+- [ ] GP28 (Pico pin 34): S5V x 0.524, about 2.62 V; GP26 / GP27 (pins 31,
+      32) about 0 V with nothing on J3 / J4.
 
 ## Level LEDs (with firmware)
 
@@ -61,26 +63,34 @@ A test panel on J1: six LEDs (red, green, red, red, green, red) each from V+
 A bench supply (or a 10k pot across 5 V and GND) in place of a sensor, on
 J3 pin 2 (GND pin 3):
 
-`A?` prints the volts at the connectors (the firmware multiplies by 3 for
-the dividers) and the raw codes; `W?` the fresh tanks.
+`A?` prints the volts at the connectors (the firmware scales by 42/22 for
+the dividers, taking the ADC's reference as 3.30 V) and the mean codes;
+`W?` the fresh tanks. One reading a second.
 
-- [ ] `A?` ends `MCP3424 ok` (0x68 answers; input 0 bit 0).
-- [ ] CH1 (S5V / 3) at U6 pin 1: 1.65-1.70 V on the meter; `A?` S5V is the
-      meter's J3 pin 1 within 0.5 %.
-- [ ] 0.50 V on SENSOR 1: CH3 (U6 pin 11) reads 0.167 V and `A?` SIG1
-      0.500; 4.50 V: 1.500 V and 4.500; `W?` ratio = SIG / S5V of the meter's
-      readings within 0.5 %.
-- [ ] The same on SENSOR 2 (CH4, U6 pin 13, `A?` SIG2) and AUX (CH2, U6
-      pin 3, `A?` AUX).
-- [ ] 5 V straight onto a signal pin: 1.67 V at U6, nothing warm; `W?` shows
-      that tank's status without bit 0 (a ratio over 0.95 reads as a faulty
-      sensor) and `A?` still `MCP3424 ok`.
-- [ ] Readings steady to a few counts (`A?` codes) with the input fixed.
+- [ ] `A?` ends `ADC ok` (input 0 bit 0) a second after start-up.
+- [ ] `A?` S5V is the meter's J3 pin 1 within 2 % (the Pico's 3.3 V
+      reference is not exact; the ratio doesn't depend on it).
+- [ ] 0.50 V on SENSOR 1: GP26 (Pico pin 31) reads 0.262 V and `A?` SIG1
+      about 0.500; 4.50 V: 2.357 V and about 4.500; `W?` ratio = SIG / S5V
+      of the meter's readings within 2 % (the 1 % dividers' mismatch, which
+      calibration removes); note the error.
+- [ ] The same on SENSOR 2 (GP27, Pico pin 32, `A?` SIG2).
+- [ ] 5 V straight onto a signal pin: 2.62 V at the Pico pin, nothing warm;
+      `W?` shows that tank's status without bit 0 (a ratio over 0.95 reads
+      as a faulty sensor).
+- [ ] Readings steady to about a count (`A?` codes) with the input fixed.
 - [ ] The whole chain, board flat, `ZERO T` done, sensor position 0: 0.50 V
-      on SENSOR 1, `ZERO 1`, `W?` depth 0.0; then 1.00 V (ratio 0.200, 625
-      Pa): depth 63.7 mm, vol 17.1 (default table, 127 mm = 34.0 gal).
-- [ ] A real sensor at the tank fitting: about 0.5 V empty, about +1.0 V for
-      5 in (127 mm, 1.24 kPa) of water on a 0-5 kPa unit.
+      on SENSOR 1 (S5V 5.00 V), `ZERO 1`, `W?` depth 0.0; then 1.00 V (ratio
+      0.200: 750 Pa on the default 6000 Pa full scale): depth 76.5 mm,
+      vol 20.5 (default table, 127 mm = 34.0 gal).
+- [ ] A potted ABP sensor, cable checked with the ohmmeter first (it isn't
+      reverse-polarity protected), port open: `A?` SIG about 0.5 V
+      (0.1 x S5V); blow gently into its tube: the reading rises. At the tank
+      fitting: about +0.83 V for 5 in (127 mm, 1.24 kPa) of water.
+- [ ] Its vent: pinch the vent tube shut and warm the potted sensor in
+      your hand for a minute: the reading drifts. Let go: it snaps back,
+      which shows the tube is open to the vent hole. With the tube open,
+      warming the sensor barely moves the reading.
 
 ## Tilt (with firmware)
 
@@ -132,8 +142,8 @@ Common step C7 (12 V input, RS485), on J6 pin 4. Then:
       heats (the 5 V module may hit its 0.5 A limit first): either way it
       must answer again within a few seconds. Remove: S5V returns within a
       minute.
-- [ ] **N3, sensor wires swapped** (5 V onto pin 2): CH3 reads 1.67 V, no
-      damage.
+- [ ] **N3, sensor wires swapped** (5 V onto pin 2): GP26 reads 2.62 V, no
+      damage (on the board; an ABP wired wrong can be damaged).
 - [ ] **N4, an OUT on GND** (J1 pin 5 to pin 6) with OUT1 on: nothing flows,
       nothing warm.
 - [ ] **N4, J1 V+ on GND** (pin 1 to pin 2), supply limited to 2 A: F80

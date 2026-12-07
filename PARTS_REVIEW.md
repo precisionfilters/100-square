@@ -142,17 +142,17 @@ resistors x 4, 10k 0.1 % x 2, CT dividers 10k 1 % x 2 and 15k 1 % x 2, 22k, 3k3,
 3 x P6KE68A TVS, nine 10R, nine BAT46 clamps and one 4k7 pair, and six more 1287-ST tabs for
 the channels. See `dc3/bom_dc3.csv`.
 
-**fresh2-only parts** (the tank sensors' front end and the tilt sensor):
-MCP3424-E/SL (18-bit 4-channel I2C ADC, SOIC-14, address 0x68 with Adr0 /
-Adr1 to GND; the MCP3428 has the same pins but only 16 bits, and the
-firmware uses 18-bit conversions), Murata SCL3300-D01 (3-axis
+**fresh2-only parts** (the tank sensors' front end and the tilt sensor;
+the sensors read on the Pico's ADC, no MCP3424 since 2026-12-07):
+Murata SCL3300-D01 (3-axis
 inclinometer, DFL-12, MSL3: bake it if the bag has been open, no conformal
 coating near it; nothing else does its job in a hand-solderable package),
-4 x 20k 1 % and 4 x 10k 1 % metal film (the /3 dividers: the ratio sets the
-reading, so 1 % or better; the kit's 10k is not enough unless it is 1 %),
-2 x 4k7 (I2C pull-ups; 2k2-10k work), a Bourns MF-R010 PTC (sensor 5 V),
-three JST XH 3-pin and one 2-pin connector, and four 100n X7R MLCCs at the
-SCL3300's pins. Its 47k, 3V3 Zener and the other 100n come from the kit.
+3 x 20k 1 % and 3 x 22k 1 % metal film (the x 22/42 dividers into the ADC:
+the ratio sets the reading, so 1 % or better), a Bourns MF-R010 PTC
+(sensor 5 V), two JST XH 3-pin and one 2-pin connector, and four 100n X7R
+MLCCs at the SCL3300's pins. Its 47k, 3V3 Zener and the other 100n come
+from the kit. Off the board: two Honeywell ABPDANT060MGAA5 pressure
+sensors (ABP3 equivalent fits), potted with a vent tube.
 See `fresh2/bom_fresh2.csv`.
 
 **lps1-only parts** (the linear supply; none of them replaceable by a kit

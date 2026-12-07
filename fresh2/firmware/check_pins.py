@@ -10,14 +10,14 @@ Checks:
   1. Every `#define NAME <GP>  // <NET>` pin in main.c: the board puts NET on
      that GP's Pico pin.
   2. Every signal net on the Pico's header is used by the firmware.
-  3. Each pin can do the job the firmware gives it on the RP2040 (SPI0, I2C0,
-     PWM on every OUT pin, no two OUT pins on the same PWM channel); nothing
-     on GP23-25 or GP29 (not on the header).
+  3. Each pin can do the job the firmware gives it on the RP2040 (SPI0, ADC
+     on GP26-28, PWM on every OUT pin, no two OUT pins on the same PWM
+     channel); nothing on GP23-25 or GP29 (not on the header).
   4. The OUT-SINK bank: OUT_PINS[n-1] is OUTn's pin; the board's DRVn goes to
      ULN2803A U2 input n, whose output (pin 19 - n) is OUTn on J1 pin 2n + 3;
      U2's GND (9) and COM (10, V+) are right.
-  5. The MCP3424 channel of S5V, SENSOR 1 / 2 and AUX matches U6's pins and
-     the dividers.
+  5. The ADC input of SENSOR 1 / 2 and S5V (CH_* = GP - 26) matches the
+     board's divider rows (ADC_SIG), and both sides use 20k over 22k.
   6. The SCL3300 (U7) gets SCK, MOSI, MISO and CSB on its own SCK, MOSI,
      MISO and CSB pins (datasheet pins 8, 7, 6, 5).
 Exit code 0 when everything matches.
@@ -39,9 +39,7 @@ PICO_GP = {1: 0, 2: 1, 4: 2, 5: 3, 6: 4, 7: 5, 9: 6, 10: 7, 11: 8, 12: 9, 14: 10
 POWER = {"GND", "3V3", "VSYS", "VBUS", "+5V", "AGND"}
 # RP2040 functions (datasheet, GPIO function table)
 SPI0 = {"SCK": {2, 6, 18, 22}, "TX": {3, 7, 19}, "RX": {0, 4, 16}}
-I2C0 = {"SDA": {0, 4, 8, 12, 16, 20, 24, 28}, "SCL": {1, 5, 9, 13, 17, 21, 25, 29}}
-# MCP3424 package pin -> channel (CHn+; CHn- is the next pin, to GND)
-MCP3424_CH = {1: 1, 3: 2, 11: 3, 13: 4}
+ADC_GP = {26: 0, 27: 1, 28: 2}   # GPIO -> ADC input (29 is VSYS / 3 on the Pico)
 N_OUT = 8
 
 problems = []
@@ -63,7 +61,7 @@ def need(cond, msg):
 # ---- board file ---------------------------------------------------------------------
 warnings.filterwarnings("ignore", category=SyntaxWarning)   # "\P" in the board file's docstring
 tree = ast.parse(open(BOARD, encoding="utf-8").read())
-TABLES = {"PICO_LEFT", "PICO_OUT", "PICO_RIGHT", "uln", "j1", "DIV_X", "DIV_SIG"}
+TABLES = {"PICO_LEFT", "PICO_OUT", "PICO_RIGHT", "uln", "j1", "ADC_ROWS", "ADC_SIG"}
 
 
 def target_in_tables(t):
@@ -108,7 +106,8 @@ pico = {}
 for side in ("PICO_LEFT", "PICO_RIGHT"):
     for pin, net in ns[side].items():
         pico[PICO_GP[pin]] = net
-div_sig = ns["DIV_SIG"]
+adc_sig = ns["ADC_SIG"]
+board_src = open(BOARD, encoding="utf-8").read()
 
 # ---- firmware -------------------------------------------------------------------------
 src = open(FW, encoding="utf-8").read()
@@ -145,9 +144,9 @@ need(fw_num["TILT_SCK"] in SPI0["SCK"], f"GP{fw_num['TILT_SCK']} can be SPI0 SCK
 need(fw_num["TILT_MOSI"] in SPI0["TX"], f"GP{fw_num['TILT_MOSI']} can be SPI0 TX (MOSI)")
 need(fw_num["TILT_MISO"] in SPI0["RX"], f"GP{fw_num['TILT_MISO']} can be SPI0 RX (MISO)")
 need("spi0" in src and "TILT_SPI spi0" in src, "the firmware uses spi0")
-need(fw_num["I2C_SDA"] in I2C0["SDA"], f"GP{fw_num['I2C_SDA']} can be I2C0 SDA")
-need(fw_num["I2C_SCL"] in I2C0["SCL"], f"GP{fw_num['I2C_SCL']} can be I2C0 SCL")
-need("i2c0" in src, "the firmware uses i2c0")
+for name in ("SIG1_PIN", "SIG2_PIN", "S5V_PIN"):
+    need(fw_num[name] in ADC_GP, f"{name} GP{fw_num[name]} is an ADC input")
+need("adc_gpio_init(AIN_PINS[ch])" in src, "the firmware sets the ADC pins up as analog inputs")
 pwm_ch = {}
 for n in range(1, N_OUT + 1):
     gp = fw_num.get(f"OUT{n}_PIN")
@@ -177,16 +176,18 @@ for n in range(1, N_OUT + 1):
 need(uln.get("9") == "GND" and uln.get("10") == "V+", "U2 pin 9 GND, pin 10 (COM, clamp diodes) = V+")
 need(j1.get("1") == "V+" and j1.get("3") == "V+", "J1 pins 1 and 3 = V+ (the LEDs' supply)")
 
-print("5. MCP3424 channels")
-u6 = part_nets("U6")
-ch_net = {}
-for pin, chan in MCP3424_CH.items():
-    ad = u6[str(pin)]
-    ch_net[chan] = div_sig[int(ad[2:])]
-need(u6["9"] == "GND" and u6["10"] == "GND" and "MCP_ADDR 0x68" in src, "Adr0 / Adr1 to GND: address 0x68")
-for name, net in (("CH_S5V", "S5V"), ("CH_SIG1", "SIG1"), ("CH_SIG2", "SIG2"), ("CH_AUX", "SIG3")):
-    chan = ch[name] + 1
-    need(ch_net.get(chan) == net, f"{name} = CH{chan} -> {ch_net.get(chan)} (want {net})")
+print("5. ADC inputs")
+ap = re.search(r"AIN_PINS\[N_AIN\]\s*=\s*\{([^}]*)\}", src)
+ain_pins = [x.strip() for x in ap.group(1).split(",")]
+for name, pin_name, net in (("CH_SIG1", "SIG1_PIN", "SIG1"), ("CH_SIG2", "SIG2_PIN", "SIG2"),
+                            ("CH_S5V", "S5V_PIN", "S5V")):
+    gp = fw_num[pin_name]
+    ad = pico.get(gp, "")
+    row_net = adc_sig.get(int(ad[2:])) if ad.startswith("AD") else None
+    need(ch[name] == ADC_GP.get(gp) and ain_pins[ch[name]] == pin_name and row_net == net,
+         f"{name} = ADC input {ch[name]} = {pin_name} GP{gp} = {ad} <- divider row of {row_net} (want {net})")
+need("DIV_GAIN (42.0 / 22.0)" in src and '"20k"' in board_src and '"22k"' in board_src,
+     "divider gain 42 / 22 in the firmware; 20k over 22k on the board")
 
 print("6. SCL3300 SPI pins")
 u7 = part_nets("U7")

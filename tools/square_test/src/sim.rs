@@ -294,13 +294,12 @@ fn level16_after_write(b: &mut RegisterBank) {
 /// What the simulated fresh2's sensors see. The ratios (SIG / S5V, 0.0001)
 /// put about 90 mm of water over sensor 1 and 30 mm over sensor 2 with the
 /// default zero and full scale (24.1 and 8.0 gal on the default fill table).
-pub const FRESH2_RATIO: [u16; boards::fresh2::TANKS] = [2412, 1471];
+pub const FRESH2_RATIO: [u16; boards::fresh2::TANKS] = [2177, 1392];
 /// SCL3300 angle X, Y, Z (0.01 deg): with the default axes and no zero, pitch
 /// +1.52 deg (past the near band: OUT6 on) and roll -0.38 deg (between the
 /// bands: OUT1 blinks). Command 1 makes both level (OUT2, OUT5).
 pub const FRESH2_ANGLES: [i16; 3] = [152, -38, 8985];
 pub const FRESH2_S5V_MV: u16 = 5020;
-pub const FRESH2_AUX_MV: u16 = 1234;
 /// SCL3300 temperature, 0.1 deg C, and motion, mg peak to peak.
 pub const FRESH2_TEMP: i16 = 235;
 pub const FRESH2_MOTION: u16 = 3;
@@ -394,9 +393,7 @@ fn fresh2_after_write(b: &mut RegisterBank) {
         let at = tank_input(k, 0) as usize;
         b.input[at..at + TANK_INPUTS as usize].copy_from_slice(&q.encode());
     }
-    b.input[INPUT_STATUS as usize] = ST_MCP | ST_SCL | if tilted { ST_TILT } else { 0 };
-    b.input[INPUT_AUX_MV as usize] = FRESH2_AUX_MV;
-    b.input[INPUT_AUX_RATIO as usize] = u16_of(FRESH2_AUX_MV as f64 * 10000.0 / FRESH2_S5V_MV as f64);
+    b.input[INPUT_STATUS as usize] = ST_ADC | ST_SCL | if tilted { ST_TILT } else { 0 };
     b.input[INPUT_S5V_MV as usize] = FRESH2_S5V_MV;
     b.input[INPUT_PITCH as usize] = pitch as u16;
     b.input[INPUT_ROLL as usize] = roll as u16;

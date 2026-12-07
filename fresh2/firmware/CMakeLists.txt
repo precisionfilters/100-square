@@ -19,7 +19,7 @@ add_executable(fresh2 main.c ${SERIES_FW}/modbus_rtu.c)
 target_include_directories(fresh2 PRIVATE ${SERIES_FW})
 pico_generate_pio_header(fresh2 ${SERIES_FW}/rs485_uart.pio)
 target_link_libraries(fresh2 pico_stdlib hardware_pio hardware_flash hardware_watchdog
-    hardware_i2c hardware_spi hardware_pwm)
+    hardware_adc hardware_spi hardware_pwm)
 
 # USB serial only, and a recognisable name in Device Manager / list_ports
 pico_enable_stdio_usb(fresh2 1)

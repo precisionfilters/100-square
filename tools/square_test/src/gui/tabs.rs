@@ -1545,9 +1545,6 @@ fn fresh2_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
             None => "--".into(),
         });
         ui.end_row();
-        ui.label("AUX (J8)").on_hover_text("spare input: mV at the connector (input 17) and AUX / S5V (input 18)");
-        ui.label(i.map_or("--".into(), |x| format!("{} mV, ratio {:.4}", x.aux_mv, x.aux_ratio_value())));
-        ui.end_row();
         ui.label("S5V (sensor supply)").on_hover_text("input 19; should be 4.5-5.5 V");
         let s5v = i.map_or("--".into(), |x| format!("{:.3} V", x.s5v_mv as f64 / 1000.0));
         if flag(5) == Some(true) {
@@ -1816,7 +1813,7 @@ fn fresh2_tab(ui: &mut Ui, b: &mut BoardEntry, acts: &mut Vec<Action>) {
             fresh2::CMD_DEFAULTS,
             "Load default settings",
             "Every setting back to its default (saved): axes +X / +Y, tilt and tank zeros, fill tables \
-             (0 mm = 0, 127 mm = 34.0), LED mode and bands, both tanks in use with 0-5 kPa sensors.",
+             (0 mm = 0, 127 mm = 34.0), LED mode and bands, both tanks in use with 0-60 mbar (6 kPa) sensors.",
         );
     });
 }

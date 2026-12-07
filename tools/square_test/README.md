@@ -146,7 +146,7 @@ Board specifics:
   ratio SIG / S5V with the zero, signal mV, readings) and its 8 status lamps;
   the tilt grid (pitch / roll with the axes and tilt limit, angles X / Y / Z
   before the zero with the zero, motion against its threshold, temperature,
-  the SCL3300 STATUS with its set bits named, AUX mV and ratio, S5V, red
+  the SCL3300 STATUS with its set bits named, S5V, red
   outside 4.5-5.5 V) and the board's 8 status lamps (pump and moving from
   discrete 0 / 1). The level panel drawn as on tilt6 (D4 top, D1 / D3 left /
   right, the greens in the middle, D6 bottom; blinking outputs flash), a row

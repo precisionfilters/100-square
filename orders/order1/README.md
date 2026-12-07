@@ -87,7 +87,7 @@ yet; the gerbers and BOMs exist for every board.
 | tc4 | 2.2, host-tested, builds | ready | |
 | ui2 | 2.0, host-tested, builds | ready | LCD bought separately |
 | level16 | 1.0, host-tested, builds | nets traced (CHECKLIST row 7) | replaces level8 (2026-12-07); not in the cart yet |
-| fresh2 | 1.0, host-tested, builds | nets traced (row 7); MCP3424, SCL3300, 20k 1 % into PARTS_REVIEW | replaces tank5 (2026-12-07); not in the cart yet; SCL3300 hand-soldered |
+| fresh2 | 1.0, host-tested, builds | nets traced (row 7); SCL3300, 20k / 22k 1 % into PARTS_REVIEW; MCP3424 dropped (Pico ADC), sensors Honeywell ABP | replaces tank5 (2026-12-07); not in the cart yet; SCL3300 hand-soldered |
 | tilt6 | none needed | nets traced (row 7); pick the 10 mm LEDs | level panel on fresh2's OUT-SINK bank; not in the cart yet |
 | bat1 | 1.1, host-tested, builds | ready | 200 A / 75 mV shunt bought separately |
 | relay4 | none needed | ready | |

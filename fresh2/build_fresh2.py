@@ -5,12 +5,13 @@ trailer. Split from tank5 (2026-12-07): the holding tanks' probes went to
 level16, this board kept the pressure, tilt and pump parts.
 
   - J3 / J4 SENSOR 1 / 2 (JST XH 3-pin: 5 V, signal, GND): 0.5-4.5 V
-    pressure sensors on the fresh tanks' bottom fittings. J8 AUX: the same,
-    with a pull-up footprint (R32, not fitted) for a resistive sender.
-    Each signal is divided by 3 (20k over 10k) into U6, an MCP3424 (4-channel
-    18-bit I2C ADC, I2C0 GP20/GP21); its 4th channel reads the sensor supply
-    (S5V) the same way, so ratiometric sensors cancel the supply. F1 (PTC,
-    0.1 A) feeds the sensors from +5V.
+    ratiometric pressure sensors (Honeywell ABP, liquid media, potted on
+    their leads) on the fresh tanks' bottom fittings. Each signal is scaled
+    by 22/42 (20k over 22k, 100n at the pin) into the Pico's own ADC (GP26,
+    GP27); GP28 reads the sensor supply (S5V) the same way, so ratiometric
+    sensors cancel the supply and the ADC's reference. F1 (PTC, 0.1 A)
+    feeds the sensors from +5V. (No AUX input and no MCP3424 since
+    2026-12-07: nothing used the spare channel.)
   - U7 SCL3300 inclinometer (SPI0 GP2-5): pitch and roll, for the tanks and
     for the level LEDs.
   - J1 LEVEL LEDS (standard OUT-SINK bank, left edge): U2 ULN2803A from
@@ -57,7 +58,6 @@ CP5 = ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm")
 ZV = ("Diode_THT", "D_DO-35_SOD27_P2.54mm_Vertical_AnodeUp")
 JST2 = ("Connector_JST", "JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical")
 JST3 = ("Connector_JST", "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical")
-SOIC14 = (RVS, "SOIC-14_3.9x8.7mm_P1.27mm_HandSolder")
 SCL = (RVS, "Murata_SCL3300_DFL-12_8.6x7.6mm_P1.0mm_HandSolder")
 HOLE = ("MountingHole", "MountingHole_3.2mm_M3")
 
@@ -68,9 +68,11 @@ PICO_LEFT = {4: "SCK", 5: "MOSI", 6: "MISO", 7: "CSB"}
 PICO_OUT = {1: 20, 2: 19, 3: 17, 4: 16, 5: 15, 6: 14, 7: 12, 8: 11}
 for n, p in PICO_OUT.items():
     PICO_LEFT[p] = f"DRV{n}"
-# right column: RS485 (GP16-18), I2C0 to the MCP3424 (GP20 SDA, GP21 SCL),
-# pump input (GP22)
-PICO_RIGHT = {21: "DE485", 22: "RX485", 24: "TX485", 26: "SDA", 27: "SCL", 29: "PUMP"}
+# right column: RS485 (GP16-18), pump input (GP22), the ADC inputs: GP26
+# (pin 31) sensor 1, GP27 (32) sensor 2, GP28 (34) the sensor supply; AGND
+# (33) is ground, ADC_VREF (35) stays on the Pico's own filtered 3.3 V
+PICO_RIGHT = {21: "DE485", 22: "RX485", 24: "TX485", 29: "PUMP",
+              31: "AD1", 32: "AD2", 34: "AD3"}
 pico_nets = {str(p): "GND" for p in (3, 8, 13, 18, 23, 28, 33, 38)}
 for p, nn in list(PICO_LEFT.items()) + list(PICO_RIGHT.items()):
     pico_nets[str(p)] = nn
@@ -88,9 +90,9 @@ j1["1"] = j1["3"] = "V+"
 for n in range(1, 9):
     j1[str(2 * n + 3)] = f"OUT{n}"
 
-# ---- pressure sensors, AUX, pump: bottom edge --------------------------------
+# ---- pressure sensors, pump: bottom edge -----------------------------------
 SENS_Y = 93.0                                   # XH pin row
-SENS_X = {"J3": 20.0, "J4": 34.0, "J8": 48.0}   # pin 1 of each: 14 mm apart, 3 mm finger room
+SENS_X = {"J3": 20.0, "J4": 34.0}               # pin 1 of each: 14 mm apart, 3 mm finger room
 PUMP_X = 62.0
 
 PARTS = [
@@ -99,28 +101,11 @@ PARTS = [
     # -> F80 PTC -> D80 1N5822: ../lib/pico_rs485_block.py
     ("J1", IDC20, "LEVEL LEDS", (6.9, 54.53), 180, j1),
     ("U2", DIP18, "ULN2803A", (33.5, 52.0), 180, uln),
-    # pressure / AUX front end, along the bottom edge: each input divided by
-    # 3 (20k over 10k, one column per channel above its connector) into U6,
-    # an MCP3424 on 3.3 V. No input caps: the 20k and the MCP3424's 267 ms
-    # integration filter it.
-    # U6 turned 180: SDA / SCL (7, 8) on top toward the Pico, the inputs
-    # toward the dividers: SENSOR 1 / 2 on CH3 / CH4 (left side), AUX / 5 V on
-    # CH2 / CH1 (round the bottom to the right side)
-    ("U6", SOIC14, "MCP3424", (48.26, 66.04), 180,          # centre on the 0.254 mm grid
-     {"1": "AD4", "2": "GND", "3": "AD3", "4": "GND", "5": "GND", "6": "3V3",
-      "7": "SDA", "8": "SCL", "9": "GND", "10": "GND",
-      "11": "AD1", "12": "GND", "13": "AD2", "14": "GND"}),
-    ("C6", CD3, "100n", (54.0, 64.6), 90, {"1": "3V3", "2": "GND"}),
-    ("R20", RV, "4k7", (57.4, 64.0), 90, {"1": "3V3", "2": "SDA"}),
-    ("R21", RV, "4k7", (57.4, 70.5), 90, {"1": "3V3", "2": "SCL"}),
-    # sensor supply: +5V -> F1 (PTC 0.1 A hold) -> S5V on J3 / J4 / J8 pin 1
+    # sensor supply: +5V -> F1 (PTC 0.1 A hold) -> S5V on J3 / J4 pin 1
     ("F1", CD5, "MF-R010", (63.5, 79.0), 0, {"1": "+5V", "2": "S5V"}),
     ("C11", CD3, "100n", (72.5, 79.0), 0, {"1": "S5V", "2": "GND"}),
     ("J3", JST3, "SENSOR 1", (SENS_X["J3"], SENS_Y), 0, {"1": "S5V", "2": "SIG1", "3": "GND"}),
     ("J4", JST3, "SENSOR 2", (SENS_X["J4"], SENS_Y), 0, {"1": "S5V", "2": "SIG2", "3": "GND"}),
-    ("J8", JST3, "AUX", (SENS_X["J8"], SENS_Y), 0, {"1": "S5V", "2": "SIG3", "3": "GND"}),
-    # resistive sender on AUX (e.g. propane): fit a pull-up here (not fitted)
-    ("R32", RV, "DNP", (56.5, 85.0), 0, {"1": "S5V", "2": "SIG3"}),
     # pump-running input: 12 V -> 47k -> 3V3 Zener + 100n -> GP22 (as io16's IN)
     ("J9", JST2, "PUMP", (PUMP_X, SENS_Y), 0, {"1": "PUMP_IN", "2": "GND"}),
     ("D1", ZV, "3V3", (63.5, 85.0), 0, {"1": "PUMP", "2": "GND"}),
@@ -145,14 +130,21 @@ PARTS = [
     ("H3", HOLE, "M3", (4.0, H - 4.0), 0, {}),
     ("H4", HOLE, "M3", (W - 4.0, H - 4.0), 0, {}),
 ]
-# sensor dividers: one column per MCP3424 channel, SIG -> 20k -> ADn -> 10k
-# -> GND, pins along y (signal at the bottom, by the connectors)
-DIV_X = {1: 23.0, 2: 28.5, 3: 34.0, 4: 39.5}
-DIV_SIG = {1: "SIG1", 2: "SIG2", 3: "SIG3", 4: "S5V"}
-for k, x in DIV_X.items():
+# ADC front end, right of the Pico beside its ADC pins: one row per input,
+# 22k (ADn to GND) | 20k (SIG to ADn), and the 100n at ADn just below, so
+# the high-impedance node is a few mm long; the long runs from the
+# connectors carry the sensors' own low-impedance outputs. Top row GP28 (the
+# sensor supply), then GP27 (sensor 2), GP26 (sensor 1), as the pins run.
+# 22/42: 4.5 V -> 2.36 V, 5.25 V -> 2.75 V, inside the ADC's 3.3 V; 12 V by
+# mistake on a signal pin is under 0.5 mA into the Pico's clamp.
+ADC_ROWS = {3: 17.8, 2: 23.3, 1: 28.8}          # ADn -> row y
+ADC_SIG = {1: "SIG1", 2: "SIG2", 3: "S5V"}
+ADC_X = 61.5                                    # the 22k's body (pad 1), clear of the Pico's courtyard
+for k, y in ADC_ROWS.items():
     PARTS += [
-        (f"R{39 + 2 * k}", RV, "20k", (x, 85.5), 90, {"1": DIV_SIG[k], "2": f"AD{k}"}),
-        (f"R{40 + 2 * k}", RV, "10k", (x, 80.1), 90, {"1": f"AD{k}", "2": "GND"}),
+        (f"R{40 + 2 * k}", RV, "22k", (ADC_X, y), 0, {"1": "GND", "2": f"AD{k}"}),
+        (f"R{39 + 2 * k}", RV, "20k", (ADC_X + 8.5, y), 180, {"1": ADC_SIG[k], "2": f"AD{k}"}),
+        (f"C{16 + k}", CD3, "100n", (ADC_X + 2.54, y + 2.8), 0, {"1": f"AD{k}", "2": "GND"}),
     ]
 # RS485 module socket, bus connectors and the 5 V supply (shared block)
 # bus-powered: 12 V + RS485 on one 4-pin JST-XH, daisy-chained; no 12 V tabs.
@@ -234,11 +226,10 @@ ground_spine("U7", ("1", "3", "11", "12"), (1.5,))
 # to the pads' outer ends and 0.1 mm past the body's ends in Y
 U7_BODY = (24.5, 25.0, 4.3, 4.4)
 shapes.append(("r", (0, 1), "__keepout__", U7_BODY, 0.0))
-ground_spine("U6", ("2", "4", "5", "9", "10", "12", "14"), (-1.905, 1.905))
 
 # the bottom-edge sensor front end and the SCL3300 first: short, local nets
 # that the long mux / select runs would otherwise wander through
-ROUTE_ORDER = ["AD2", "AD4", "AD1", "AD3", "SIG1", "SIG2", "SIG3", "S5V", "SDA", "SCL"]
+ROUTE_ORDER = ["AD3", "AD2", "AD1", "SIG1", "SIG2", "S5V"]
 ROUTE_ORDER += ["3V3@u7", "AEXTC", "DEXTC", "CSB", "MISO", "MOSI", "SCK"]
 ROUTE_ORDER += [f"OUT{n}" for n in range(1, 9)] + [f"DRV{n}" for n in range(1, 9)]
 ROUTE_ORDER += ["DE485", "RX485", "TX485"]           # the Pico -> RS485 module gap
@@ -258,7 +249,7 @@ for nn in ROUTE_ORDER:
 
 # ---------------------------------------------------------------- finish
 # no stitching vias through the silk notes: LEVEL PANEL table, J1's label, back notes,
-STITCH_KEEPOUT = [(69.5, 23.0, 90.5, 37.6), (0.5, 60.2, 10.3, 68.5), (3.5, 8.4, 32.5, 20.6),
+STITCH_KEEPOUT = [(71.0, 23.0, 92.0, 37.6), (0.5, 60.2, 10.3, 68.5), (3.5, 8.4, 32.5, 20.6),
                   (74.0, 1.6, 92.0, 7.6), (17.0, 86.8, 66.0, 89.8), (58.0, 68.2, 94.2, 75.0)]  # + top notes, sensor labels, back RS485 notes
 SILK_FILE = "silk_fresh2.py"
 exec(open(os.path.join(HERE, "..", "lib", "pcb_finish.py")).read())

@@ -16,7 +16,7 @@ tow7 (a wiring board), psu1 and lps1 (supplies) share only the outline and holes
 | [tc4/](tc4/) | TC4 v2: Pico, 8 outputs, 8 inputs, 4 type-K thermocouples, RS485 Modbus + USB | Layout + firmware 2.2 (host-tested); not built |
 | [ui2/](ui2/) | UI2 v2: Pico, one 20x4 display (16x2 / 20x2 / 16x4 by setting) behind a 74AHCT541, 8 LED outputs, 8 buttons, 2 encoders, RS485 Modbus + USB | Layout + firmware 2.0 (host-tested); not built |
 | [level16/](level16/) | Holding-tank levels: Pico, 16 conductive probes in two banks, up to 4 tanks, RS485 Modbus + USB. Replaces level8 | Layout + firmware 1.0 (host-tested); not built |
-| [fresh2/](fresh2/) | Fresh tanks and trailer level: Pico, 2 pressure sensors on an 18-bit ADC, tilt sensor, pump input, 8 outputs for a 6-LED level panel at the trailer front, RS485 Modbus + USB. Replaces tank5 (probes now on level16) | Layout + firmware 1.0 (host-tested); not built |
+| [fresh2/](fresh2/) | Fresh tanks and trailer level: Pico, 2 pressure sensors (Honeywell ABP, potted at the tank) on the Pico's ADC, tilt sensor, pump input, 8 outputs for a 6-LED level panel at the trailer front, RS485 Modbus + USB. Replaces tank5 (probes now on level16) | Layout + firmware 1.0 (host-tested); not built |
 | [bat1/](bat1/) | Battery monitor: one shunt, state of charge for a 12 V LiFePO4, 2 temperatures, 8 alarm outputs, RS485 Modbus + USB | Layout + firmware 1.1 (host-tested); not built |
 | [tilt6/](tilt6/) | Trailer level panel for fresh2: six 10 mm LEDs in a cross (bubble-level style), on a ribbon from fresh2's LED bank (no Pico) | Layout; not built |
 | [relay4/](relay4/) | 4 x 30 A relays (TE T9A) on an output bank, with pass-through | Layout; not built |
@@ -124,7 +124,7 @@ board's README has its own breakdown. The PCB counts as $6: 5 boards for $30.
 | [tc4](tc4/README.md) | about $94 | type-K probes, $10-15 each | MAX31855s ($26), Omega sockets ($40) |
 | [ui2](ui2/README.md) | about $39 | display + cable, about $23 | encoders, series core |
 | [level16](level16/README.md) | about $30 | probes, about $15 | series core |
-| [fresh2](fresh2/README.md) | about $70 | 2 pressure sensors, $25-60 each; level panel (tilt6) about $9 with its PCB | SCL3300 ($39), series core |
+| [fresh2](fresh2/README.md) | about $66 | 2 Honeywell ABP pressure sensors, potted, about $30-45 a tank; level panel (tilt6) about $9 with its PCB | SCL3300 ($39), series core |
 | [bat1](bat1/README.md) | about $29 | shunt, NTCs, fuses: about $26 | series core |
 | [tilt6](tilt6/README.md) | about $9 | ribbon, clear-lid box: about $18 | 10 mm LEDs |
 | [relay4](relay4/README.md) | about $30 | load receptacles | 4 relays ($18) |
