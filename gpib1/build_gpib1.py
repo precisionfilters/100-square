@@ -121,8 +121,9 @@ for p in range(18, 25):
 # 12 V tabs: blades along x, so the receptacles are pinched from above and
 # below; 13 mm apart, 6 mm grip room between them
 TAB_X, TAB_Y = 91.0, (34.0, 47.0)    # J5 +12V, J50 GND
-PSU_X, PSU_Y = 68.58, 38.1            # U4 pin 1; body toward the top edge
-CAP_Y = 43.18
+# 5 V supply in the lower right, away from the GPIB tracks (NET_KEEPOUT below)
+PSU_X, PSU_Y = 71.12, 71.12           # U4 pin 1; body toward the top edge
+CAP_Y = 76.2
 LED_X, LR_X = 2.286, 6.096            # left edge, beside the module
 
 PARTS = [
@@ -139,14 +140,14 @@ PARTS = [
     # 12 V in
     ("J5", QC_TAB, "+12V IN", (TAB_X, TAB_Y[0]), 90, {"1": "+12V_IN"}),
     ("J50", QC_TAB, "GND IN", (TAB_X, TAB_Y[1]), 90, {"1": "GND"}),
-    ("D1", D201V, "1N5822", (74.93, 27.94), 0, {"1": "VIN", "2": "+12V_IN"}),
+    ("D1", D201V, "1N5822", (85.09, 62.23), 0, {"1": "VIN", "2": "+12V_IN"}),
     # 12 V power-on LED, beside the tabs: VIN (after D1) -> R4 4k7 -> D3
     ("D3", LED3, "12V", (78.74, 54.61), 90, {"1": "GND", "2": "PWR_A"}),
     ("R4", RV, "2k2", (82.55, 54.61), 90, {"1": "VIN", "2": "PWR_A"}),
     ("U4", R78E, "R-78E5.0-0.5", (PSU_X, PSU_Y), 0, {"1": "VIN", "2": "GND", "3": "+5V"}),
-    ("C1", CD3, "1u", (66.04, CAP_Y), 0, {"1": "VIN", "2": "GND"}),
-    ("C2", CD3, "100n", (71.12, CAP_Y), 0, {"1": "+5V", "2": "GND"}),
-    ("C3", CD6, "10u", (77.724, CAP_Y), 0, {"1": "+5V", "2": "GND"}),
+    ("C1", CD3, "1u", (PSU_X - 2.54, CAP_Y), 0, {"1": "VIN", "2": "GND"}),
+    ("C2", CD3, "100n", (PSU_X + 2.54, CAP_Y), 0, {"1": "+5V", "2": "GND"}),
+    ("C3", CD6, "10u", (PSU_X + 7.62, CAP_Y), 0, {"1": "+5V", "2": "GND"}),
     ("D2", DO41V, "1N5819", (7.62, 86.36), 0, {"1": "VSYS", "2": "+5V"}),
     # LEDs and the 5 V sense divider: left edge, beside the module's GP26-28
     ("D4", LED3, "TX", (LED_X, 48.26), 90, {"1": "GND", "2": "TX_A"}),
@@ -175,6 +176,10 @@ for g in range(16):
     assert abs(pcbnew.ToMM(pad.GetPosition().y) - U1_GP_Y[g]) < 0.01, g
 
 PAD_FIRST = {}
+# keep every GPIB track (bus and terminal side) clear of the switching regulator,
+# its input diode and capacitors
+GPIB_NETS = set(DATA + CTRL) | {n + "_T" for n in DATA + CTRL} | {n + "_G" for n in DATA + CTRL}
+NET_KEEPOUT = [(GPIB_NETS, (63.5, 56.5, 97.5, 82.5))]
 WID.update({"+12V_IN": 1.0, "VIN": 1.0, "+5V": 0.8, "VSYS": 0.6, "GND": 1.0, "3V3": 0.5,
             "SHIELD": 0.5})
 ROUTE_ORDER = ["+12V_IN", "VIN"]
@@ -191,6 +196,6 @@ for nn in ROUTE_ORDER:
     print("routed", nn)
 
 # ---------------------------------------------------------------- finish
-STITCH_KEEPOUT = [(63.0, 60.8, 95.0, 74.0)]     # under the back notes
+STITCH_KEEPOUT = [(16.0, 84.5, 50.0, 97.5)]     # under the back notes
 SILK_FILE = "silk_gpib1.py"
 exec(open(os.path.join(HERE, "..", "lib", "pcb_finish.py")).read())

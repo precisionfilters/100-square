@@ -167,6 +167,13 @@ J5 12 V --|>|-- VIN --[U4 R-78E5.0-0.5]-- +5V --> U2, U3, the sense divider
   inductance, with only C1 (1u ceramic) to damp it, and 2 x 14 V is the
   R-78E's 28 V limit. Don't use a 24 V supply.
   D1 blocks reversed wires.
+- **Layout: the switching regulator is away from the GPIB tracks.** U4,
+  D1 and C1-C3 sit in the lower right; the router keeps every GPIB net
+  (bus, terminal and GPIO side) out of that corner (`NET_KEEPOUT` in
+  `build_gpib1.py`), so the nearest GPIB track is 6.5 mm from U4. In the
+  first layout ATN ran on the back straight under U4 and IFC beside C1:
+  the two lines where a glitch does the most harm (a false ATN turns data
+  into commands, IFC resets the bus).
 - **USB** stays for setup (the serial console) and UF2 updates. With USB
   alone the module runs but the transceivers are off: their bus side doesn't
   load the bus, and the firmware sees +5V missing on GP28 and reports it
@@ -275,51 +282,89 @@ A module pulled out of its socket while 12 V is on leaves RN3's pull-ups
 unpowered, so U3 can assert ATN, IFC and REN on the bus: the meter goes to
 remote and waits. Harmless; don't swap the module with the bus powered.
 
-## Firmware outline
+## Firmware
 
-C on the Pico SDK, in `gpib1/firmware/`, with WIZnet's ioLibrary for the
-W5500.
+Firmware 1.0, C on the Pico SDK, in `firmware/`, with the W5500 part of
+WIZnet's ioLibrary (`firmware/ioLibrary/`, MIT). `bash tools/build_firmware.sh
+gpib1` builds `firmware/build/gpib1.uf2`; `bash lib/firmware/hosttest/run_tests.sh
+gpib1` runs the host tests. Bench steps: [TESTING.md](TESTING.md).
 
-- **Network:** raw SCPI on TCP **5025** (one command per line, replies end
-  in LF), for the C++ test code. **5024** is the same parser for a person on
-  telnet / PuTTY, with a `SCPI>` prompt (the Keysight convention). One client
-  at a time on each; the second gets "busy" and is closed.
-- **Core 0:** sockets, SCPI parser, state (function, range, NPLC, trigger),
-  the 3458A command table. **Core 1 + PIO:** the GPIB handshake. A FIFO
-  between them, no malloc, hardware watchdog.
-- **Startup:** check +5V on GP28, IFC for 100 us+, REN, then `END ALWAYS`,
-  `ID?` to confirm an HP3458A.
-- **Translator:** plain C with no hardware calls, unit-tested on the PC
-  against a mock 3458A, like `lib/firmware/hosttest`. It speaks the basic
-  SCPI DMM command set below, not one meter's exact dialect.
-- **`!RAW <cmd>`** passes a 3458A command straight through.
-- **The meter's GPIB address is found, not set.** With one instrument on the
-  bus, the bridge looks for it with the IEEE-488.2 "find listeners" sequence:
-  for each address 0-30 (skipping its own, 0) it sends UNL and that
-  address's listen address with ATN, releases ATN, and reads NDAC. A
-  device addressed to listen holds NDAC low until a byte arrives; with nobody
-  there, NDAC floats high. No data reaches the meter, so its settings don't
-  change. The bridge then sends `ID?` to that address to confirm a 3458A. It
-  runs at start-up and again whenever the meter stops answering (powered
-  off, cable moved, address changed), and remembers the last address found.
-  Two or more listeners: `SYST:ERR?` reports it and the address set on the
-  console is used instead. TE stays high (talk) through the sequence, which
-  is what makes NDAC readable: in U3, NDAC receives only while TE is high.
-- **Settings** (IP, mask, gateway, a fixed GPIB address if auto-detect is
-  turned off, `*IDN?` reply) in a flash sector, set over the USB serial
-  console.
-- **Long reads:** a reading at NPLC 1000 takes over 20 s, so GPIB and socket
-  timeouts are settings, and reading-memory dumps stream to the socket
-  without buffering in the Pico.
+| File | What |
+|---|---|
+| `gpib.c` | IEEE-488 controller, bit-banged: handshakes, find listeners, SDC, GET, GTL, serial poll |
+| `bridge.c` | Finds and identifies the instrument, passthrough, the `!` commands, error queue, line assembly (telnet IAC) |
+| `t3458.c` | SCPI DMM commands to 3458A commands (table below) |
+| `settings.c` | Static IP, instrument address and mode, timeout, `*IDN?` text; CRC, console commands |
+| `main.c` | Pins (`gpib_hal.h`), W5500 and the two TCP servers, USB console, flash, LEDs, +5V sense, watchdog |
+
+Everything but `main.c` is plain C with no hardware calls; the host test
+drives it through `gpib_hal.h` over a wire-level simulated bus.
+
+- **One instrument per bridge.** The bridge looks for it with the IEEE-488.2
+  "find listeners" sequence: for each address 1-30 it sends UNL and that
+  listen address under ATN, releases ATN, and watches NDAC for 1.5 ms. An
+  addressed listener keeps holding NDAC; everyone else lets go. No data
+  reaches the instrument, so its settings don't change. TE stays high
+  through it, which is what makes NDAC readable (in U3 NDAC receives only
+  while TE is high). The lowest address found is used; a fixed address
+  (`addr` on the console) picks one instead. It runs at start-up, every 5 s
+  while nothing is found, and whenever the instrument stops answering
+  (switched off, cable out), so nothing needs setting on the instrument.
+- **What it is:** `*IDN?` with a 1 s timeout. An answer means SCPI (an
+  answer with "3458" means a 3458A). No answer: device clear, then the old HP
+  `ID?`; "HP3458A" means a 3458A, anything else (or nothing, as the 8904A)
+  is a plain HP-IB instrument. `mode` on the console skips the asking.
+- **SCPI and HP-IB instruments** (34465A, 33220A, 8904A ...) get each line as
+  it is, with LF and EOI. When the line has a `?` outside quotes the bridge
+  reads the reply and sends it back. SCPI replies are read to EOI, so binary
+  blocks with LF inside come through whole; HP-IB replies end at LF or EOI
+  and their CR LF becomes LF. `!READ` reads a reply without sending.
+- **3458A:** the SCPI DMM commands below are translated. The meter is left
+  free-running until the first command; then the bridge sends `END ALWAYS`,
+  `OFORMAT ASCII`, `TARM HOLD`, `TRIG AUTO`, `NRDGS 1,AUTO`, `MEM OFF` and
+  asks `FUNC?`. `!LOC` sends `TARM AUTO` and go-to-local, so the front panel
+  runs again. `!RAW <cmd>` sends a 3458A command untranslated. The meter's
+  side was written from memory of its manual, not checked against it:
+  `FUNC?`'s function numbers, `ERRSTR?`'s format, what `RMEM` sends and how
+  `TARM SGL` behaves with `TRIG HOLD` and GET are the first things to check
+  on the real meter (TESTING.md).
+- **Bridge commands** start with `!`, which no SCPI command does: `!HELP`,
+  `!IDN?`, `!DEV?` (address, kind, its `*IDN?`), `!FIND`, `!READ`, `!RAW`,
+  `!CLR` (selected device clear), `!TRG` (GET), `!LOC`, `!IFC`, `!STB?`
+  (serial poll), `!SRQ?`, `!TMO <ms>` / `!TMO?`, `!ERR?`.
+- **Errors** go in a SCPI-style queue: -241 no instrument, -240 not
+  answering or no 5 V, -365 timeout, -113 unknown command, -224 bad
+  parameter. A query that fails sends nothing back. `!ERR?` reads the queue
+  (the 3458A's `SYST:ERR?` reads it before the meter's own); on telnet and
+  the console each error is also printed as `!ERR ...` when it happens.
+- **Network:** static IP only (`ip`, `mask`, `gw` on the console; default
+  192.168.1.200/24). TCP **5025** raw (one command per line, replies end in
+  LF) for the test code; **5024** the same with a `SCPI> ` prompt and
+  CR LF, for a person on telnet / PuTTY. One client on each port. The MAC
+  is 02:xx from the RP2350's unique id.
+- **Timeouts:** `timeout` (default 10 s) is per byte on the bus, so a slow
+  reading (NPLC 1000 is over 20 s) needs it raised; `!TMO` changes it until
+  restart. Readings are passed on as they arrive, not buffered whole.
+- **USB console** (115200, any terminal): `help`, `status`, `show`, the
+  settings, `save` (flash, then applied), `find`, and `> <command>` to talk
+  to the instrument without the network.
+- **LEDs:** STATUS on = instrument found, slow blink = none, fast blink = no
+  Ethernet link. TX / RX flash on bus traffic; with no +5V (GP28 under
+  4.5 V) they take turns and the bridge drives nothing into the
+  transceivers.
+- **One core, bit-banged.** The bus waits feed the watchdog (3 s), but the
+  sockets aren't served during a long read. PIO or core 1 for the GPIB side
+  only if the bench shows a need.
 
 ## SCPI command set
 
-The test code mixes DVM and other instrument drivers, so the bridge takes the
+For a 3458A (other instruments get their lines as they are). The test code
+mixes DVM and other instrument drivers, so the bridge takes the
 common SCPI DMM commands that the 34401A and 34461A share, long and short
 forms (`VOLT`, `VOLTage`), case-insensitive, `;` between commands and `:` to
 start again from the root. Anything else answers `-113,"Undefined header"` in
-`SYST:ERR?`. `!RAW` covers what's missing. The 3458A side is checked against
-its manual when the translator is written.
+`SYST:ERR?`. `!RAW` covers what's missing. The 3458A side still has to be
+checked against its manual and the meter.
 
 | SCPI | 3458A |
 |---|---|

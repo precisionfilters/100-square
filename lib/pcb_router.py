@@ -174,6 +174,13 @@ def build_masks(netname, w):
         m[YS > H - d, :] = True
         m[:, XS < d] = True
         m[:, XS > W - d] = True
+    # areas a board keeps some nets out of: NET_KEEPOUT = [(nets, (x0, y0, x1, y1)), ...]
+    # (gpib1: no GPIB track near the switching regulator)
+    for nets, (x0, y0, x1, y1) in globals().get("NET_KEEPOUT", ()):
+        if netname in nets:
+            sel = np.ix_((YS >= y0) & (YS <= y1), (XS >= x0) & (XS <= x1))
+            blk[0][sel] = True
+            blk[1][sel] = True
     vblk |= blk[0] | blk[1]
     return blk, vblk
 

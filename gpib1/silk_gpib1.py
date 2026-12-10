@@ -26,7 +26,7 @@ silk("(3.3-0.5)/470 = 6mA max", 43.0, 88.6, 0.8)
 
 # power
 silk("R-78E 5V", PSU_X + 2.54, PSU_Y - 4.6, 0.8)
-silk("5822", 77.47, 23.4, 0.8)
+silk("5822", 87.63, 66.6, 0.8)
 silk("5819", 7.62, 89.6, 0.8)
 
 # references: keep the ICs, hide the rest
@@ -55,4 +55,4 @@ for k, txt in enumerate((
         "RN3 10k: control lines false at boot",
         "12V LED (12V - 2.4V) / 2k2 = 4.4 mA",
         "TX, RX (3.3V - 2V) / 1k = 1.3 mA")):
-    silk(txt, 79.0, 62.0 + 1.6 * k, 0.8, layer=BACK)
+    silk(txt, 33.0, 86.0 + 1.6 * k, 0.8, layer=BACK)

@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 mkdir -p build
 FW=..
 boards=("$@")
-[ ${#boards[@]} -eq 0 ] && boards=(io16 tc4 ui2 bat1 ac2 dc3 fresh2 level16)
+[ ${#boards[@]} -eq 0 ] && boards=(io16 tc4 ui2 bat1 ac2 dc3 fresh2 level16 gpib1)
 fail=0
 for b in "${boards[@]}"; do
   for t in test_${b}.c test_${b}_*.c; do

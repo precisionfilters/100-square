@@ -10,7 +10,10 @@ change, so v1 aims to work, not to be final (no ESD parts, for example).
 
 **Status:** laid out, DRC clean, independent review done 2026-12-10 and its
 fixes in ([DESIGN.md](DESIGN.md); protection table in its "Protection" section);
-no firmware yet.
+the 5 V regulator moved away from the GPIB tracks 2026-12-10. Firmware 1.0
+written 2026-12-10: host tests pass (simulated bus with a SCPI instrument, an
+HP-IB one and a 3458A), real SDK build clean; not yet run on hardware
+([TESTING.md](TESTING.md)). Not built.
 
 ## Not an RV board: exceptions to the series rules
 
@@ -32,7 +35,9 @@ schematic, and review before layout.
 
 | File | What |
 |---|---|
-| `DESIGN.md` | The circuit, pins, power, protection and firmware outline |
+| `DESIGN.md` | The circuit, pins, power, protection, firmware and the SCPI command set |
+| `TESTING.md` | Bench bring-up: power, the bus with a 34465A / 33220A / 8904A, then the 3458A |
+| `firmware/` | Firmware 1.0 (`bash tools/build_firmware.sh gpib1`); host test `lib/firmware/hosttest/test_gpib1.c` |
 | `bom_gpib1.csv` | Parts list (checked 2026-12-10) |
 | `build_gpib1.py`, `silk_gpib1.py` | Generate `gpib1.kicad_pcb` (`bash tools/rebuild.sh gpib1`) |
 | `../lib/make_gpib1_footprints.py` | J1 (CIB24SRA) and the W5500-EVB-Pico2 footprints |

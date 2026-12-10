@@ -59,4 +59,18 @@ frequency, the register map, USB commands, flash and the Pico's LED.
 empties four tanks at different rates, with one dirty probe for a
 probe-order fault.
 
+gpib1's test (`test_gpib1.c`) is not Modbus: it includes the bridge's pure
+C files (not `main.c`, which is W5500, USB and flash) and simulates the GPIB
+bus at the wire level. The instruments run the IEEE-488 acceptor and source
+handshakes, and the SN75160B / SN75161B directions are modelled: a pin the
+transceiver drives towards the bus reads back the bridge's own level, and
+asserting a pin whose transceiver is receiving fails the test. It checks
+find-listeners (none, one, two), identification, passthrough and auto-read
+on a 33220A-like SCPI instrument (binary blocks, slow replies, timeouts,
+NRFD held, serial poll, switched off and on), an 8904A-like HP-IB one (no
+ID, CR LF without EOI), the 3458A translator against a mock meter (CONF,
+MEAS, READ?, ranges, NPLC, trigger sources, INIT / *TRG / FETC?, compound
+lines, errors, status registers, `!LOC`), the fixed address and mode
+settings, the console settings and telnet line assembly.
+
 `build/` is generated and can be deleted.

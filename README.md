@@ -28,7 +28,7 @@ tow7 (a wiring board), psu1 and lps1 (supplies) share only the outline and holes
 | [psu1/](psu1/) | PSU1: 15 A backup supply for the 12 V system: off-board Mean Well LRS-200-15 (120 VAC in), battery takeover with no gap, 13.8 V float charger, battery cut-off at 11.6 V, 15 A auto-reset breaker, 7 LEDs (no Pico) | Layout; not built |
 | [lps1/](lps1/) | LPS1: linear 12 V / 9 V / 5 V supply, 3 A, for the CNC machine: off-board 120 V toroid, LM338 on an off-board heatsink, voltage by jumpers, crowbar, three fused outputs, one 0 V-to-earth bond (no Pico) | Layout; not built |
 | [rs485mod/](rs485mod/) | RS485 module: the RS485 port of every Pico board (THVD2410 +-70 V transceiver, TERM / BIAS jumpers, SM24CANB TVS; v2) on a 23 x 16 mm plug-in for the boards' U4 socket | Layout; not built |
-| [gpib1/](gpib1/) | GPIB1: lab bridge, not an RV board: Keysight / HP 3458A on GPIB as a SCPI DMM over raw TCP (port 5025), W5500-EVB-Pico2, SN75160B + SN75161B, 12 V tabs; its exceptions to the series rules are in its README | Laid out, DRC clean; awaiting review; no firmware |
+| [gpib1/](gpib1/) | GPIB1: lab bridge, not an RV board: Keysight / HP 3458A on GPIB as a SCPI DMM over raw TCP (port 5025), W5500-EVB-Pico2, SN75160B + SN75161B, 12 V tabs; its exceptions to the series rules are in its README | Laid out, DRC clean, reviewed; firmware 1.0 (host-tested); not built |
 
 Earlier designs are in [archive/](archive/).
 
