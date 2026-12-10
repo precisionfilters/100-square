@@ -265,7 +265,7 @@ known protection.
 
 | Connection | Protection | Results |
 |---|---|---|
-| J1 GPIB | SN75160B / 161B bus side: 48 mA drivers, built-in terminations, no load when unpowered | Bridge off, meter on (N1): the bus is untouched. A line shorted to GND (N4): the bus just reads true. PE is tied low, so the drivers are open-collector: a driver's high is only its termination, a few mA (3-state would put 25-125 mA into the short, TI's short-circuit current). The connector is keyed, so pins can't swap (N3) |
+| J1 GPIB | SN75160B / 161B bus side: 48 mA drivers, built-in terminations, no load when unpowered | Bridge off, meter on (N1): the bus is untouched. A line shorted to GND (N4): the bus just reads true. PE is tied low, so the drivers are open-collector: a driver's high is only its termination, a few mA (3-state would put 25-125 mA into the short, TI's short-circuit current). The connector is keyed, so pins can't swap (N3) Static: no TVS parts (decided 2026-12-10). TI gives the SN75160B / 161B no ESD rating. The contacts are recessed in J1's shell, and a plug's shell touches it first, so a discharge mostly lands on the shell, which goes to GND through C7 10n (100 V) or JP1. A direct hit on a bare pin could kill a transceiver: both are socketed. If one ever dies that way, add low-capacitance TVS arrays (about 1 pF per line; not through-hole TVS diodes, whose hundreds of pF break GPIB's 50 pF per device) at J1 |
 | J5 / J50 12 V tabs | D1 1N5822 | Reversed wires (N2): D1 blocks it, nothing runs. Over 14 V: plug-in ringing can pass U4's 28 V rating ("9-14V" on the silk) |
 | USB-C | the module's own | As a Pico 2 |
 | RJ45 | the module's magnetics | As the module |
@@ -354,10 +354,23 @@ reads a reply if the command ends in `?`.
 1. Enclosure. As laid out, J1 and the module's RJ45 face the top edge (the
    rear panel), the 12 V tabs the right edge and the module's USB-C the
    bottom.
-2. J1's footprint is from L-com's drawing (rev H). The drawing doesn't say
-   which row is contact 1-12; the footprint puts 1-12 on the row farther
-   from the edge, with contact 1 at the left looking down on the board.
-   Check against a real part before ordering boards.
+2. J1's footprint is from L-com's drawing (rev H). The face view numbers
+   the contacts (1 top right looking in, 12 top left, 13 bottom right) and
+   shows the PCB pins leaving the bottom, so the top row (1-12) is the one
+   farther from the board. The one assumption: the top row's contacts run
+   back over the bottom row's and come down as the rear row of pins (rows
+   don't cross; how right-angle connectors are built, but not drawn). The
+   footprint follows that: 1-12 on the rear row, 13-24 on the front, 1 and
+   13 at the left looking down on the board (independent review agrees).
+   Supporting evidence (2026-12-10): xyphro's UsbGpib, built and working,
+   uses the male right-angle plug (Eagle con-amp-champ 24HP_MALE, and the
+   Norcomp 112-024-113R001 in its KiCad version); pad 1 = DIO1 and pad 13
+   = DIO5, with 1-12 on the row farther from the face and pin 1 at the
+   right seen from above. The female mirrors left and right only, which
+   gives this footprint exactly; a public CIB24SRA KiCad footprint
+   (Alba0404/gpib-kicad-library, unbuilt) agrees too. Last step: check
+   the first part with a meter (`J1_pin_check.pdf`) before the gerbers go
+   to JLC.
 3. The module's outline (80 mm long, pin 1 4.37 mm from the USB end) is
    from the Pico's and CNX Software's figures; WIZnet's drawing is an image
    only. Check against a real module: it sets where the RJ45 meets the

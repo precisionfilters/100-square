@@ -5,6 +5,9 @@ look like a SCPI DMM on the network: the test code opens a raw TCP socket on
 port 5025 and sends SCPI text. No VISA. The bridge translates to 3458A
 commands and drives the GPIB bus as its only controller.
 
+**v1 is a functional prototype:** if the bridge works out, the design will
+change, so v1 aims to work, not to be final (no ESD parts, for example).
+
 **Status:** laid out, DRC clean, independent review done 2026-12-10 and its
 fixes in ([DESIGN.md](DESIGN.md); protection table in its "Protection" section);
 no firmware yet.
@@ -33,3 +36,4 @@ schematic, and review before layout.
 | `bom_gpib1.csv` | Parts list (checked 2026-12-10) |
 | `build_gpib1.py`, `silk_gpib1.py` | Generate `gpib1.kicad_pcb` (`bash tools/rebuild.sh gpib1`) |
 | `../lib/make_gpib1_footprints.py` | J1 (CIB24SRA) and the W5500-EVB-Pico2 footprints |
+| `J1_pin_check.pdf` (`make_j1_check_pdf.py`) | Bench check of J1's contact-to-pin mapping, before the gerbers go out |

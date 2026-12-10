@@ -9,8 +9,9 @@ freely; turn them into decisions in the "Decided" list as they settle.
 - **Boards:** **ui2** (UI board), **bat1** (LiFePO4 battery monitor),
   **io16**, **relay4**, **tow7**, **ac2** (the AC power monitor, added
   2026-12-06), the **RS485 module** (`../../rs485mod/`) for the four that
-  talk on the bus, and **lps1** (the CNC machine's linear supply, added
-  2026-12-06).
+  talk on the bus, **lps1** (the CNC machine's linear supply, added
+  2026-12-06) and **gpib1** (the 3458A GPIB-to-Ethernet bridge, added
+  2026-12-10).
 - **RS485:** the series is committed to the plug-in RS485 module
   (2026-12-05): the Pico boards have only its socket (U4), the module
   carries the transceiver (THVD2410, v2), TERM, BIAS and an SM24CANB TVS. A
@@ -72,6 +73,7 @@ measurement. lps1 stands apart: the CNC machine's supply.
 | RS485 module | ready (no firmware); plug: 2 x 1x4 cut from a 1x40 header | - | build one first and run it on the bench bus (square_test) before building the other three | plugs into U4 on ui2, bat1, io16, ac2 |
 | tow7 | ready (no firmware) | 1 x 20 A and 2 x 10 A ATO auto-reset breakers, 20 insulated 1/4" receptacles, 12 AWG wire; for the box: 2 M25 cable glands (or PG16 / 1" grommets), 4 M3 thread-forming board screws, 6 M3 lid screws (length to check), 4 M5 / #10 mounting screws | check one 1287-ST tab in its holes on the first board | wiring board: no Pico, no RS485; goes in its own 3D-printed box (237 x 125.5 x 70 mm) |
 | ac2 | ready (firmware 1.1 builds; capacitor row re-spaced 2026-12-06); 3 cart lines marked CHECK (the HV and 0.1 % resistors, the C0G 1n); the high-side 100n is the thin C315 part (its own cart line) | 2 x SCT-013-050 clamp-on CTs, 2 x 1 A fuse + line-rated holder, 3 fully insulated receptacles, a closed enclosure (bought elsewhere) | bring-up without mains first: 12 V on the bus, then the CTs, then mains (`../../ac2/TESTING.md`); mains wiring by someone qualified | U2 / U3 (AMC3330, SOIC-16 wide) hand-soldered; powered from the bus cable, no 12 V tabs |
+| gpib1 | board ready (independent review's fixes in, 2026-12-10); firmware not written yet; 3 of the cart's CHECK lines are gpib1's | a GPIB cable (if not on hand), a 12 V supply (9-14 V, 0.5 A), 1 A fuse + holder, 2 receptacles | check J1's contact rows and the module's outline against the real parts before the PCBs go out (`../../gpib1/DESIGN.md` open items 2, 3); then VSYS with 12 V and no USB | W5500-EVB-Pico2 instead of a Pico (DigiKey orders it in, about 6 weeks); no RS485; lab board, not on the RV |
 | lps1 | ready (no firmware; independent review's fixes in, 2026-12-06); 6 of the cart's 13 CHECK lines are lps1's | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A, mica mounting kit (in the cart); a 0.7 C/W heatsink, thermal grease, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
 
 ## Where each board stands
@@ -97,6 +99,7 @@ yet; the gerbers and BOMs exist for every board.
 | ohm1 | not written | firmware, tests, TESTING.md, parts review | |
 | tach2 | not written | firmware, tests, parts review | |
 | psu1 | none needed | re-check the parts in DESIGN.md section 8 | LRS-200-15 (or smaller, see `../../psu1/README.md`) bought separately |
+| gpib1 | not written (C, Pico SDK: raw SCPI on TCP 5025) | J1 rows and module outline on real parts | in order 1 (2026-12-10) |
 | lps1 | none needed | the CHECK lines in the cart (the SCR is now a BT152, sized for the crowbar pulse: DESIGN.md section 3) | in order 1; heatsink and blade fuses bought separately |
 
 ## To do before ordering
@@ -109,8 +112,9 @@ yet; the gerbers and BOMs exist for every board.
 ## DigiKey cart
 
 `digikey_cart.csv`: one of each board (ui2, bat1, io16, relay4, tow7,
-ac2, lps1) and four RS485 modules, merged from the BOMs, plus spares, and the
-cable parts for wiring them up on the bench. 101 lines. relay4's T9A relays
+ac2, lps1, gpib1) and four RS485 modules, merged from the BOMs, plus spares, and the
+cable parts for wiring them up on the bench. 111 lines (gpib1 added 10 and
+raised 13 shared ones, 2026-12-10). relay4's T9A relays
 are left out (on hand). lps1's off-board transformer, inlet, fuse drawer,
 primary fuse and TO-220 mica mounting kit are in the cart too.
 
@@ -123,7 +127,9 @@ primary fuse and TO-220 mica mounting kit are in the cart too.
   breaks: one spare of each chip and socket, generous on the resistors,
   capacitors, LEDs and crimps. `Customer Reference` says which board uses
   how many.
-- **Lines marked CHECK** (13): lps1's six (C11, C13 stock, R43, the inlet's
+- **Lines marked CHECK** (16; gpib1's three are part numbers written from
+  the makers' naming, not yet matched on DigiKey: the 1x20 female header,
+  the 3 mm yellow LED, the 10n 100 V): lps1's six (C11, C13 stock, R43, the inlet's
   fuse drawer, the T1.6A fuse: DigiKey part numbers chosen from search
   results, not yet seen on the product pages; the BT152-600R SCR's status
   and stock); the white 5 mm LED for tow7 (clear lens;
@@ -186,6 +192,12 @@ primary fuse and TO-220 mica mounting kit are in the cart too.
 | Fully insulated 1/4" (6.35 mm) female receptacles, 22-18 AWG | 3 | ac2 J1-J3 (mains) |
 | 18 AWG wire, 600 V | as needed | ac2: panel taps to J1-J3 |
 | Closed enclosure for ac2 (non-conductive, with strain reliefs) | 1 | ac2 in the power centre; see "Open questions" |
+| GPIB cable, 1-2 m, standard (IEEE-488 stacking ends) | 1, if not on hand | gpib1 to the 3458A |
+| 12 V supply, 9-14 V, 0.5 A or more (not 24 V) | 1 | gpib1 |
+| ATO blade fuse 1 A + inline holder | 1 | gpib1 |
+| Fully insulated 1/4" (6.35 mm) female receptacles, 16-14 AWG | 2 | gpib1 J5 / J50 |
+| 4-40 x 1/4" screws + nuts | 2 | gpib1 J1's bracket to the board |
+| M3 standoffs + screws | 4 | gpib1 (lab board, not on a mounting frame) |
 | Crimp tools: JST XH (SXH contacts), insulated 1/4" receptacles, IDC press | - | if not already on hand |
 
 ## Open questions

@@ -6,27 +6,27 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 5,Texas Instruments,THVD2410DR,"3.3 V RS485 transceiver, +-70 V bus pins, SOIC-8 (RS485 module U1, hand-soldered)",rs485mod x4 (ui2 bat1 io16 ac2),4,
 5,Littelfuse,SM24CANB-02HTG,"Bidirectional TVS pair, 24 V stand-off, SOT-23 (RS485 module D1)",rs485mod x4 (ui2 bat1 io16 ac2),4,not SM712
 2,Microchip,MCP3421A0T-E/CH,"18-bit ADC, SOT-23-6 (bat1 U3, hand-soldered)",bat1:1,1,
-5,RECOM,R-78E5.0-0.5,"12 V -> 5 V 0.5 A switching regulator, SIP-3",ui2:1 bat1:1 io16:1 ac2:1,4,
+6,RECOM,R-78E5.0-0.5,"12 V -> 5 V 0.5 A switching regulator, SIP-3",ui2:1 bat1:1 io16:1 ac2:1 gpib1:1,5,
 5,onsemi,BC33725TA,"NPN BC337-25, TO-92",ui2:1,1,
-2,Bourns,4609X-101-103LF,"10k x 8 bussed resistor network, SIP-9",ui2:1,1,
+3,Bourns,4609X-101-103LF,"10k x 8 bussed resistor network, SIP-9",ui2:1 gpib1:1,2,
 2,Bourns,4116R-1-103LF,"10k x 8 isolated resistor network, DIP-16",ui2:1,1,
 2,Bourns,3266Y-1-103LF,"10k trimmer, 3266Y",ui2:1,1,
-50,YAGEO,MFR-25FBF52-10K,10k 1% 1/4 W metal film,ui2:15 bat1:7 io16:7 lps1:1 ac2:5,35,io16 R21-R27 input loads
-25,YAGEO,MFR-25FBF52-2K2,2k2 1% 1/4 W metal film,relay4:4 tow7:6 ui2:1 bat1:1 io16:1 ac2:1,14,R90 power LED resistor on each Pico board
+50,YAGEO,MFR-25FBF52-10K,10k 1% 1/4 W metal film,ui2:15 bat1:7 io16:7 lps1:1 ac2:5 gpib1:2,37,io16 R21-R27 input loads
+25,YAGEO,MFR-25FBF52-2K2,2k2 1% 1/4 W metal film,relay4:4 tow7:6 ui2:1 bat1:1 io16:1 ac2:1 gpib1:2,16,R90 power LED resistor on each Pico board
 25,YAGEO,MFR-25FBF52-47K,47k 1% 1/4 W metal film,bat1:1 io16:7 ac2:1,9,
-10,YAGEO,MFR-25FBF52-1K,1k 1% 1/4 W metal film,ui2:1 lps1:2 ac2:3,6,
+10,YAGEO,MFR-25FBF52-1K,1k 1% 1/4 W metal film,ui2:1 lps1:2 ac2:3 gpib1:2,8,
 20,YAGEO,RC0805FR-0710KL,"10k 1% 0805 (RS485 module R4, R5)",rs485mod x4 (ui2 bat1 io16 ac2),8,
 20,YAGEO,RC0805FR-072K7L,"2k7 1% 0805 (RS485 module R2, R3)",rs485mod x4 (ui2 bat1 io16 ac2),8,
 10,YAGEO,RC0805FR-07120RL,120R 1% 0805 (RS485 module R1),rs485mod x4 (ui2 bat1 io16 ac2),4,
-50,KEMET,C320C104K5R5TA,"100n 50 V X7R, 2.54 mm leads",ui2:3 bat1:6 io16:8 lps1:3 ac2:6,26,
+50,KEMET,C320C104K5R5TA,"100n 50 V X7R, 2.54 mm leads",ui2:3 bat1:6 io16:8 lps1:3 ac2:6 gpib1:4,30,
 5,KEMET,C315C104K5R5TA,"100n 50 V X7R, C315 size (2.54 mm thick), 2.54 mm leads (ac2 C4, C14: high-side row)",ac2:2,2,must be the thin C315 body; not the C320 100n
 10,Samsung Electro-Mechanics,CL21B104KBCNNNC,"100n 50 V X7R 0805 (RS485 module C1, C2)",rs485mod x4 (ui2 bat1 io16 ac2),8,
 10,KEMET,C315C103K5R5TA,"10n 50 V X7R, 2.54 mm leads",ui2:6 ac2:2,8,
-10,KEMET,C320C105K5R5TA,"1u 50 V X7R, 2.54 mm leads",ui2:1 bat1:1 io16:1 ac2:5,8,"long lead time listed: if out of stock, any 1u 50 V X7R radial with 2.54 mm leads"
+10,KEMET,C320C105K5R5TA,"1u 50 V X7R, 2.54 mm leads",ui2:1 bat1:1 io16:1 ac2:5 gpib1:1,9,"long lead time listed: if out of stock, any 1u 50 V X7R radial with 2.54 mm leads"
 15,onsemi,1N4001G,"1N4001, DO-41",ui2:1 bat1:1 io16:1 relay4:4 lps1:1 ac2:1,9,
 3,onsemi,1N5401RLG,"1N5401 3 A 100 V, 200 A surge, DO-201AD (lps1 D6)",lps1:1,1,
-5,onsemi,1N5819RLG,"1N5819 1 A Schottky, DO-41",ui2:1 bat1:1 io16:1 ac2:1,4,
-8,onsemi,1N5822RLG,"1N5822 3 A Schottky, DO-201AD",ui2:1 bat1:1 io16:1 relay4:1 lps1:1 ac2:1,6,
+6,onsemi,1N5819RLG,"1N5819 1 A Schottky, DO-41",ui2:1 bat1:1 io16:1 ac2:1 gpib1:1,5,
+8,onsemi,1N5822RLG,"1N5822 3 A Schottky, DO-201AD",ui2:1 bat1:1 io16:1 relay4:1 lps1:1 ac2:1 gpib1:1,7,
 10,onsemi,1N4148TR,"1N4148, DO-35",tow7:6,6,
 2,onsemi,1N5408RLG,"1N5408 3 A 1000 V, DO-201AD",tow7:1,1,
 10,onsemi,1N5226BTR,"3.3 V 500 mW Zener, DO-35",io16:7,7,
@@ -43,15 +43,15 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 4,JST,B3B-XH-A(LF)(SN),"JST XH 3-pin header, vertical (bat1 shunt input; ac2 CT1, CT2)",bat1:1 ac2:2,3,
 4,JST,B2B-XH-A(LF)(SN),"JST XH 2-pin header, vertical",bat1:2,2,
 4,JST,B5B-XH-A(LF)(SN),"JST XH 5-pin header, vertical",ui2:2,2,
-45,Keystone,1287-ST,6.35 mm PCB quick-connect tab,ui2:2 bat1:2 io16:2 relay4:2 tow7:20 lps1:9 ac2:3,40,
+45,Keystone,1287-ST,6.35 mm PCB quick-connect tab,ui2:2 bat1:2 io16:2 relay4:2 tow7:20 lps1:9 ac2:3 gpib1:2,42,
 8,Littelfuse,178.6165.0002,"ATO PCB fuse holder, 30 A (tow7; lps1 F1-F4)",tow7:3 lps1:4,7,
 10,Sullins,PPPC041LFBN-RC,"1x4 female header 2.54 mm, gold, 8.5 mm (U4: 2 per board, the RS485 module socket)",ui2:2 bat1:2 io16:2 ac2:2,8,
-2,Sullins,PRPC040SAAN-RC,"1x40 male pin header 2.54 mm, gold (RS485 module plug J1: 2 x 1x4 per module, 4 modules; lps1 JP1-JP5: 5 x 1x2)",rs485mod x4 (ui2 bat1 io16 ac2) lps1:10 pins,2,
+2,Sullins,PRPC040SAAN-RC,"1x40 male pin header 2.54 mm, gold (RS485 module plug J1: 2 x 1x4 per module, 4 modules; lps1 JP1-JP5: 5 x 1x2; gpib1 JP1: 1x2)",rs485mod x4 (ui2 bat1 io16 ac2) lps1:10 pins gpib1:2 pins,2,
 5,Mill-Max,110-44-318-41-001000,DIP-18 socket,ui2:1 bat1:1 io16:2,4,
-2,Mill-Max,110-44-320-41-001000,DIP-20 socket,ui2:1,1,
+4,Mill-Max,110-44-320-41-001000,"DIP-20 socket (ui2; gpib1 U2, U3)",ui2:1 gpib1:2,3,
 2,Mill-Max,110-44-328-41-001000,"DIP-28 socket, 300 mil",ui2:1,1,
 1,Sullins,PRPC040DAAN-RC,2x40 pin header 2.54 mm: cut 1x2 TERM + 2x2 BIAS per RS485 module,rs485mod x4 (ui2 bat1 io16 ac2),1,
-20,Sullins,QPC02SXGN-RC,2.54 mm jumper shunt (TERM + 2 x BIAS per RS485 module),rs485mod x4 (ui2 bat1 io16 ac2) lps1:3,15,
+20,Sullins,QPC02SXGN-RC,2.54 mm jumper shunt (TERM + 2 x BIAS per RS485 module),rs485mod x4 (ui2 bat1 io16 ac2) lps1:3 gpib1:1,16,
 1,Newhaven Display,NHD-0420DZ-FSW-FBW,"20x4 character LCD, 5 V (ui2)",ui2:1,1,
 2,Bourns,PEC11R-4220F-S0024,24-detent encoder with switch (ui2),ui2:2,2,
 10,JST,XHP-4,"XH 4-pin housing: bus cables (A, B, GND, +12 V)",cables / off-board,8,
@@ -71,7 +71,7 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 2,Nichicon,LGU1V103MELA,"10,000 uF 35 V snap-in, 25 mm, 10 mm pitch, 105 C (lps1 C1, C2)",lps1:2,2,25 mm version: MELB is 30 mm and won't fit. About 45 mm tall
 2,Rubycon,25ZLH470MEFC8X16,"470 uF 25 V low-ESR, 8 x 16 mm, 3.5 mm pitch (lps1 C13)",lps1:1,1,CHECK stock: backordered on some DigiKey sites; any 470 uF 25 V in 8 mm with 3.5 mm pitch
 3,Panasonic,EEU-FR1E100,"10 uF 25 V, 5 mm, 2 mm pitch (lps1 C11; ac2 C23)",lps1:1 ac2:1,2,"CHECK: any 10 uF 25 V radial, 5 mm diameter, 2 mm pitch"
-5,Kingbright,WP710A10GD,"3 mm green diffused LED (lps1 OUT; ac2 L1, L2)",lps1:1 ac2:2,3,
+5,Kingbright,WP710A10GD,"3 mm green diffused LED (lps1 OUT; ac2 L1, L2)",lps1:1 ac2:2 gpib1:1,4,
 5,YAGEO,MFR-25FBF52-120R,120R 1% 1/4 W metal film (lps1 R11),lps1:1,1,
 5,YAGEO,MFR-25FBF52-360R,360R 1% 1/4 W metal film (lps1 R12),lps1:1,1,
 5,YAGEO,MFR-25FBF52-390R,390R 1% 1/4 W metal film (lps1 R13),lps1:1,1,
@@ -100,3 +100,13 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 5,YAGEO,MFR-25FBF52-3K3,3k3 1% 1/4 W metal film (ac2 R27),ac2:1,1,
 5,KEMET,C315C102J5G5TA,"1n 50 V C0G, 2.54 mm leads (ac2 C1, C11: input filter)",ac2:2,2,"CHECK part number: any 1n 50 V C0G / NP0 radial, 2.54 mm leads"
 10,KEMET,C315C102K5R5TA,"1n 50 V X7R, 2.54 mm leads (ac2 AMC3330 decoupling)",ac2:6,6,
+1,WIZnet,W5500-EVB-PICO2,"RP2350 + W5500 Ethernet module, Pico 2 pinout (gpib1 U1)",gpib1:1,1,DigiKey orders it in (about 6 weeks); Mouser 950-W5500-EVB-PICO2 if sooner
+3,Sullins,PPPC201LFBN-RC,"1x20 female header 2.54 mm, gold, 8.5 mm (gpib1: the module's socket)",gpib1:2,2,CHECK part number: the 1x20 of the PPPC041LFBN-RC family; any 1x20 female 2.54 mm for square 0.64 mm pins
+2,Texas Instruments,SN75160BN,"GPIB data transceiver, DIP-20 (gpib1 U2)",gpib1:1,1,
+2,Texas Instruments,SN75161BN,"GPIB control transceiver, DIP-20 (gpib1 U3)",gpib1:1,1,
+3,Bourns,4116R-1-471LF,"470R x 8 isolated resistor network, DIP-16 (gpib1 RN1, RN2)",gpib1:2,2,-1 = isolated; not -2 (bussed)
+5,YAGEO,MFR-25FBF52-1M,"1M 1% 1/4 W metal film (gpib1 R7, shield)",gpib1:1,1,
+3,Kingbright,WP710A10YD,"3 mm yellow diffused LED (gpib1 TX, RX)",gpib1:2,2,CHECK part number: any 3 mm yellow diffused
+2,TDK,FG20X7R1H106KRT06,"10 uF 50 V X7R radial MLCC, 5 mm pitch, 5.5 x 4 mm (gpib1 C3)",gpib1:1,1,"Active 2026-12-10; stock varies: any 10 uF 25 V+ X7R radial MLCC on 5 mm pitch, body 6 x 4.4 mm or less. No electrolytic"
+3,KEMET,C315C103K1R5TA,"10n 100 V X7R, 2.54 mm leads (gpib1 C7, shield)",gpib1:1,1,"CHECK part number: any 10n 100 V X7R / C0G radial, 2.54 mm leads"
+1,L-com,CIB24SRA,"IEEE-488 24-pin receptacle, right angle, board mount, M3.5 screwlocks (gpib1 J1)",gpib1:1,1,DigiKey 5073-CIB24SRA-ND; one distributor showed 8 weeks. Check its contact rows against the footprint (gpib1 DESIGN.md open item 2)
