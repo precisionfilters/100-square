@@ -22,7 +22,8 @@ on a PC (simulated hardware) only, **n/a** = does not apply to this board.
 4. Parts are through-hole wherever the part comes in one (surface mount only
    where there is no other choice, always on extended hand-solder pads:
    BOARD_SERIES.md section 3a), and every footprint was checked against its
-   datasheet.
+   datasheet. No electrolytic capacitors unless the user approved them
+   (BOARD_SERIES.md section 3a).
 4a. Every part is current: "Active" / recommended for new designs at its
    maker, or at the least still in production and in stock at a major
    distributor (DigiKey, Mouser). No NRND, last-time-buy or obsolete parts;

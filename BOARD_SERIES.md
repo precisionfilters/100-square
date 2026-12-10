@@ -117,6 +117,13 @@ Every board is soldered by hand, so:
 - **Use through-hole parts** (axial, radial, DIP, TO-92, TO-220, SIP)
   wherever the chosen part, or an equivalent, comes in one. That includes
   passives: no surface-mount resistors or capacitors.
+- **No electrolytic capacitors unless approved** (rule from 2026-12-10).
+  The only reason: they tend to be the first part to fail.
+  Use ceramics (radial X7R MLCC) for bulk and decoupling. Where a circuit
+  really needs an electrolytic (hundreds of uF, a supply's output), it needs
+  the user's approval, recorded in the board's DESIGN.md or BOM. Boards
+  that had electrolytics before the rule, still to be approved or changed:
+  ac2 C23, level16 C1, lps1 C11 C13, ohm1 C5, psu1 C1 C4 C11.
 - **Surface mount only when the part has no through-hole version** (e.g.
   MAX31855, MCP3421, AMC3330). Each such part says so in the board's BOM.
 - **Every surface-mount footprint has extended pads.** Use KiCad's
@@ -333,6 +340,7 @@ generate them; the source datasheets are in `lib/datasheets/`.
 | `tach2/` | Two tach / pulse inputs, 0.1 Hz-100 kHz, +/-60 V: Pico, per channel a 100k / 22k differential divider with BAT46 clamps, LM2903 comparator, PWM-set threshold (MCP6024 buffers), 6-way DIP switch (SE, pull-ups, filters, hysteresis), 12 V / 5 V sensor power through a PTC, JST-XH; BC337 pulse output per channel; RS485 Modbus + USB, 12 V from the 4-pin bus | 0.25 A (about 15 mA itself) | F80 PTC 0.50 A | **Compliant** (no banks: a measurement board) |
 | `psu1/` | PSU1, 15 A backup supply: off-board Mean Well LRS-200-15 (14.9 V), back-to-back IRFB7440 AC switch, battery cut-off and run switch (N-FETs, charge-pump gate drive, LM339 logic), 13.8 V float charger, 15 A ATO auto-reset breaker, 7 LEDs, 1287-ST tabs; no mains on the board | n/a: it is the supply (15 A out) | F1 15 A on the output; 20 A ATO at the battery; T6.3 A at the AC inlet | **Outline and holes only**: no banks, no 12 V input, no RS485 (the supply) |
 | `lps1/` | LPS1, linear 12 V / 9 V / 5 V supply, 3 A (for the CNC machine): off-board 120 V toroid (15 VAC for 12 V), SB560 Schottky bridge, 2 x 10,000 uF, LM338T at the top edge for an off-board heatsink, voltage by two jumper pairs, TL431 + BT152 crowbar across the regulator's input, three ATO-fused outputs, 0 V-to-earth jumper, 2 LEDs, 1287-ST tabs; no mains on the board | n/a: it is a supply (3 A out) | F1 5 A main (the crowbar blows it); F2-F4 per output; T1.6A at the AC inlet | **Outline and holes only**: no banks, no 12 V input, no RS485 (a supply) |
+| `gpib1/` | GPIB1, lab bridge (not an RV board): Keysight / HP 3458A on GPIB as a SCPI DMM over raw TCP 5025; W5500-EVB-Pico2 (RP2350 + W5500 + RJ45), SN75160B + SN75161B, board-mount IEEE-488 receptacle, TX / RX LEDs, 12 V tabs; no RS485, no banks (see `gpib1/README.md`) | 0.25 A (about 175 mA at 12 V, 230 mA at 9 V) | 1 A | **Outline, holes and 12 V tabs only**: no banks, no RS485 (a lab instrument) |
 
 ### Archive (`archive/`, not part of the series)
 

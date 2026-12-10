@@ -184,6 +184,12 @@ def pick_symbol(ref, value, fpname):
     v, f = value.upper(), fpname
     if "RaspberryPi_Pico" in f:
         return "MCU_Module", "RaspberryPi_Pico"
+    if "SN75160" in v:
+        return "Interface", "SN75160BN"
+    if "IEEE488" in f:                      # GPIB: contacts 1-12 / 13-24, shell = MP
+        return "Connector_Generic_MountingPin", "Conn_02x12_Top_Bottom_MountingPin"
+    if "BarrelJack" in f:                   # 1 centre, 2 sleeve, 3 switch
+        return "Connector", "Barrel_Jack_Switch"
     if "ULN2803" in v:
         return "Transistor_Array", "ULN2803A"
     if "MCP23017" in v:

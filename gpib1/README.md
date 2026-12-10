@@ -1,0 +1,35 @@
+# 100-square GPIB1 (3458A GPIB-to-Ethernet SCPI bridge, W5500-EVB-Pico2)
+
+Makes a Keysight / HP 3458A, which speaks only GPIB and its own command set,
+look like a SCPI DMM on the network: the test code opens a raw TCP socket on
+port 5025 and sends SCPI text. No VISA. The bridge translates to 3458A
+commands and drives the GPIB bus as its only controller.
+
+**Status:** laid out, DRC clean, independent review done 2026-12-10 and its
+fixes in ([DESIGN.md](DESIGN.md); protection table in its "Protection" section);
+no firmware yet.
+
+## Not an RV board: exceptions to the series rules
+
+GPIB1 is lab equipment, so these BOARD_SERIES.md rules don't apply:
+
+| Series rule | GPIB1 |
+|---|---|
+| 20-pin bank headers (2) | None: a board-mount IEEE-488 receptacle on the edge, for a standard GPIB cable |
+| 12 V on quick-connect tabs or the bus connector (3) | Tabs as the series (right edge, not top left); no bus connector. 9-14 V, max 0.25 A, fuse 1 A. USB for setup |
+| RS485 Modbus port (4) | None: Ethernet (on the module) and USB |
+| Raspberry Pi Pico (RP2040) | WIZnet W5500-EVB-Pico2 (RP2350 + W5500 + RJ45) |
+
+The rest still holds: the series outline and M3 holes (1), through-hole parts (3a), known protection on every
+connection (3b), room around the connectors (4a), resistor math on the silk,
+C firmware on the Pico SDK, parts that are current, a generated one-page
+schematic, and review before layout.
+
+## Files
+
+| File | What |
+|---|---|
+| `DESIGN.md` | The circuit, pins, power, protection and firmware outline |
+| `bom_gpib1.csv` | Parts list (checked 2026-12-10) |
+| `build_gpib1.py`, `silk_gpib1.py` | Generate `gpib1.kicad_pcb` (`bash tools/rebuild.sh gpib1`) |
+| `../lib/make_gpib1_footprints.py` | J1 (CIB24SRA) and the W5500-EVB-Pico2 footprints |

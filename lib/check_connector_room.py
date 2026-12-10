@@ -20,6 +20,8 @@ Envelopes (plan view, centred on the footprint):
   thermocouple sockets,    the plug pushes in from outside the board edge, so
   3.5 mm jacks, 4 mm       only the socket itself + 1.5 mm must be clear
   banana sockets
+  GPIB receptacle, DC     the plug pushes in from outside the board edge: the
+  barrel jack              part itself + 1.5 mm
   RS485 module socket (U4) the module's outline (U4 pin 1 + x -1.4..22.0,
                            y -1.4..14.8, less the notch top right) + 0.8 mm
                            along the long sides and 1.5 mm at the short ends,
@@ -100,6 +102,10 @@ def zones(fp):
         return "TC socket", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
     if "Cliff_S16N" in name:
         return "4 mm socket", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
+    if "IEEE488" in name:
+        return "GPIB socket", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
+    if "BarrelJack" in name:
+        return "barrel jack", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
     if "Jack_3.5mm" in name:
         return "3.5 mm jack", [(c[0] - 1.5, c[1] - 1.5, c[2] + 1.5, c[3] + 1.5)]
     return None

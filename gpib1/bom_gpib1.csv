@@ -1,0 +1,29 @@
+Refs,Qty,Value,Package,Notes
+U1,1,WIZnet W5500-EVB-Pico2,"Module, 80 x 21 mm, Pico 2 pinout, on 2 x 20-pin female headers","RP2350 + W5500 + RJ45 + USB-C (DigiKey 1278-W5500-EVB-PICO2-ND, Mouser 950-W5500-EVB-PICO2; DigiKey doesn't stock it: about 6 weeks). GP16-21 = W5500, GP23 = regulator mode, GP25 = its own LED (STATUS). Has its own BOOTSEL and RUN buttons"
+-,2,20-pin female header 2.54 mm,THT vertical,Socket for U1
+U2,1,SN75160BN (TI),DIP-20 + 20-pin socket,"GPIB data transceiver: D1-D8 (pins 19-12) from GP8-15 through RN1, B1-B8 (2-9) to J1. TE (1) = GP22, PE (11) = GND (open-collector). DigiKey 296-6845-5-ND"
+U3,1,SN75161BN (TI),DIP-20 + 20-pin socket,"GPIB control transceiver: terminal side from GP0-7 through RN2, bus side to J1. TE (1) = GP22, DC (11) = GND (always the controller). DigiKey 296-6847-5-ND"
+U4,1,R-78E5.0-0.5 (RECOM),SIP-3 (11.6 x 8.5 x 10.4 mm),"12 V -> +5V for U2, U3 and (through D2) the module's VSYS: 7-28 V in, 0.5 A, +-3 %. Series standard. DigiKey 945-1648-5-ND"
+RN1 RN2,2,470R x8 isolated (Bourns 4116R-1-471LF),DIP-16,"Series resistors, GPIO -> transceiver: RN1 data (GP8-15), RN2 control (GP0-7). -1 = isolated (-2 is bussed: wrong part). A fight through 470R: (3.3 - 0.5) / 470 = 6 mA"
+RN3,1,10k x8 bussed (e.g. Bourns 4609X-101-103),SIP-9,"Pull-ups to 3V3 on GP0-7 (GPIO side of RN2): every control line false while the Pico boots. Pin 1 (dot) = common = 3V3. Series part (ui2)"
+R1,1,2k2,1/4 W axial mounted upright,"TE (GP22) pull-down: listen at boot. 2k2, not 10k: U2 + U3 TE inputs source up to 2 x 100 uA (IIL), 0.44 V here, 2 V on 10k"
+R2 R3,2,10k 1 %,1/4 W metal film mounted upright,"+5V sense divider into GP28 (ADC2): 5 V x 10k / 20k = 2.5 V"
+R4,1,2k2,1/4 W axial mounted upright,"12V LED from VIN (series value): (12 V - 0.4 V - 2 V) / 2k2 = 4.4 mA"
+R5 R6,2,1k,1/4 W axial mounted upright,TX / RX LEDs from GP26 / GP27: (3.3 V - 2 V) / 1k = 1.3 mA
+R7,1,1M,1/4 W axial mounted upright,"GPIB shield (contact 12) to GND, with C7"
+D1,1,1N5822 (Vishay 1N5822-E3/54),DO-201AD mounted upright,"Reverse-polarity protection, J5 -> U4"
+D2,1,1N5819 (Schottky),DO-41 mounted upright,"+5V -> VSYS (U1 pin 39), OR'd with USB on the module"
+D3,1,3 mm LED green,LED_D3.0mm,12V: on when 12 V is connected the right way round (beside the tabs)
+D4 D5,2,3 mm LED yellow,LED_D3.0mm,"TX (GP26): bytes out on GPIB; RX (GP27): bytes in. Both flashing together = an error"
+C1,1,1u 50 V X7R,Ceramic (MLCC) 2.5 mm pitch,U4 input
+C2,1,100n,Ceramic disc 2.5 mm pitch,U4 output
+C3,1,10u 50 V X7R (TDK FG20X7R1H106KRT06),"Radial MLCC, 5.5 x 4 mm, 5 mm pitch","+5V bulk for the transceivers' switching steps. Ceramic, no electrolytics (series rule). Active at DigiKey 2026-12-10"
+C4 C5,2,100n,Ceramic disc 2.5 mm pitch,"U2, U3 VCC, at their pin 20"
+C6,1,100n,Ceramic disc 2.5 mm pitch,GP28 divider
+C7,1,10n 100 V,Ceramic disc 2.5 mm pitch,"GPIB shield to GND, with R7"
+J1,1,IEEE-488 24-pin receptacle (L-com CIB24SRA),"Right-angle, board-mount (2 rows 4.3 mm, 2.16 mm pitch, 0.81 mm holes; bracket 2 x 3.18 mm holes 46.8 mm apart, 4-40 screws)","GPIB to the 3458A by a standard GPIB cable; metric M3.5 screwlocks. Contacts as DESIGN.md. DigiKey 5073-CIB24SRA-ND"
+J5 J50,2,Keystone 1287-ST,"0.250"" (6.35 mm) male quick-fit PCB tab, vertical","Series-standard 12 V IN (right edge): J5 = +12 V, J50 = GND. 9-14 V. Insulated 1/4"" receptacles on the wires"
+JP1,1,2-pin header + jumper,2.54 mm,Shorts the GPIB shield (J1 contact 12 and shell) straight to GND (off: through R7 // C7)
+-,2,4-40 screw + nut,-,J1's bracket to the board
+-,1,Standard GPIB cable 1-2 m,-,"Bridge to the 3458A (any IEEE-488 cable, metric screws)"
+-,4,M3 standoffs + screws,-,Series holes
