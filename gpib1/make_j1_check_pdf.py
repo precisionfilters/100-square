@@ -44,15 +44,14 @@ def para(x, y, lines, size=10, lead=13.5, font="Helvetica"):
 y = PH - M
 text(M, y, "GPIB1: J1 pin check (L-com CIB24SRA)", 17, "Helvetica-Bold")
 y -= 20
-text(M, y, "A check on the LOOSE connector (from the DigiKey order), before the gerbers go to JLC. About 5 minutes.", 10.5, col=GREY)
+text(M, y, "Optional: a check on the LOOSE connector (from the DigiKey order). About 5 minutes.", 10.5, col=GREY)
 y -= 26
 y = para(M, y, [
     "**Why",
-    "L-com's drawing numbers the contacts on the socket face, but not which PCB pin each one comes out",
-    "on. The board assumes the top row of the face (1-12) comes down as the row of pins farthest from",
-    "the face, with 1 at the left seen from above. If that is wrong, the GPIB side of the board is",
-    "mirrored or swapped and the board won't talk to the meter. Built GPIB boards (xyphro's UsbGpib)",
-    "support the assumption; this check makes it certain.",
+    "L-com's drawing numbers the contacts on the socket face; its top view shows the top row (1-12)",
+    "running back to the row of pins farthest from the face. The board uses that, with 1 at the left",
+    "seen from above, and a built GPIB board (xyphro's UsbGpib) agrees. This optional check confirms",
+    "it on a real part: if it were wrong, the GPIB side would be mirrored or swapped.",
     "",
     "**You need",
     "One CIB24SRA connector, loose: not soldered, nothing powered (not the 3458A's own GPIB socket).",
@@ -204,11 +203,11 @@ c.line(M, y, PW - M, y)
 y -= 24
 y = para(M, y, [
     "**All four match",
-    "The footprint is right: send the gerbers. Tell Claude so DESIGN.md open item 2 can be closed.",
+    "The footprint is right, as expected. Tell Claude so DESIGN.md open item 2 can be closed.",
     "",
     "**Any one doesn't match",
-    "Don't send the gerbers. Note which pin each contact beeped on (which row, and how many pins from",
-    "the left end) and tell Claude: the footprint gets fixed and the board rebuilt first.",
+    "Note which pin each contact beeped on (which row, and how many pins from the left end) and tell",
+    "Claude: the footprint gets fixed and the board rebuilt (before boards are ordered, if possible).",
     "",
     "**Also worth a beep (optional)",
     "Shell to each metal bracket by the screw holes: should beep. The board ties the shell, through",

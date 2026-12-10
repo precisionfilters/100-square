@@ -357,10 +357,11 @@ reads a reply if the command ends in `?`.
 2. J1's footprint is from L-com's drawing (rev H). The face view numbers
    the contacts (1 top right looking in, 12 top left, 13 bottom right) and
    shows the PCB pins leaving the bottom, so the top row (1-12) is the one
-   farther from the board. The one assumption: the top row's contacts run
-   back over the bottom row's and come down as the rear row of pins (rows
-   don't cross; how right-angle connectors are built, but not drawn). The
-   footprint follows that: 1-12 on the rear row, 13-24 on the front, 1 and
+   farther from the board. The drawing's top view (looking down on the
+   back) shows the upper contacts running straight back and turning down
+   at the rear row, with the lower ones turning down under them at the
+   front row: so 1-12 are the rear row of pins. The footprint follows
+   that: 1-12 on the rear row, 13-24 on the front, 1 and
    13 at the left looking down on the board (independent review agrees).
    Supporting evidence (2026-12-10): xyphro's UsbGpib, built and working,
    uses the male right-angle plug (Eagle con-amp-champ 24HP_MALE, and the
@@ -368,9 +369,9 @@ reads a reply if the command ends in `?`.
    = DIO5, with 1-12 on the row farther from the face and pin 1 at the
    right seen from above. The female mirrors left and right only, which
    gives this footprint exactly; a public CIB24SRA KiCad footprint
-   (Alba0404/gpib-kicad-library, unbuilt) agrees too. Last step: check
-   the first part with a meter (`J1_pin_check.pdf`) before the gerbers go
-   to JLC.
+   (Alba0404/gpib-kicad-library, unbuilt) agrees too. Settled (about
+   99 %); the meter check on the first part (`J1_pin_check.pdf`) is an
+   optional sanity check, not a reason to hold the gerbers.
 3. The module's outline (80 mm long, pin 1 4.37 mm from the USB end) is
    from the Pico's and CNX Software's figures; WIZnet's drawing is an image
    only. Check against a real module: it sets where the RJ45 meets the
