@@ -1,0 +1,26 @@
+Refs,Qty,Value,Package,Notes
+U1,1,WIZnet W5500-EVB-Pico2,"Module, 80 x 21 mm, Pico 2 pinout, on 2 x 20-pin female headers","RP2350 + W5500 + RJ45 + USB-C, as gpib1. GP16-21 = W5500, GP24 = VBUS sense, GP29 = VSYS / 3. USB-C charges the cell (through U2) and is the serial / firmware port. RJ45 stands 5 mm past the right edge"
+-,2,20-pin female header 2.54 mm,THT vertical,Socket for U1
+U2,1,Microchip MCP73831-2ACI/OT,"SOT-23-5, hand-solder pads","Li-ion charger, 4.20 V, from VBUS; I = 1000 V / R2 = 213 mA. Top side, over the holder"
+Q1,1,Diodes DMG2305UX-7,"SOT-23, hand-solder pads","P-MOSFET, reverse-cell block in the cell's + line (G 10k to GND). Top side, over the holder. CHECK status (any SOT-23 P-FET, -20 V, Vgs(th) under 1 V, tens of mOhm at -2.5 V)"
+Q2,1,BC337-25,TO-92,"Backlight current sink: C = DS1 K (pin 16), E = R6 27R"
+D1,1,1N5819 (Schottky),DO-41 mounted upright,"BAT -> VSYS (U1 pin 39), OR'd with USB on the module; band = square pad"
+D2,1,"3 mm LED, red",LED_D3.0mm,"CHG: lit while charging (U2 STAT low). Flat side / short lead = cathode (square pad)"
+DS1,1,Newhaven NHD-0420H1Z-FSW-GBW-33V3,"20x4 character LCD, 79 x 36 mm","3.3 V, ST7066U, white side backlight (10 mA typ, 15 max). Two 1x8 pin columns 75 mm apart. 16-week factory lead: order early"
+-,2,8-pin female header 2.54 mm,THT vertical,Sockets for DS1 (about 8.5 mm tall)
+-,2,M2 standoffs + screws,-,"DS1's two diagonal corner holes; length to match the sockets plus DS1's pins"
+BT1,1,Keystone 1043P,"Single 18650 holder, PC pins, 77.1 x 20.7 x 18.0 mm","Back side, along the bottom edge. Polarized, takes protected (longer) cells. CHECK which contact is + before ordering boards (footprint: + at the nub end, left seen from the front)"
+(cell),1,"18650 Li-ion, PROTECTED, button top",about 69-70 mm,"Off-board. Protected only: the board has no over-discharge cut-off of its own. 2500-3500 mAh"
+SW1,1,C&K OS102011MA1QN1,"Slide switch SPDT, right angle","POWER: common (pin 2) = U1 3V3_EN, pin 1 = GND (off). Lever out of the left edge. Microamps only"
+SW2 SW3,2,Omron B3F-1000,"6 x 6 mm tactile, THT","CAPTURE (GP14), NEXT (GP15), to GND. Sits below the display's face: the case needs caps"
+RV1,1,Bourns 3266Y-1-103LF (10k),"Trimmer, 3266Y vertical","Contrast: V0 near the GND end at 3.3 V"
+R1 R9 R10,3,10k,"Axial 1/4 W, lying flat (7.62 mm)","Q1 gate to GND; SW2, SW3 pull-ups to 3V3. Flat: they sit under DS1"
+R2,1,4k7,"Axial 1/4 W, lying flat","PROG: 1000 V / 4k7 = 213 mA charge current. Under DS1"
+R3,1,1k,"Axial 1/4 W, lying flat","D2: (5.0 - 2.0) / 1k = 3 mA. Under DS1"
+R4,1,22k,"Axial 1/4 W, lying flat","U2 STAT -> GP26 (tri-state read). Under DS1"
+R5,1,47R,"Axial 1/4 W, upright","DS1 VDD from 3V3: limits the backlight to 13 mA if DS1 is plugged in turned round"
+R6,1,27R,"Axial 1/4 W, upright","Backlight R_E: (0.95 - 0.65) V / 27R = 11 mA"
+R7 R8,2,"4k7, 2k2","Axial 1/4 W, upright","Q2 base divider from GP10: 3.3 V x 2k2 / 6k9 = 1.05 V open, about 0.95 V loaded"
+C1 C2,2,10u 50 V X7R (TDK FG20X7R1H106KRT06),"Radial MLCC, 5.5 x 4 mm, 5 mm pitch","U2: VBUS (C1), BAT (C2). Ceramic, no electrolytics (series rule)"
+C3 C4 C5,3,100n,Ceramic disc 2.5 mm pitch,"DS1 VDD (C3); SW2, SW3 debounce (C4, C5, under DS1: 3 mm discs only)"
+-,4,M3 standoffs + screws,-,Series holes

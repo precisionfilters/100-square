@@ -29,12 +29,12 @@ declare -A SCH_TITLE=([io16]="100-square IO16" [tc4]="100-square TC4" [ui2]="100
                       [level16]="100-square LEVEL16" [fresh2]="100-square FRESH2" [tilt6]="100-square TILT6" [bat1]="100-square BAT1" [relay4]="100-square RELAY4"
                       [tow7]="100-square TOW7" [ac2]="100-square AC2"
                       [dc3]="100-square DC3" [ohm1]="100-square OHM1" [tach2]="100-square TACH2"
-                      [psu1]="100-square PSU1" [lps1]="100-square LPS1" [rs485mod]="100-square RS485 module" [gpib1]="100-square GPIB1")
-declare -A SCH_REV=([io16]=v2 [tc4]=v2 [ui2]=v1 [level16]=v1 [fresh2]=v1 [tilt6]=v1 [bat1]=v1 [relay4]=v1 [tow7]=v2 [ac2]=v1 [dc3]=v1 [ohm1]=v1 [tach2]=v1 [psu1]=v1 [lps1]=v1 [rs485mod]=v1 [gpib1]=v1)
+                      [psu1]="100-square PSU1" [lps1]="100-square LPS1" [rs485mod]="100-square RS485 module" [gpib1]="100-square GPIB1" [ipfind1]="100-square IPFIND1")
+declare -A SCH_REV=([io16]=v2 [tc4]=v2 [ui2]=v1 [level16]=v1 [fresh2]=v1 [tilt6]=v1 [bat1]=v1 [relay4]=v1 [tow7]=v2 [ac2]=v1 [dc3]=v1 [ohm1]=v1 [tach2]=v1 [psu1]=v1 [lps1]=v1 [rs485mod]=v1 [gpib1]=v1 [ipfind1]=v1)
 declare -A SCH_OPT=([tow7]="centre=J1")
 
 boards=("$@")
-[ ${#boards[@]} -eq 0 ] && boards=(io16 tc4 ui2 level16 fresh2 tilt6 bat1 relay4 tow7 ac2 dc3 ohm1 tach2 psu1 lps1 rs485mod gpib1)
+[ ${#boards[@]} -eq 0 ] && boards=(io16 tc4 ui2 level16 fresh2 tilt6 bat1 relay4 tow7 ac2 dc3 ohm1 tach2 psu1 lps1 rs485mod gpib1 ipfind1)
 fail=0
 for b in "${boards[@]}"; do
   D="$ROOT/$b"

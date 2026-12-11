@@ -17,7 +17,7 @@ SDK=${SDK_VER:-2.3.1}
 TC=${TC_VER:-14_3_Rel1}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 export PATH="$PICO_HOME/toolchain/$TC/bin:$PATH"
-BOARDS=${*:-"io16 tc4 ui2 bat1 ac2 dc3 fresh2 level16 gpib1"}
+BOARDS=${*:-"io16 tc4 ui2 bat1 ac2 dc3 fresh2 level16 gpib1 ipfind1"}
 FAIL=""
 for b in $BOARDS; do
   echo "=== $b"

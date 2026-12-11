@@ -73,4 +73,17 @@ MEAS, READ?, ranges, NPLC, trigger sources, INIT / *TRG / FETC?, compound
 lines, errors, status registers, `!LOC`), the fixed address and mode
 settings, the console settings and telnet line assembly.
 
+ipfind1's test (`test_ipfind1.c`) is not Modbus either: it includes the
+frame reader (`sniff.c`) and the screens (`pages.c`), not `main.c` (W5500,
+LCD, buttons). Frames are built byte by byte to the protocols' layouts:
+dhcpcd's ARP probe / announcement / requests, DHCP DISCOVER / REQUEST /
+DECLINE and a server's ACK (mask, router), option 81, mDNS responses,
+probes and known-answer queries with name compression (and a pointer
+loop), mDNS over IPv6, LLDP, an 802.1Q tag. Every truncation and
+single-byte corruption of five frame kinds and 20000 random frames are fed
+in heap blocks of exactly their length, so building it with
+`-fsanitize=address` catches any read past a frame. The screens are checked
+character for character: waiting, main page, details, several hosts,
+link-local, long names, low battery, status.
+
 `build/` is generated and can be deleted.

@@ -212,6 +212,18 @@ def pick_symbol(ref, value, fpname):
         return "Analog_ADC", "MCP3421A0T-ECH"
     if "MCP3208" in v:
         return "Analog_ADC", "MCP3208"
+    if "MCP73831-2" in v:                    # SOT-23-5: 1 STAT, 2 VSS, 3 VBAT, 4 VDD, 5 PROG
+        return "Battery_Management", "MCP73831-2-OT"
+    if "DMG2305" in v:                       # P-MOSFET, SOT-23: 1 G, 2 S, 3 D
+        return "Transistor_FET", "Q_PMOS_GSD"
+    if "NHD-0420H1Z" in v:
+        return "Display_Character", "NHD-0420H1Z"
+    if "18650" in f:                         # cell holder: 1 = +, 2 = -
+        return "Device", "Battery_Cell"
+    if "SW_PUSH" in f:
+        return "Switch", "SW_Push"
+    if "SW_Slide_SPDT" in f:                 # 2 = common
+        return "Switch", "SW_SPDT"
     if "INA228" in v:
         return "Sensor_Energy", "INA228"
     if v.startswith("P6KE"):              # unidirectional TVS: pad 1 = K, 2 = A
