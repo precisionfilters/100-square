@@ -1,0 +1,26 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+1,onsemi,1N5401RLG,"1N5401 3 A 100 V, 200 A surge, DO-201AD (lps1 D6)",lps1:1,1,
+1,Texas Instruments,LM338T/NOPB,"5 A adjustable regulator, TO-220 (lps1 U1, on an off-board heatsink)",lps1:1,1,
+1,Texas Instruments,TL431ACLP,"Adjustable shunt reference 1 %, TO-92, pins 1 REF 2 A 3 K (lps1 crowbar U2)",lps1:1,1,
+1,onsemi,BC32740TA,"PNP BC327-40, TO-92 (lps1 Q1)",lps1:1,1,as psu1
+1,WeEn Semiconductors,"BT152-600R,127","SCR 600 V 20 A, 200 A surge, TO-220AB, pins K A G, tab A (lps1 crowbar Q2)",lps1:1,1,"CHECK status and stock: any 600 V 20 A TO-220 SCR with 200 A surge, 200 A2s and the same pinout (not a BT151: too small for the crowbar pulse)"
+4,Vishay,SB560-E3/54,"5 A 60 V Schottky, DO-201AD (lps1 bridge D1-D4)",lps1:4,4,"any SB560 (Diodes SB560-T, Good-Ark SB560) works"
+2,Nichicon,LGU1V103MELA,"10,000 uF 35 V snap-in, 25 mm, 10 mm pitch, 105 C (lps1 C1, C2)",lps1:2,2,"25 mm version: MELB is 30 mm and won't fit. About 45 mm tall; Nichicon 105 C 3000 h, 3.05 A ripple. Electrolytic approved 2026-12-11 (quality part, not generic)"
+1,Rubycon,25ZLH470MEFC8X16,"470 uF 25 V low-ESR, 8 x 16 mm, 3.5 mm pitch (lps1 C13)",lps1:1,1,"CHECK stock: backordered on some DigiKey sites; any premium 105 C long-life low-ESR 470 uF 25 V (Rubycon ZLH, Nichicon, Chemi-Con, Panasonic FR) in 8 mm with 3.5 mm pitch. Electrolytic approved 2026-12-11"
+1,YAGEO,MFR-25FBF52-120R,120R 1% 1/4 W metal film (lps1 R11),lps1:1,1,
+1,YAGEO,MFR-25FBF52-360R,360R 1% 1/4 W metal film (lps1 R12),lps1:1,1,
+1,YAGEO,MFR-25FBF52-390R,390R 1% 1/4 W metal film (lps1 R13),lps1:1,1,
+1,YAGEO,MFR-25FBF52-270R,270R 1% 1/4 W metal film (lps1 R14),lps1:1,1,
+1,YAGEO,MFR-25FBF52-2K67,2k67 1% 1/4 W metal film (lps1 R31),lps1:1,1,
+1,YAGEO,MFR-25FBF52-3K4,3k40 1% 1/4 W metal film (lps1 R32),lps1:1,1,
+1,YAGEO,MFR-25FBF52-3K01,3k01 1% 1/4 W metal film (lps1 R33),lps1:1,1,
+1,YAGEO,MFR-25FBF52-2K,2k00 1% 1/4 W metal film (lps1 R34),lps1:1,1,
+1,YAGEO,MFR-25FBF52-100R,100R 1% 1/4 W metal film (lps1 R37),lps1:1,1,
+1,YAGEO,MFR-25FBF52-1K5,1k5 1% 1/4 W metal film (lps1 R41),lps1:1,1,
+1,YAGEO,MFR-25FBF52-4K7,4k7 1% 1/4 W metal film (lps1 R42),lps1:1,1,
+1,YAGEO,MFR50SFTE52-4K7,4k7 1% 1/2 W metal film (lps1 R43 bleeder),lps1:1,1,"CHECK: any 4k7 0.5 W whose leads fit 0.8 mm holes, mounted upright"
+1,Hammond Manufacturing,1182N15,"Toroid 120 VA, 2 x 117 V primary, 2 x 15 V secondary (15 V 8 A in parallel) (lps1, off board)",lps1:1,1,"Primaries in parallel for 120 V; secondaries in parallel, phasing checked first"
+1,Schurter,DD11.0123.1111,"IEC C14 inlet, illuminated switch, fuse holder (lps1, off board)",lps1:1,1,the fuse drawer is ordered separately (next line)
+1,Schurter,4301.1401,"5 x 20 mm fuse drawer for DD11, 2-pole (lps1 inlet)",lps1:1,1,CHECK: matches DD11.0123.1111 per Schurter's datasheet
+1,Littelfuse,0218001.6MXP,"T1.6A 250 V slow-blow fuse, 5 x 20 mm (lps1 primary)",lps1:1,1,CHECK: any T1.6A 5 x 20 mm time-lag
+1,Boyd,4880MG,"TO-220 mounting kit with mica insulator, shoulder washer, 4-40 hardware (lps1 U1; add thermal grease)",lps1:1,1,"mica, not the silicone 4880SG: U1 runs too hot on silicone"

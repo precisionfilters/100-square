@@ -1,0 +1,11 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+1,Microchip,MCP23017-E/SP,"I2C 16-bit I/O expander, DIP-28 300 mil",ui2:1,1,
+1,Texas Instruments,SN74AHCT541N,"Octal buffer, AHCT (not HCT/HC), DIP-20",ui2:1,1,
+1,onsemi,BC33725TA,"NPN BC337-25, TO-92",ui2:1,1,
+1,Bourns,4116R-1-103LF,"10k x 8 isolated resistor network, DIP-16",ui2:1,1,
+1,Bourns,3266Y-1-103LF,"10k trimmer, 3266Y",ui2:1,1,
+1,Wurth Elektronik,61201621621,"2x8 shrouded box header 2.54 mm, straight (ui2 J11)",ui2:1,1,
+2,JST,B5B-XH-A(LF)(SN),"JST XH 5-pin header, vertical",ui2:2,2,
+1,Mill-Max,110-44-328-41-001000,"DIP-28 socket, 300 mil",ui2:1,1,
+1,Newhaven Display,NHD-0420DZ-FSW-FBW,"20x4 character LCD, 5 V (ui2)",ui2:1,1,
+2,Bourns,PEC11R-4220F-S0024,24-detent encoder with switch (ui2),ui2:2,2,

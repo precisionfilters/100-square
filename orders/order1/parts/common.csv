@@ -1,0 +1,38 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+4,Raspberry Pi,SC0915,"Raspberry Pi Pico (RP2040), original; not Pico W, not Pico 2",ui2:1 bat1:1 io16:1 ac2:1,4,
+4,STMicroelectronics,ULN2803A,"8 x Darlington sink driver, DIP-18",ui2:1 bat1:1 io16:2,4,TI's ULN2803AN is obsolete
+5,RECOM,R-78E5.0-0.5,"12 V -> 5 V 0.5 A switching regulator, SIP-3",ui2:1 bat1:1 io16:1 ac2:1 gpib1:1,5,
+2,Bourns,4609X-101-103LF,"10k x 8 bussed resistor network, SIP-9",ui2:1 gpib1:1,2,
+37,YAGEO,MFR-25FBF52-10K,10k 1% 1/4 W metal film,ui2:15 bat1:7 io16:7 lps1:1 ac2:5 gpib1:2,37,io16 R21-R27 input loads
+16,YAGEO,MFR-25FBF52-2K2,2k2 1% 1/4 W metal film,relay4:4 tow7:6 ui2:1 bat1:1 io16:1 ac2:1 gpib1:2,16,R90 power LED resistor on each Pico board
+9,YAGEO,MFR-25FBF52-47K,47k 1% 1/4 W metal film,bat1:1 io16:7 ac2:1,9,
+8,YAGEO,MFR-25FBF52-1K,1k 1% 1/4 W metal film,ui2:1 lps1:2 ac2:3 gpib1:2,8,
+30,KEMET,C320C104K5R5TA,"100n 50 V X7R, 2.54 mm leads",ui2:3 bat1:6 io16:8 lps1:3 ac2:6 gpib1:4,30,
+8,KEMET,C315C103K5R5TA,"10n 50 V X7R, 2.54 mm leads",ui2:6 ac2:2,8,
+9,KEMET,C320C105K5R5TA,"1u 50 V X7R, 2.54 mm leads",ui2:1 bat1:1 io16:1 ac2:5 gpib1:1,9,"long lead time listed: if out of stock, any 1u 50 V X7R radial with 2.54 mm leads"
+9,onsemi,1N4001G,"1N4001, DO-41",ui2:1 bat1:1 io16:1 relay4:4 lps1:1 ac2:1,9,
+5,onsemi,1N5819RLG,"1N5819 1 A Schottky, DO-41",ui2:1 bat1:1 io16:1 ac2:1 gpib1:1,5,
+7,onsemi,1N5822RLG,"1N5822 3 A Schottky, DO-201AD",ui2:1 bat1:1 io16:1 relay4:1 lps1:1 ac2:1 gpib1:1,7,
+10,Kingbright,WP710A10ID,3 mm red diffused LED,relay4:4 ui2:1 bat1:1 io16:1 lps1:1 ac2:2,10,D90 power LED (optional; bat1 not by default); ac2 FAULT + D90
+8,Wurth Elektronik,61202021621,"2x10 shrouded box header 2.54 mm, straight",ui2:2 bat1:1 io16:3 relay4:2,8,
+8,JST,B4B-XH-A(LF)(SN),"JST XH 4-pin header, vertical (RS485 + 12 V bus J6 / J7)",ui2:2 bat1:2 io16:2 ac2:2,8,
+4,Bourns,MF-R040,"PTC resettable fuse, radial, 0.40 A hold, 60 V (F81: board GND -> bus GND; ac2 F80: bus 12 V in)",ui2:1 bat1:1 io16:1 ac2:1,4,
+3,JST,B3B-XH-A(LF)(SN),"JST XH 3-pin header, vertical (bat1 shunt input; ac2 CT1, CT2)",bat1:1 ac2:2,3,
+42,Keystone,1287-ST,6.35 mm PCB quick-connect tab,ui2:2 bat1:2 io16:2 relay4:2 tow7:20 lps1:9 ac2:3 gpib1:2,42,
+7,Littelfuse,178.6165.0002,"ATO PCB fuse holder, 30 A (tow7; lps1 F1-F4)",tow7:3 lps1:4,7,
+8,Sullins,PPPC041LFBN-RC,"1x4 female header 2.54 mm, gold, 8.5 mm (U4: 2 per board, the RS485 module socket)",ui2:2 bat1:2 io16:2 ac2:2,8,
+2,Sullins,PRPC040SAAN-RC,"1x40 male pin header 2.54 mm, gold (RS485 module plug J1: 2 x 1x4 per module, 4 modules; lps1 JP1-JP5: 5 x 1x2; gpib1 JP1: 1x2)",rs485mod x4 (ui2 bat1 io16 ac2) lps1:10 pins gpib1:2 pins,2,
+4,Mill-Max,110-44-318-41-001000,DIP-18 socket,ui2:1 bat1:1 io16:2,4,
+3,Mill-Max,110-44-320-41-001000,"DIP-20 socket (ui2; gpib1 U2, U3)",ui2:1 gpib1:2,3,
+16,Sullins,QPC02SXGN-RC,2.54 mm jumper shunt (TERM + 2 x BIAS per RS485 module),rs485mod x4 (ui2 bat1 io16 ac2) lps1:3 gpib1:1,16,
+8,JST,XHP-4,"XH 4-pin housing: bus cables (A, B, GND, +12 V)",cables / off-board,8,
+3,JST,XHP-3,XH 3-pin housing: bat1 shunt; ac2 CTs,cables / off-board,3,
+2,JST,XHP-2,XH 2-pin housing: bat1 NTCs,cables / off-board,2,
+2,JST,XHP-5,XH 5-pin housing: ui2 encoders,cables / off-board,2,
+75,JST,SXH-001T-P0.6,"XH crimp contact, 22-28 AWG",cables / off-board,75,
+8,3M,89120-0101,"2x10 IDC ribbon socket, keyed (bank cables)",cables / off-board,8,
+1,3M,89116-0101,"2x8 IDC ribbon socket, keyed (ui2 display cable)",cables / off-board,1,CHECK: 16-way version of 89120-0101
+10,3M,3365/20,"20-way 1.27 mm grey flat cable, by the foot",cables / off-board,10,CHECK: buy as cut length (feet)
+1,3M,3365/16,"16-way 1.27 mm grey flat cable, by the foot",cables / off-board,1,CHECK: buy as cut length (feet)
+4,Kingbright,WP710A10GD,"3 mm green diffused LED (lps1 OUT; ac2 L1, L2)",lps1:1 ac2:2 gpib1:1,4,
+3,TDK,FG20X7R1H106KRT06,"10 uF 50 V X7R radial MLCC, 5 mm pitch, 5.5 x 4 mm (gpib1 C3; lps1 C11; ac2 C23)",gpib1:1 lps1:1 ac2:1,3,"Active 2026-12-10; stock varies: any 10 uF 25 V+ X7R radial MLCC on 5 mm pitch, body 6 x 4.4 mm or less. No electrolytic"

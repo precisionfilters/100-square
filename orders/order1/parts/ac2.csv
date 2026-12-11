@@ -1,0 +1,13 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+2,KEMET,C315C104K5R5TA,"100n 50 V X7R, C315 size (2.54 mm thick), 2.54 mm leads (ac2 C4, C14: high-side row)",ac2:2,2,must be the thin C315 body; not the C320 100n
+2,Texas Instruments,AMC3330DWE,"Reinforced isolated amplifier with DC/DC, SOIC-16 wide (ac2 U2, U3, hand-soldered)",ac2:2,2,tube part; AMC3330DWER (reel) is the same chip if cut tape is offered
+1,Microchip,MCP3208-CI/P,"12-bit 8-channel SPI ADC, DIP-16 (ac2 U6)",ac2:1,1,
+1,Mill-Max,110-44-316-41-001000,DIP-16 socket (ac2 U6),ac2:1,1,
+1,Texas Instruments,LM4040AIZ-2.5/NOPB,"2.500 V shunt reference, A grade 0.1 %, TO-92 (ac2 U7)",ac2:1,1,
+4,Vishay,VR25000001104FAC00,"1.1M 1 % high-voltage resistor, VR25 (1.6 kV), axial 0207 (ac2 R1 R2 R11 R12)",ac2:4,4,"CHECK part number: any 1.1M 1 % axial rated 1.6 kV or more, 0207 body (fits 7.62 mm)"
+2,YAGEO,MFP-25BRD52-10K,"10k 0.1 % 25 ppm 1/4 W metal film (ac2 R3, R13: voltage gain)",ac2:2,2,CHECK part number: any 10k 0.1 % 25 ppm axial
+2,YAGEO,MFR-25FBF52-15K,"15k 1% 1/4 W metal film (ac2 R22, R24)",ac2:2,2,
+2,YAGEO,MFR-25FBF52-22K,"22k 1% 1/4 W metal film (ac2 R25, R26)",ac2:2,2,
+1,YAGEO,MFR-25FBF52-3K3,3k3 1% 1/4 W metal film (ac2 R27),ac2:1,1,
+2,KEMET,C315C102J5G5TA,"1n 50 V C0G, 2.54 mm leads (ac2 C1, C11: input filter)",ac2:2,2,"CHECK part number: any 1n 50 V C0G / NP0 radial, 2.54 mm leads"
+6,KEMET,C315C102K5R5TA,"1n 50 V X7R, 2.54 mm leads (ac2 AMC3330 decoupling)",ac2:6,6,

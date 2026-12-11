@@ -1,0 +1,8 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+6,onsemi,1N4148TR,"1N4148, DO-35",tow7:6,6,
+1,onsemi,1N5408RLG,"1N5408 3 A 1000 V, DO-201AD",tow7:1,1,
+1,Kingbright,WP7113ID,5 mm red diffused LED (tow7 +12V AUX),tow7:1,1,
+1,Kingbright,WP7113GD,5 mm green diffused LED (tow7 TAIL),tow7:1,1,
+2,Kingbright,WP7113SYD,"5 mm yellow diffused LED, 590 nm (tow7 turns)",tow7:2,2,"Nearest Kingbright diffused part to amber (WP7113SEC was orange, 601 nm, clear). Any 5 mm amber or yellow diffused works"
+1,Kingbright,WP7113QBD/D,"5 mm blue diffused LED, 30 degrees (tow7 BRAKE)",tow7:1,1,"WP7113QBC/D is the clear-lens, 16 degree version. Any 5 mm blue works"
+1,Kingbright,WP7113QWC/D,"5 mm white LED, clear lens (tow7 REV)",tow7:1,1,"CHECK: clear, not diffused; stock varies between DigiKey sites. Any 5 mm white works, diffused reads best"

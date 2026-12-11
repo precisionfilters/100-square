@@ -1,0 +1,8 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+4,Texas Instruments,THVD2410DR,"3.3 V RS485 transceiver, +-70 V bus pins, SOIC-8 (RS485 module U1, hand-soldered)",rs485mod x4 (ui2 bat1 io16 ac2),4,
+4,Littelfuse,SM24CANB-02HTG,"Bidirectional TVS pair, 24 V stand-off, SOT-23 (RS485 module D1)",rs485mod x4 (ui2 bat1 io16 ac2),4,not SM712
+8,YAGEO,RC0805FR-0710KL,"10k 1% 0805 (RS485 module R4, R5)",rs485mod x4 (ui2 bat1 io16 ac2),8,
+8,YAGEO,RC0805FR-072K7L,"2k7 1% 0805 (RS485 module R2, R3)",rs485mod x4 (ui2 bat1 io16 ac2),8,
+4,YAGEO,RC0805FR-07120RL,120R 1% 0805 (RS485 module R1),rs485mod x4 (ui2 bat1 io16 ac2),4,
+8,Samsung Electro-Mechanics,CL21B104KBCNNNC,"100n 50 V X7R 0805 (RS485 module C1, C2)",rs485mod x4 (ui2 bat1 io16 ac2),8,
+1,Sullins,PRPC040DAAN-RC,2x40 pin header 2.54 mm: cut 1x2 TERM + 2x2 BIAS per RS485 module,rs485mod x4 (ui2 bat1 io16 ac2),1,

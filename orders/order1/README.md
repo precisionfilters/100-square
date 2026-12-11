@@ -72,9 +72,9 @@ measurement. lps1 stands apart: the CNC machine's supply.
 | relay4 | ready (no firmware) | ribbon from io16 | | **two boards per 8-channel bank**: board A takes OUT1-4, board B (on A's THRU) OUT5-8. One is enough to test |
 | RS485 module | ready (no firmware); plug: 2 x 1x4 cut from a 1x40 header | - | build one first and run it on the bench bus (square_test) before building the other three | plugs into U4 on ui2, bat1, io16, ac2 |
 | tow7 | ready (no firmware) | 1 x 20 A and 2 x 10 A ATO auto-reset breakers, 20 insulated 1/4" receptacles, 12 AWG wire; for the box: 2 M25 cable glands (or PG16 / 1" grommets), 4 M3 thread-forming board screws, 6 M3 lid screws (length to check), 4 M5 / #10 mounting screws | check one 1287-ST tab in its holes on the first board | wiring board: no Pico, no RS485; goes in its own 3D-printed box (237 x 125.5 x 70 mm) |
-| ac2 | ready (firmware 1.1 builds; capacitor row re-spaced 2026-12-06); 3 cart lines marked CHECK (the HV and 0.1 % resistors, the C0G 1n); the high-side 100n is the thin C315 part (its own cart line) | 2 x SCT-013-050 clamp-on CTs, 2 x 1 A fuse + line-rated holder, 3 fully insulated receptacles, a closed enclosure (bought elsewhere) | bring-up without mains first: 12 V on the bus, then the CTs, then mains (`../../ac2/TESTING.md`); mains wiring by someone qualified | U2 / U3 (AMC3330, SOIC-16 wide) hand-soldered; powered from the bus cable, no 12 V tabs |
-| gpib1 | board ready (independent review's fixes in, 2026-12-10; regulator moved off the GPIB tracks); firmware 1.0 written, host-tested; 3 of the cart's CHECK lines are gpib1's | a GPIB cable (if not on hand), a 12 V supply (9-14 V, 0.5 A), 1 A fuse + holder, 2 receptacles | check the module's outline against a real module before the PCBs go out (`../../gpib1/DESIGN.md` open item 3); J1's pin mapping is settled from L-com's drawing (optional meter check, `../../gpib1/J1_pin_check.pdf`); then VSYS with 12 V and no USB | W5500-EVB-Pico2 instead of a Pico (DigiKey orders it in, about 6 weeks); no RS485; lab board, not on the RV |
-| lps1 | ready (no firmware; independent review's fixes in, 2026-12-06); 6 of the cart's 13 CHECK lines are lps1's | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A, mica mounting kit (in the cart); a 0.7 C/W heatsink, thermal grease, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
+| ac2 | ready (firmware 1.1 builds; capacitor row re-spaced 2026-12-06); 3 lines marked CHECK in `parts/ac2.csv` (the HV and 0.1 % resistors, the C0G 1n); the high-side 100n is the thin C315 part (its own cart line) | 2 x SCT-013-050 clamp-on CTs, 2 x 1 A fuse + line-rated holder, 3 fully insulated receptacles, a closed enclosure (bought elsewhere) | bring-up without mains first: 12 V on the bus, then the CTs, then mains (`../../ac2/TESTING.md`); mains wiring by someone qualified | U2 / U3 (AMC3330, SOIC-16 wide) hand-soldered; powered from the bus cable, no 12 V tabs |
+| gpib1 | board ready (independent review's fixes in, 2026-12-10; regulator moved off the GPIB tracks); firmware 1.0 written, host-tested; 3 of the 15 CHECK lines are gpib1's (`parts/gpib1.csv`) | a GPIB cable (if not on hand), a 12 V supply (9-14 V, 0.5 A), 1 A fuse + holder, 2 receptacles | check the module's outline against a real module before the PCBs go out (`../../gpib1/DESIGN.md` open item 3); J1's pin mapping is settled from L-com's drawing (optional meter check, `../../gpib1/J1_pin_check.pdf`); then VSYS with 12 V and no USB | W5500-EVB-Pico2 instead of a Pico (DigiKey orders it in, about 6 weeks); no RS485; lab board, not on the RV |
+| lps1 | ready (no firmware; independent review's fixes in, 2026-12-06); 5 of the 15 CHECK lines are lps1's (`parts/lps1.csv`) | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A, mica mounting kit (in the cart); a 0.7 C/W heatsink, thermal grease, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
 
 ## Where each board stands
 
@@ -104,29 +104,45 @@ yet; the gerbers and BOMs exist for every board.
 
 ## To do before ordering
 
-- **DigiKey cart:** made, `digikey_cart.csv` (see below). Upload it and
+- **DigiKey parts lists:** made, in `parts/` (see below). Upload them and
   sort out the lines marked CHECK.
 - **Things DigiKey won't have:** buy from an auto-parts or hardware store
   (list below).
 
-## DigiKey cart
+## DigiKey parts lists
 
-`digikey_cart.csv`: one of each board (ui2, bat1, io16, relay4, tow7,
-ac2, lps1, gpib1) and four RS485 modules, merged from the BOMs, plus spares, and the
-cable parts for wiring them up on the bench. 110 lines (gpib1 added 10 and
-raised 13 shared ones, 2026-12-10; lps1 C11 and ac2 C23 moved to gpib1's 10 uF
-ceramic 2026-12-11, no electrolytic). relay4's T9A relays
-are left out (on hand). lps1's off-board transformer, inlet, fuse drawer,
-primary fuse and TO-220 mica mounting kit are in the cart too.
+In `parts/`, split by board (2026-12-11): one file per board with the parts
+only that board uses, and `common.csv` with every part two or more boards
+share, plus the cable parts for wiring them up on the bench (`cables /
+off-board`). Together they are one of each board (ui2, bat1, io16, relay4,
+tow7, ac2, lps1, gpib1) and four RS485 modules, no spares: 110 lines,
+497 pieces.
 
-- **Upload:** DigiKey's BOM Manager (myLists, "Upload a list"): map
-  `Quantity`, `Manufacturer` and `Manufacturer Part Number`; the other
-  columns are notes. Lines DigiKey can't match, or that are out of stock,
-  get flagged there.
-- **Columns:** `Need` is what the seven boards use (cable parts: an
-  estimate); `Quantity` is what to buy, rounded up for spares and price
-  breaks: one spare of each chip and socket, generous on the resistors,
-  capacitors, LEDs and crimps. `Customer Reference` says which board uses
+| File | Lines | CHECK | What |
+|---|---|---|---|
+| `common.csv` | 37 | 3 | shared parts (Picos, R-78E, resistors, capacitors, diodes, headers, tabs, crimps ...) and the bench cable parts |
+| `ui2.csv` | 10 | 0 | |
+| `bat1.csv` | 2 | 0 | |
+| `io16.csv` | 1 | 0 | |
+| `tow7.csv` | 7 | 1 | |
+| `ac2.csv` | 12 | 3 | |
+| `lps1.csv` | 25 | 5 | including its off-board transformer, inlet, fuse drawer, primary fuse and TO-220 mica kit |
+| `gpib1.csv` | 9 | 3 | |
+| `rs485mod.csv` | 7 | 0 | the RS485 module's own parts, for four modules |
+
+relay4 has no file: every part it uses is shared (in `common.csv`). Its
+T9A relays are left out (on hand). A shared part's quantity covers all the
+boards that use it, so building only some boards means buying from
+`common.csv` by the `Customer Reference` counts.
+
+- **Upload:** DigiKey's BOM Manager (myLists, "Upload a list"), one file at
+  a time: map `Quantity`, `Manufacturer` and `Manufacturer Part Number`; the
+  other columns are notes. Lines DigiKey can't match, or that are out of
+  stock, get flagged there.
+- **Columns:** `Need` is what the boards use (cable parts: an
+  estimate); `Quantity` is what to buy: exactly enough for one of each
+  board (2026-12-11; spares and price-break rounding taken out, so add
+  your own if you want them). `Customer Reference` says which board uses
   how many.
 - **Lines marked CHECK** (15; gpib1's three are part numbers written from
   the makers' naming, not yet matched on DigiKey: the 1x20 female header,

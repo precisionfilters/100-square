@@ -1,0 +1,3 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+1,Microchip,MCP3421A0T-E/CH,"18-bit ADC, SOT-23-6 (bat1 U3, hand-soldered)",bat1:1,1,
+2,JST,B2B-XH-A(LF)(SN),"JST XH 2-pin header, vertical",bat1:2,2,

@@ -1,0 +1,10 @@
+Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Need,Check
+1,WIZnet,W5500-EVB-PICO2,"RP2350 + W5500 Ethernet module, Pico 2 pinout (gpib1 U1)",gpib1:1,1,DigiKey orders it in (about 6 weeks); Mouser 950-W5500-EVB-PICO2 if sooner
+2,Sullins,PPPC201LFBN-RC,"1x20 female header 2.54 mm, gold, 8.5 mm (gpib1: the module's socket)",gpib1:2,2,CHECK part number: the 1x20 of the PPPC041LFBN-RC family; any 1x20 female 2.54 mm for square 0.64 mm pins
+1,Texas Instruments,SN75160BN,"GPIB data transceiver, DIP-20 (gpib1 U2)",gpib1:1,1,
+1,Texas Instruments,SN75161BN,"GPIB control transceiver, DIP-20 (gpib1 U3)",gpib1:1,1,
+2,Bourns,4116R-1-471LF,"470R x 8 isolated resistor network, DIP-16 (gpib1 RN1, RN2)",gpib1:2,2,-1 = isolated; not -2 (bussed)
+1,YAGEO,MFR-25FBF52-1M,"1M 1% 1/4 W metal film (gpib1 R7, shield)",gpib1:1,1,
+2,Kingbright,WP710A10YD,"3 mm yellow diffused LED (gpib1 TX, RX)",gpib1:2,2,CHECK part number: any 3 mm yellow diffused
+1,KEMET,C315C103K1R5TA,"10n 100 V X7R, 2.54 mm leads (gpib1 C7, shield)",gpib1:1,1,"CHECK part number: any 10n 100 V X7R / C0G radial, 2.54 mm leads"
+1,L-com,CIB24SRA,"IEEE-488 24-pin receptacle, right angle, board mount, M3.5 screwlocks (gpib1 J1)",gpib1:1,1,"DigiKey 5073-CIB24SRA-ND, in stock at DigiKey (2026-12-11). Contact mapping settled (gpib1 DESIGN.md open item 2)"
