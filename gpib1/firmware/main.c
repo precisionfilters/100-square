@@ -184,8 +184,23 @@ static struct conn *cur;   // where bridge output goes
 static uint8_t txb[1024];
 static size_t txn;
 
+// send() returns SOCK_BUSY (0) without taking the data while the previous
+// SEND is still going out, so keep at it until all of txb is taken; give up
+// on a socket error (the client went away) or after 10 s (a client that
+// stopped reading), feeding the watchdog meanwhile
 static void net_flush(void) {
-    if (txn && cur) send(cur->sn, txb, (uint16_t)txn);   // blocks until the W5500 takes it
+    size_t off = 0;
+    absolute_time_t end = make_timeout_time_ms(10000);
+    while (cur && off < txn) {
+        int32_t r = send(cur->sn, txb + off, (uint16_t)(txn - off));
+        if (r > 0) {
+            off += (size_t)r;
+        } else if (r == SOCK_BUSY && !time_reached(end)) {
+            watchdog_update();
+        } else {
+            break;
+        }
+    }
     txn = 0;
 }
 

@@ -73,8 +73,8 @@ measurement. lps1 stands apart: the CNC machine's supply.
 | RS485 module | ready (no firmware); plug: 2 x 1x4 cut from a 1x40 header | - | build one first and run it on the bench bus (square_test) before building the other three | plugs into U4 on ui2, bat1, io16, ac2 |
 | tow7 | ready (no firmware) | 1 x 20 A and 2 x 10 A ATO auto-reset breakers, 20 insulated 1/4" receptacles, 12 AWG wire; for the box: 2 M25 cable glands (or PG16 / 1" grommets), 4 M3 thread-forming board screws, 6 M3 lid screws (length to check), 4 M5 / #10 mounting screws | check one 1287-ST tab in its holes on the first board | wiring board: no Pico, no RS485; goes in its own 3D-printed box (237 x 125.5 x 70 mm) |
 | ac2 | ready (firmware 1.1 builds; capacitor row re-spaced 2026-12-06); 3 lines marked CHECK in `parts/ac2.csv` (the HV and 0.1 % resistors, the C0G 1n); the high-side 100n is the thin C315 part (its own cart line) | 2 x SCT-013-050 clamp-on CTs, 2 x 1 A fuse + line-rated holder, 3 fully insulated receptacles, a closed enclosure (bought elsewhere) | bring-up without mains first: 12 V on the bus, then the CTs, then mains (`../../ac2/TESTING.md`); mains wiring by someone qualified | U2 / U3 (AMC3330, SOIC-16 wide) hand-soldered; powered from the bus cable, no 12 V tabs |
-| gpib1 | board ready (independent review's fixes in, 2026-12-10; regulator moved off the GPIB tracks); firmware 1.0 written, host-tested; 3 of the 15 CHECK lines are gpib1's (`parts/gpib1.csv`) | a GPIB cable (if not on hand), a 12 V supply (9-14 V, 0.5 A), 1 A fuse + holder, 2 receptacles | check the module's outline against a real module before the PCBs go out (`../../gpib1/DESIGN.md` open item 3); J1's pin mapping is settled from L-com's drawing (optional meter check, `../../gpib1/J1_pin_check.pdf`); then VSYS with 12 V and no USB | W5500-EVB-Pico2 instead of a Pico (DigiKey orders it in, about 6 weeks); no RS485; lab board, not on the RV |
-| lps1 | ready (no firmware; independent review's fixes in, 2026-12-06); 5 of the 15 CHECK lines are lps1's (`parts/lps1.csv`) | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A, mica mounting kit (in the cart); a 0.7 C/W heatsink, thermal grease, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
+| gpib1 | board ready (independent review's fixes in, 2026-12-10; regulator moved off the GPIB tracks); firmware 1.0 written, host-tested; 3 of the 16 CHECK lines are gpib1's (`parts/gpib1.csv`) | a GPIB cable (if not on hand), a 12 V supply (9-14 V, 0.5 A), 1 A fuse + holder, 2 receptacles | check the module's outline against a real module before the PCBs go out (`../../gpib1/DESIGN.md` open item 3); J1's pin mapping is settled from L-com's drawing (optional meter check, `../../gpib1/J1_pin_check.pdf`); then VSYS with 12 V and no USB | W5500-EVB-Pico2 instead of a Pico (DigiKey orders it in, about 6 weeks); no RS485; lab board, not on the RV |
+| lps1 | ready (no firmware; independent review's fixes in, 2026-12-06); 5 of the 16 CHECK lines are lps1's (`parts/lps1.csv`) | Hammond 1182N15 toroid, Schurter inlet + fuse drawer + T1.6A, mica mounting kit (in the cart); a 0.7 C/W heatsink, thermal grease, 5 A and output ATO fuses, 9 receptacles (bought elsewhere) | bench supply first, then the crowbar checks, then the transformer: mains wiring checked by someone qualified (`../../lps1/TESTING.md`) | no Pico, no RS485; 120 V mains off the board, on the chassis |
 
 ## Where each board stands
 
@@ -116,11 +116,11 @@ only that board uses, and `common.csv` with every part two or more boards
 share, plus the cable parts for wiring them up on the bench (`cables /
 off-board`). Together they are one of each board (ui2, bat1, io16, relay4,
 tow7, ac2, lps1, gpib1) and four RS485 modules, no spares: 110 lines,
-497 pieces.
+526 pieces.
 
 | File | Lines | CHECK | What |
 |---|---|---|---|
-| `common.csv` | 37 | 3 | shared parts (Picos, R-78E, resistors, capacitors, diodes, headers, tabs, crimps ...) and the bench cable parts |
+| `common.csv` | 37 | 4 | shared parts (Picos, R-78E, resistors, capacitors, diodes, headers, tabs, crimps ...) and the bench cable parts |
 | `ui2.csv` | 10 | 0 | |
 | `bat1.csv` | 2 | 0 | |
 | `io16.csv` | 1 | 0 | |
@@ -144,7 +144,7 @@ boards that use it, so building only some boards means buying from
   board (2026-12-11; spares and price-break rounding taken out, so add
   your own if you want them). `Customer Reference` says which board uses
   how many.
-- **Lines marked CHECK** (15; gpib1's three are part numbers written from
+- **Lines marked CHECK** (16; gpib1's three are part numbers written from
   the makers' naming, not yet matched on DigiKey: the 1x20 female header,
   the 3 mm yellow LED, the 10n 100 V): lps1's five (C13 stock, R43, the inlet's
   fuse drawer, the T1.6A fuse: DigiKey part numbers chosen from search
@@ -157,6 +157,11 @@ boards that use it, so building only some boards means buying from
   the 1.1M 1.6 kV resistors (Vishay VR25), the 10k 0.1 % (YAGEO MFP) and the
   1n C0G (KEMET): part numbers written from the series' naming, not yet
   matched on DigiKey; the line's note says what any substitute must meet.
+  The 10 uF ceramic (TDK FG20, gpib1 C3, lps1 C11, ac2 C23) was out of stock
+  at DigiKey on 2026-12-11: its note gives the size any substitute must fit.
+- **Review fixes (2026-12-11):** lps1's T1.6A fuse is 2, not 1 (the fuse
+  drawer is 2-pole: L and N); a third 1x40 male strip, for the
+  W5500-EVB-Pico2's pins if it ships without them.
 - **RS485 module socket and plug:** 2 x 1x4 female header per main board
   (U4), and two 1x40 male strips cut into 1x4 pieces for the plugs (32 pins
   for four modules) and lps1's five 1x2 jumpers.
@@ -204,6 +209,8 @@ boards that use it, so building only some boards means buying from
 | Thermal grease (a small tube) | 1 | lps1 U1, with the mica kit |
 | Fully insulated 1/4" (6.35 mm) female receptacles | 8 x 16-14 AWG + 1 x 22-18 AWG | lps1 tabs (the 22-18 AWG one on J3 EARTH) |
 | 16 AWG wire (and 18 AWG for EARTH) | as needed | lps1: transformer secondary, outputs |
+| Fully insulated female receptacles for the inlet's tabs (measure the tabs first: 4.8 or 6.3 mm), 18 AWG | 4-6 | lps1's Schurter DD11 inlet: L, N, earth and the switched / fused side to the transformer primary |
+| M3 standoffs + screws (length per enclosure) | 4 + 4 | lps1 in the machine's chassis; ac2 in its enclosure (neither goes on a mounting frame) |
 | SCT-013-050 clamp-on CT (50 A : 1 V, voltage output; **not** the SCT-013-000) | 2 | ac2 CT1, CT2: cut the 3.5 mm plug off, crimp an XHP-3 (in the cart) |
 | 1 A fuse (10 x 38 mm midget) + line-rated in-line or DIN holder | 2 + spares | ac2: at the panel end of each hot tap |
 | Fully insulated 1/4" (6.35 mm) female receptacles, 22-18 AWG | 3 | ac2 J1-J3 (mains) |

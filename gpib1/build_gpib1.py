@@ -141,7 +141,7 @@ PARTS = [
     ("J5", QC_TAB, "+12V IN", (TAB_X, TAB_Y[0]), 90, {"1": "+12V_IN"}),
     ("J50", QC_TAB, "GND IN", (TAB_X, TAB_Y[1]), 90, {"1": "GND"}),
     ("D1", D201V, "1N5822", (85.09, 62.23), 0, {"1": "VIN", "2": "+12V_IN"}),
-    # 12 V power-on LED, beside the tabs: VIN (after D1) -> R4 4k7 -> D3
+    # 12 V power-on LED, beside the tabs: VIN (after D1) -> R4 2k2 -> D3
     ("D3", LED3, "12V", (78.74, 54.61), 90, {"1": "GND", "2": "PWR_A"}),
     ("R4", RV, "2k2", (82.55, 54.61), 90, {"1": "VIN", "2": "PWR_A"}),
     ("U4", R78E, "R-78E5.0-0.5", (PSU_X, PSU_Y), 0, {"1": "VIN", "2": "GND", "3": "+5V"}),
@@ -180,6 +180,13 @@ PAD_FIRST = {}
 # its input diode and capacitors
 GPIB_NETS = set(DATA + CTRL) | {n + "_T" for n in DATA + CTRL} | {n + "_G" for n in DATA + CTRL}
 NET_KEEPOUT = [(GPIB_NETS, (63.5, 56.5, 97.5, 82.5))]
+# nothing but a tab's own net under its blade: pushing a receptacle on and off
+# presses the blade into the board, and once the mask wears through a track
+# there shorts to it (the blade's base, 8 x 3.2 mm, plus 0.5 mm)
+_ALL_NETS = {n for prt in PARTS for n in prt[5].values()}
+for _ref, _y in (("J5", TAB_Y[0]), ("J50", TAB_Y[1])):
+    _own = [prt for prt in PARTS if prt[0] == _ref][0][5]["1"]
+    NET_KEEPOUT.append((_ALL_NETS - {_own}, (TAB_X - 4.5, _y - 2.1, TAB_X + 4.5, _y + 2.1)))
 WID.update({"+12V_IN": 1.0, "VIN": 1.0, "+5V": 0.8, "VSYS": 0.6, "GND": 1.0, "3V3": 0.5,
             "SHIELD": 0.5})
 ROUTE_ORDER = ["+12V_IN", "VIN"]

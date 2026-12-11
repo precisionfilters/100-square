@@ -26,7 +26,7 @@ section while it is live.
 | D90 PWR (if fitted) | on; off with USB only and no 12 V |
 | 5 V (U5 out), 3.3 V | 5.0 V, 3.3 V |
 | VREF (U7 cathode, middle pin) | 2.500 V ±3 mV |
-| VMID (C23 +) | 1.25 V |
+| VMID (C23 pin 1, the left pad) | 1.25 V |
 | AMC3330 HLDO_OUT to N (pin 5 to pin 8, measured on the mains side, no mains connected) | 3.2 V |
 | DIAG (GP6, GP7) | high (3.3 V): both isolators running |
 | Modbus: board type 6, V1 / V2 | about 0 V (inputs at N), status "not present" |

@@ -92,7 +92,7 @@ static int dev_write(const char *s, size_t n) {
 }
 
 int dev_send(const char *cmd) {
-    char b[BRIDGE_LINE_MAX + 2];
+    static char b[BRIDGE_LINE_MAX + 2];   // 8 KB: too big for the 2 KB stack
     size_t n = strlen(cmd);
     if (n > BRIDGE_LINE_MAX) n = BRIDGE_LINE_MAX;
     memcpy(b, cmd, n);

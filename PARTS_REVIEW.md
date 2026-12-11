@@ -22,7 +22,7 @@ silkscreen notes changed. The tables below show the parts as they are now.
   resistor works anywhere in the range given.
 - **Capacitors:** ceramic (MLCC or disc), X7R or better, **50 V rated** (the
   12 V system sees spikes well above 12 V). 2.5 mm lead pitch. No
-  electrolytics on the Pico boards; ac2 has one, level16 one (C1, its 100 uF
+  electrolytics on the Pico boards (ac2's moved to ceramic 2026-12-11); level16 has one (C1, its 100 uF
   mid-supply filter: VMID ripple with 16 wet probes stays near 1 mV), and the supplies (psu1,
   lps1) need theirs (lps1's are listed under "lps1-only parts").
 - **Worst-case resistor power** is about 0.07 W (2k2 LED resistor at 14.4 V).
@@ -135,7 +135,7 @@ The whole series now uses:
 **ac2-only parts** (all needed by the mains measurement, none replaceable by
 a kit value): AMC3330 x 2, MCP3208, LM4040AIZ-2.5 (TO-92), 1.1M high-voltage
 resistors x 4, 10k 0.1 % x 2, CT dividers 10k 1 % x 2 and 15k 1 % x 2, 22k, 3k3, 47k, disc capacitors (1n C0G,
-1n, 100n, 1u), a 10u electrolytic. See `ac2/bom_ac2.csv`.
+1n, 100n, 1u), a 10u 50 V X7R ceramic (C23). See `ac2/bom_ac2.csv`.
 
 **dc3-only parts:** 3 x INA228 (VSSOP-10) on MSOP-10 to DIP-10 adapters in
 1x5 female headers, 3 x 5 mR 3 W shunt (TT OAR3-R005FI, 15.24 mm leads),
@@ -159,7 +159,7 @@ See `fresh2/bom_fresh2.csv`.
 value): LM338T (TO-220, on an off-board 0.7 C/W heatsink with a mica kit),
 BT152-600R SCR (sized for the crowbar's 200-380 A pulse), TL431ACLP,
 BC327-40, a 1N5401 (D6: 200 A surge), 4 x SB560 (5 A Schottky, DO-201AD),
-2 x 10,000 uF 35 V snap-in (25 mm, 10 mm pitch), 470 uF 25 V, 10 uF 25 V;
+2 x 10,000 uF 35 V snap-in (25 mm, 10 mm pitch), 470 uF 25 V, 10 uF 50 V X7R ceramic (C11);
 1 % resistors 120, 360, 390, 270, 2k67, 3k40, 3k01, 2k00; 100, 1k5, 4k7
 (two, one of them 0.5 W); 1x2 headers and shunts (JP1-JP5); nine
 1287-ST tabs. Off board: a 120 V toroid (100-120 VA), an IEC inlet with

@@ -21,6 +21,6 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 1,YAGEO,MFR50SFTE52-4K7,4k7 1% 1/2 W metal film (lps1 R43 bleeder),lps1:1,1,"CHECK: any 4k7 0.5 W whose leads fit 0.8 mm holes, mounted upright"
 1,Hammond Manufacturing,1182N15,"Toroid 120 VA, 2 x 117 V primary, 2 x 15 V secondary (15 V 8 A in parallel) (lps1, off board)",lps1:1,1,"Primaries in parallel for 120 V; secondaries in parallel, phasing checked first"
 1,Schurter,DD11.0123.1111,"IEC C14 inlet, illuminated switch, fuse holder (lps1, off board)",lps1:1,1,the fuse drawer is ordered separately (next line)
-1,Schurter,4301.1401,"5 x 20 mm fuse drawer for DD11, 2-pole (lps1 inlet)",lps1:1,1,CHECK: matches DD11.0123.1111 per Schurter's datasheet
-1,Littelfuse,0218001.6MXP,"T1.6A 250 V slow-blow fuse, 5 x 20 mm (lps1 primary)",lps1:1,1,CHECK: any T1.6A 5 x 20 mm time-lag
+1,Schurter,4301.1401,"5 x 20 mm fuse drawer for DD11, 2-pole: two fuses (lps1 inlet)",lps1:1,1,CHECK: matches DD11.0123.1111 per Schurter's datasheet
+2,Littelfuse,0218001.6MXP,"T1.6A 250 V slow-blow fuse, 5 x 20 mm (lps1 primary: the 2-pole drawer takes two, L and N)",lps1:2,2,CHECK: any T1.6A 5 x 20 mm time-lag
 1,Boyd,4880MG,"TO-220 mounting kit with mica insulator, shoulder washer, 4-40 hardware (lps1 U1; add thermal grease)",lps1:1,1,"mica, not the silicone 4880SG: U1 runs too hot on silicone"

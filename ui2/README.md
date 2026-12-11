@@ -94,9 +94,11 @@ NHD-0420DZ-FL-YBW: its backlight draws 280-336 mA.
   return current has a good path: 16 AWG or heavier, to the same ground
   point as the bus feed's GND. Bus pin 3 is passed straight from J6 to J7
   and joins this board's GND only through **F81** (MF-R040 PTC), so little
-  load current takes the bus cable's GND; if J50 comes off, F81 trips and
-  the board stops instead of running its load current over the 22 AWG
-  wire. The RS485 reference needs no current, so the bus keeps working.
+  load current takes the bus cable's GND; if J50 comes off, the board's return
+  current goes over the bus cable's GND through F81 instead: above about
+  0.8 A (MF-R040's trip) F81 trips and the board stops; below that the
+  board keeps running and nothing shows it (no harm: the 22 AWG wire
+  carries that), so check J50 when wiring up. The RS485 reference needs no current, so the bus keeps working.
 - **Bus cable:** XHP-4 housings, SXH-001T-P0.6 crimps, 2-pair 22 AWG
   stranded, **A twisted with B** and **+12 V twisted with GND**. Don't use
   solid Cat5: it crimps poorly. A shield is optional; connect it at one end
@@ -155,7 +157,7 @@ The 12 V input, RS485, USB and the OUT-SINK bank (J1) are the series' shared cir
 |---|---|---|
 | J1 LED1-8 | ULN2803A, flyback diodes to V+ | N1-N4: nothing is harmed. **Known limit:** a shorted LED load, or 12 V on an output while it is on, burns the ULN2803A |
 | J2 BTN1-8 | 10k pull-up to 3V3, 10k series to the MCP23017 (GP12 for button 8) | Buttons switch to GND and carry nothing of their own: N1 and N2 have nothing to do. N3: the wrong button reads. N4: reads pressed |
-| J8 / J9 encoders | 10k pull-up, 10k series, 10n | As the buttons. N3, A / B swapped: turns the other way |
+| J8 / J9 encoders | 10k pull-up, 10k series, 10n | As the buttons. N3, A / B swapped: turns the other way. **Known, not fixed (2026-12-11):** a 4-pin bus plug pushed into J8 or J9 (5-pin XH, on the same edge as J6 / J7) one position down puts the bus +12 V on pin 5 (GND): the chain's 3 A fuse blows and every bus-fed board loses power; nothing is harmed. In pins 1-4 the 12 V lands on the switch line behind 10k: harmless. Label the encoder cables |
 | J11 LCD (2x8 keyed box header) | the key; U6 (74AHCT541) between the bus pins and the Pico | N1 / N2: the display is powered by this board, so it is off with it. N3: the keyed socket fits one way only, and the ribbon is soldered at the display. N4, a bus line on GND: the display shows garbage and the Pico never sees it, but U6's output drives into the short, which can pass more than its 25 mA rating: a lasting short may cost U6 (socketed, about $1). Known, out of scope: a push-on housing at the display end could slip a pin and put 5 V on the display's ground |
-| J6 / J7 +12 V (pin 4) and GND (pin 3) | Pin 4 passed J6 -> J7 only, not connected on this board; pin 3 passed J6 -> J7, joined to this board's GND through F81 (MF-R040 PTC) | N1, N2, N4: nothing on this board. J50 off: F81 trips, the board stops, the bus keeps working. N3, a bus cable with pins 3 and 4 swapped: the chain's 12 V lands on pin 3, and F81 (to this board's GND, which J50 ties to the supply negative) trips; a hard short can blow the chain's 3 A fuse as well. Nothing else is harmed (`../DESIGN.md` section 10). The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
+| J6 / J7 +12 V (pin 4) and GND (pin 3) | Pin 4 passed J6 -> J7 only, not connected on this board; pin 3 passed J6 -> J7, joined to this board's GND through F81 (MF-R040 PTC) | N1, N2, N4: nothing on this board. J50 off: the board's return current goes through F81 and the bus GND; above about 0.8 A F81 trips and the board stops, below that it keeps running unnoticed (no harm). The bus keeps working either way. N3, a bus cable with pins 3 and 4 swapped: the chain's 12 V lands on pin 3, and F81 (to this board's GND, which J50 ties to the supply negative) trips; a hard short can blow the chain's 3 A fuse as well. Nothing else is harmed (`../DESIGN.md` section 10). The bus's 12 V is fused once at the cable's start (3 A); each bus-fed board has its own PTC and D80 |
 | J6 / J7 A, B, GND | RS485 module v2 (THVD2410, SM24CANB, AC termination) | As the series (DESIGN.md section 10). A mis-crimped cable that puts 12 V on A or B stops the bus while it lasts and harms nothing (module v2 only) |

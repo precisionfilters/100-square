@@ -197,7 +197,7 @@ J5 12 V --|>|-- VIN --[U4 R-78E5.0-0.5]-- +5V --> U2, U3, the sense divider
 | U2 SN75160B | 90 mA |
 | U3 SN75161B | 110 mA |
 | Module (W5500 at 100 Mbit about 130 mA, RP2350, at 3.3 V; through its regulator) | about 170 mA |
-| Divider, D4 TX, D5 RX | 3 mA (D3 runs from 12 V: 2 mA) |
+| Divider, D4 TX, D5 RX | 3 mA (D3 runs from 12 V through 2k2: 4.4 mA) |
 | **Total** | **about 375 mA**, U4 rated 500 mA |
 
 At 12 V in that is about 375 mA x 5 V / 12 V / 0.9 = 175 mA (230 mA at

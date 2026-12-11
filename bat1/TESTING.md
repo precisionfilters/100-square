@@ -19,6 +19,9 @@ steps at the end (USB commands `Z`, `CAL I`, `CAL V`, or the bat1 tab of
 - [ ] 5 V (switcher output) / VSYS / 3V3 as in step C3.
 - [ ] Bus pass-through, power off: J6 pin 4 to J7 pin 4 0 ohm; J6 pin 4 to
       V+ (D80's cathode) and to GND: open (pin 4 isn't used on this board).
+- [ ] Bus GND, power off: J6 pin 3 to J7 pin 3 0 ohm; J6 pin 3 to GND (J50)
+      through F81: about 0.5-1.3 ohm with the meter leads nulled. 0 ohm means
+      F81 is bridged, open means it's missing or not soldered.
 - [ ] D90 PWR is normally not fitted on bat1. If it is: it lights with 12 V
       on the tabs (and the idle current is 4.4 mA higher), and stays off with
       USB only.

@@ -395,8 +395,8 @@ once at its start: 3 A, time-delay (or a breaker).
 | N3, pin 4 swapped with A or B | 12 V on A or B (RS485 table below); the boards beyond the swap lose 12 V, and the bus-fed ones' F80 / D80 hang on the other A or B line, which the drivers current-limit. Nothing is harmed |
 | N4, an overload or short after F80 (V+ or its loads) | F80 trips (seconds at a few times its hold current, well under a second on a hard short) and the rest of the chain keeps running. A hard short close to the chain's start can blow the chain's fuse as well; a time-delay fuse makes that unlikely |
 | N4, a short on pin 4 or its track to F80 | Before the PTC: the chain's fuse blows and every bus-fed board loses power |
-| A pass-through board's J50 GND wire off | Its GND joins the bus cable's GND only through F81 (MF-R040 PTC): the load current trips F81 and the board stops; the bus and the other boards keep working |
-| Known, out of scope | A bus cable in another 4-pin XH on a board (tach2 J1 / J2, ohm1 J8): see those boards' READMEs |
+| A pass-through board's J50 GND wire off | Its GND joins the bus cable's GND only through F81 (MF-R040 PTC): above about 0.8 A F81 trips and the board stops; below that the board keeps running on the bus GND, unnoticed but harmless. The bus and the other boards keep working |
+| Known, out of scope | A bus cable in another 4-pin XH on a board (tach2 J1 / J2, ohm1 J8), or in ui2's 5-pin encoder headers J8 / J9 (one position down it shorts the chain's 12 V to GND and blows the chain's fuse): see those boards' READMEs |
 
 ### 5 V supply and USB
 
