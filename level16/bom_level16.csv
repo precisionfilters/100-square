@@ -6,7 +6,7 @@ RN1 RN3,2,100k x8 bussed (e.g. Bourns 4609X-101-104),SIP-9,Bias each probe node 
 RN2 RN4,2,10k x8 isolated (e.g. Bourns 4116R-1-103),DIP-16,Probe node -> analog switch (protection)
 C21-C28 C31-C38,16,100n 50 V,Ceramic disc 2.5 mm pitch,Probe DC blocks: no DC ever reaches the liquid
 R1 R2,2,10k,1/4 W axial mounted upright,1.65 V mid-supply divider
-C1,1,100 uF 16 V,"Radial electrolytic, 5 mm, 2 mm pitch (+ to the square pad)",Mid-supply (VMID) filter: 16 probe nodes load it (a single 8-probe bank needs 47u)
+C1,1,100 uF 16 V (Rubycon 16ZLH100MEFC5X11),"Radial electrolytic, 5 x 11 mm, 2 mm pitch (+ to the square pad)","Mid-supply (VMID) filter: 16 probe nodes load it (a single 8-probe bank needs 47u). No through-hole X7R ceramic comes in 100 uF, so electrolytic approved 2026-12-11: premium 105 C long-life only (Rubycon ZLH, 6000 h; or Nichicon / Chemi-Con / Panasonic equivalent), not a generic one"
 R3,1,1k,1/4 W axial mounted upright,Common-probe drive series resistor (from GP27)
 C3,1,1u 50 V,Ceramic (MLCC) or film 2.5 mm pitch,Common-probe DC block (both banks' common)
 D1 D2,2,BAT46 (100 V Schottky),DO-35 mounted upright,"Clamp the R3 / C3 node (COMC) to 3V3 (D1) and GND (D2), so a ground step through C3 can't reach GP27; band (cathode) = square pad"

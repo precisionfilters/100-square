@@ -69,7 +69,7 @@ RELAY = ("Relay_THT", "Relay_SPST_StandexMeder_SIL_Form1A")
 RV = ("Resistor_THT", "R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical")
 R2W = ("Resistor_THT", "R_Axial_DIN0414_L11.9mm_D4.5mm_P5.08mm_Vertical")
 CD3 = ("Capacitor_THT", "C_Disc_D3.0mm_W1.6mm_P2.50mm")
-CP5 = ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm")
+CD6 = ("Capacitor_THT", "C_Disc_D6.0mm_W4.4mm_P5.00mm")   # 10u 50 V X7R radial MLCC (no electrolytics)
 DO41V = ("Diode_THT", "D_DO-41_SOD81_P2.54mm_Vertical_AnodeUp")       # pad 1 K, pad 2 A
 LED3 = ("LED_THT", "LED_D3.0mm")                                       # pad 1 K, pad 2 A
 JST4 = ("Connector_JST", "JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical")
@@ -155,7 +155,7 @@ PARTS = [
      {"1": "SCLK_I", "2": "CS_I", "3": "AGND", "4": "AGND", "5": "AGND", "6": "IDAC", "7": "AIN2",
       "8": "AGND", "9": "RT", "10": "SM", "11": "SP", "12": "AVDD", "13": "DVDD", "15": "DOUT",
       "16": "DIN_I"}),
-    ("C5", CP5, "10u", (56.3, 61.0), 0, {"1": "AVDD", "2": "AGND"}),
+    ("C5", CD6, "10u", (56.5, 60.6), 270, {"1": "AVDD", "2": "AGND"}),
     ("C7", CD3, "100n", (50.3, 60.4), 0, {"1": "DVDD", "2": "AGND"}),
     ("C13", CD3, "100n", (50.3, 63.4), 0, {"1": "AVDD", "2": "AGND"}),
     ("R9", RV, "1k50 0.1%", (38.6, 70.0), 0, {"1": "AGND", "2": "RT"}),
@@ -419,7 +419,7 @@ for _nn, (_pin, _yr, _dx, _w, _xl) in _band.items():
         if _via:
             add_via(_nn, _xl, _yt)
     else:   # AVDD: round C7 to C5, between C7 and C13, through C13 to pin 12
-        _c5, _c13 = (56.3, 61.0), (50.3, 63.4)
+        _c5, _c13 = (56.5, 60.6), (50.3, 63.4)   # C5 stands upright: pin 1 here, AGND 5 mm below
         _pts = [_AV, (_xl, _yr), (_c5[0], _yr), _c5, (55.4, 61.9), (51.3, 61.9), _c13,
                 (_c13[0], _ey), (_ex, _ey)]
         add_via(_nn, *_AV)

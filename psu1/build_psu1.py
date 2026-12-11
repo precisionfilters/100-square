@@ -65,7 +65,7 @@ D15 = ("Diode_THT", "D_DO-15_P3.81mm_Vertical_AnodeUp")
 D201 = ("Diode_THT", "D_DO-201AD_P5.08mm_Vertical_AnodeUp")
 LED3 = ("LED_THT", "LED_D3.0mm")
 CD = ("Capacitor_THT", "C_Disc_D5.0mm_W2.5mm_P2.50mm")
-CP5 = ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm")
+CD6 = ("Capacitor_THT", "C_Disc_D6.0mm_W4.4mm_P5.00mm")   # 10u 50 V X7R radial MLCC (no electrolytics)
 CP10 = ("Capacitor_THT", "CP_Radial_D10.0mm_P5.00mm")
 PTC = ("Capacitor_THT", "C_Disc_D11.0mm_W5.0mm_P5.00mm")      # MF-R110: 8.9 x 3.0 mm, 5.1 mm leads
 HDR2 = ("Connector_PinHeader_2.54mm", "PinHeader_1x02_P2.54mm_Vertical")
@@ -170,7 +170,7 @@ R("R61", "10k", 60.4, 27.5, "REF", "VREF")
 C("C12", "100n", 63.5, 27.5, "VCTL", "GND", rot=90)
 R("R62", "10k", 50.5, 35.5, "REF", "GND")
 TL431("U3", 53.5, 34.5, "REF", "VREF")
-C("C11", "10u 50V", 62.0, 34.0, "VCTL", "GND", rot=0, fp=CP5)
+C("C11", "10u", 62.0, 36.6, "VCTL", "GND", rot=0, fp=CD6)
 # charge pump
 T("Q9", "BC337", 67.5, 25.5, "VCTL", "OSC", "PMP")
 T("Q10", "BC327", 67.5, 32.0, "GND", "OSC", "PMP")
@@ -178,7 +178,7 @@ C("C3", "1u 50V", 75.5, 27.5, "PMP", "PX", rot=90)
 D("D11", "1N4148", 78.8, 27.5, "PX", "VCTL")
 D("D12", "1N4148", 82.1, 27.5, "PV1", "PX")
 R("R79", "2k2", 82.1, 34.5, "VPUMP", "PV1")
-C("C4", "10u 50V", 75.6, 34.5, "VPUMP", "GND", rot=0, fp=CP5)
+C("C4", "10u", 74.4, 36.6, "VPUMP", "GND", rot=0, fp=CD6)
 
 # ---------------------------------------------------------------- row D: dividers, logic, oscillator
 RY = 45.0

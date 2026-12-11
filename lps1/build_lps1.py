@@ -59,7 +59,7 @@ D41 = ("Diode_THT", "D_DO-41_SOD81_P2.54mm_Vertical_AnodeUp")
 RV = ("Resistor_THT", "R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical")
 CSNAP = ("Capacitor_THT", "CP_Radial_D25.0mm_P10.00mm_SnapIn")
 CP8 = ("Capacitor_THT", "CP_Radial_D8.0mm_P3.50mm")
-CP5 = ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm")
+CD6 = ("Capacitor_THT", "C_Disc_D6.0mm_W4.4mm_P5.00mm")   # 10u 50 V X7R radial MLCC (no electrolytics)
 CD = ("Capacitor_THT", "C_Disc_D5.0mm_W2.5mm_P2.50mm")
 LED3 = ("LED_THT", "LED_D3.0mm")
 HDR2 = ("Connector_PinHeader_2.54mm", "PinHeader_1x02_P2.54mm_Vertical")
@@ -103,9 +103,9 @@ PARTS = [
     ("R11", RV, "120", (52.54, 8.5), 180, {"1": "OUT", "2": "ADJ"}),
     ("D6", D201, "1N5401", (57.0, 8.5), 0, {"1": "VREG", "2": "OUT"}),   # OUT above IN: protects U1; 200 A surge
     ("D5", D41, "1N4001", (52.0, 13.2), 0, {"1": "OUT", "2": "ADJ"}),    # discharges C11 into OUT
-    ("C11", CP5, "10u 25V", (58.0, 14.3), 0, {"1": "ADJ", "2": "GND"}),
+    ("C11", CD6, "10u", (57.1, 13.9), 0, {"1": "ADJ", "2": "GND"}),
     ("C13", CP8, "470u 25V", (66.6, 9.5), 0, {"1": "OUT", "2": "GND"}),
-    ("C14", CD, "100n", (64.0, 17.0), 0, {"1": "OUT", "2": "GND"}),
+    ("C14", CD, "100n", (64.0, 18.5), 0, {"1": "OUT", "2": "GND"}),
     # voltage select: R12-R14, JP3 / JP1 (regulator) beside JP4 / JP2 (crowbar)
     ("R12", RV, "360", (43.0, 21.0), 0, {"1": "ADJ", "2": "RA"}),
     ("R13", RV, "390", (43.0, 25.0), 0, {"1": "RA", "2": "RB"}),

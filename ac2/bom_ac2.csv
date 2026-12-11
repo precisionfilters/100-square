@@ -20,7 +20,7 @@ C4 C14,2,100n 50 V X7R,"Ceramic 2.5 mm pitch, body 2.54 mm thick or less (KEMET 
 C6 C16,2,100n 50 V X7R,Ceramic 2.5 mm pitch,AMC3330 decoupling
 C2 C8 C12 C18,4,1u 25 V X7R,Ceramic 2.5 mm pitch,"AMC3330 decoupling. C2 C12: body 3.2 mm thick or less (KEMET C320 size), 3.16 mm from their neighbours"
 C21 C22,2,10n 50 V,Ceramic 2.5 mm pitch,CT input filter
-C23,1,10u 16 V,Radial electrolytic 5 mm,VMID
+C23,1,10u 50 V X7R (TDK FG20X7R1H106KRT06),"Radial MLCC, 5.5 x 4 mm, 5 mm pitch","VMID. Ceramic, no electrolytics (series rule, 2026-12-11)"
 C24 C25 C26 C82,4,100n 50 V,Ceramic 2.5 mm pitch,VREF; MCP3208; supply divider; 5 V
 C81,1,1u 50 V,Ceramic 2.5 mm pitch,5 V regulator input
 F80,1,Bourns MF-R040,"Radial PTC, 0.40 A hold (0.25 A at 60 C), 5.1 mm leads; 7.4 x 3.1 mm, 13.7 mm tall: a dab of RTV against a neighbour holds it",This board's fuse on the bus's 12 V (board max 0.15 A)

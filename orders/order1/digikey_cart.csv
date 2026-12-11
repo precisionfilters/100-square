@@ -68,9 +68,8 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 5,onsemi,BC32740TA,"PNP BC327-40, TO-92 (lps1 Q1)",lps1:1,1,as psu1
 2,WeEn Semiconductors,"BT152-600R,127","SCR 600 V 20 A, 200 A surge, TO-220AB, pins K A G, tab A (lps1 crowbar Q2)",lps1:1,1,"CHECK status and stock: any 600 V 20 A TO-220 SCR with 200 A surge, 200 A2s and the same pinout (not a BT151: too small for the crowbar pulse)"
 6,Vishay,SB560-E3/54,"5 A 60 V Schottky, DO-201AD (lps1 bridge D1-D4)",lps1:4,4,"any SB560 (Diodes SB560-T, Good-Ark SB560) works"
-2,Nichicon,LGU1V103MELA,"10,000 uF 35 V snap-in, 25 mm, 10 mm pitch, 105 C (lps1 C1, C2)",lps1:2,2,25 mm version: MELB is 30 mm and won't fit. About 45 mm tall
-2,Rubycon,25ZLH470MEFC8X16,"470 uF 25 V low-ESR, 8 x 16 mm, 3.5 mm pitch (lps1 C13)",lps1:1,1,CHECK stock: backordered on some DigiKey sites; any 470 uF 25 V in 8 mm with 3.5 mm pitch
-3,Panasonic,EEU-FR1E100,"10 uF 25 V, 5 mm, 2 mm pitch (lps1 C11; ac2 C23)",lps1:1 ac2:1,2,"CHECK: any 10 uF 25 V radial, 5 mm diameter, 2 mm pitch"
+2,Nichicon,LGU1V103MELA,"10,000 uF 35 V snap-in, 25 mm, 10 mm pitch, 105 C (lps1 C1, C2)",lps1:2,2,25 mm version: MELB is 30 mm and won't fit. About 45 mm tall; Nichicon 105 C 3000 h, 3.05 A ripple. Electrolytic approved 2026-12-11 (quality part, not generic)
+2,Rubycon,25ZLH470MEFC8X16,"470 uF 25 V low-ESR, 8 x 16 mm, 3.5 mm pitch (lps1 C13)",lps1:1,1,CHECK stock: backordered on some DigiKey sites; any premium 105 C long-life low-ESR 470 uF 25 V (Rubycon ZLH, Nichicon, Chemi-Con, Panasonic FR) in 8 mm with 3.5 mm pitch. Electrolytic approved 2026-12-11
 5,Kingbright,WP710A10GD,"3 mm green diffused LED (lps1 OUT; ac2 L1, L2)",lps1:1 ac2:2 gpib1:1,4,
 5,YAGEO,MFR-25FBF52-120R,120R 1% 1/4 W metal film (lps1 R11),lps1:1,1,
 5,YAGEO,MFR-25FBF52-360R,360R 1% 1/4 W metal film (lps1 R12),lps1:1,1,
@@ -107,6 +106,6 @@ Quantity,Manufacturer,Manufacturer Part Number,Description,Customer Reference,Ne
 3,Bourns,4116R-1-471LF,"470R x 8 isolated resistor network, DIP-16 (gpib1 RN1, RN2)",gpib1:2,2,-1 = isolated; not -2 (bussed)
 5,YAGEO,MFR-25FBF52-1M,"1M 1% 1/4 W metal film (gpib1 R7, shield)",gpib1:1,1,
 3,Kingbright,WP710A10YD,"3 mm yellow diffused LED (gpib1 TX, RX)",gpib1:2,2,CHECK part number: any 3 mm yellow diffused
-2,TDK,FG20X7R1H106KRT06,"10 uF 50 V X7R radial MLCC, 5 mm pitch, 5.5 x 4 mm (gpib1 C3)",gpib1:1,1,"Active 2026-12-10; stock varies: any 10 uF 25 V+ X7R radial MLCC on 5 mm pitch, body 6 x 4.4 mm or less. No electrolytic"
+4,TDK,FG20X7R1H106KRT06,"10 uF 50 V X7R radial MLCC, 5 mm pitch, 5.5 x 4 mm (gpib1 C3; lps1 C11; ac2 C23)",gpib1:1 lps1:1 ac2:1,3,"Active 2026-12-10; stock varies: any 10 uF 25 V+ X7R radial MLCC on 5 mm pitch, body 6 x 4.4 mm or less. No electrolytic"
 3,KEMET,C315C103K1R5TA,"10n 100 V X7R, 2.54 mm leads (gpib1 C7, shield)",gpib1:1,1,"CHECK part number: any 10n 100 V X7R / C0G radial, 2.54 mm leads"
-1,L-com,CIB24SRA,"IEEE-488 24-pin receptacle, right angle, board mount, M3.5 screwlocks (gpib1 J1)",gpib1:1,1,DigiKey 5073-CIB24SRA-ND; one distributor showed 8 weeks. Check its contact rows against the footprint (gpib1 DESIGN.md open item 2)
+1,L-com,CIB24SRA,"IEEE-488 24-pin receptacle, right angle, board mount, M3.5 screwlocks (gpib1 J1)",gpib1:1,1,DigiKey 5073-CIB24SRA-ND, in stock at DigiKey (2026-12-11). Contact mapping settled (gpib1 DESIGN.md open item 2)

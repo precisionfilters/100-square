@@ -121,9 +121,17 @@ Every board is soldered by hand, so:
   The only reason: they tend to be the first part to fail.
   Use ceramics (radial X7R MLCC) for bulk and decoupling. Where a circuit
   really needs an electrolytic (hundreds of uF, a supply's output), it needs
-  the user's approval, recorded in the board's DESIGN.md or BOM. Boards
-  that had electrolytics before the rule, still to be approved or changed:
-  ac2 C23, level16 C1, lps1 C11 C13, ohm1 C5, psu1 C1 C4 C11.
+  the user's approval, recorded in the board's DESIGN.md or BOM. An
+  approved electrolytic is a **premium part**: a 105 C long-life series
+  from Nichicon, Rubycon, Nippon Chemi-Con or Panasonic, with its ripple
+  rating checked, never a generic one ("high quality type not el-cheapos",
+  2026-12-11). The default ceramic is TDK FG20X7R1H106KRT06 (10 uF 50 V
+  X7R, 5 mm pitch, KiCad `C_Disc_D6.0mm_W4.4mm_P5.00mm`).
+  Boards from before the rule, settled 2026-12-11: **to ceramic** ac2 C23,
+  lps1 C11, ohm1 C5, psu1 C4 C11; **electrolytic approved** (no ceramic
+  does the job) lps1 C1 C2 (10,000 uF reservoir, Nichicon LGU), lps1 C13
+  and psu1 C1 (470 uF output, Rubycon ZLH), level16 C1 (100 uF VMID,
+  Rubycon ZLH).
 - **Surface mount only when the part has no through-hole version** (e.g.
   MAX31855, MCP3421, AMC3330). Each such part says so in the board's BOM.
 - **Every surface-mount footprint has extended pads.** Use KiCad's

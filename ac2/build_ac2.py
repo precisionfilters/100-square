@@ -63,7 +63,7 @@ TO92 = ("Package_TO_SOT_THT", "TO-92_Inline_Wide")
 RV = ("Resistor_THT", "R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical")
 RH = ("Resistor_THT", "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal")   # mains divider
 CD3 = ("Capacitor_THT", "C_Disc_D3.0mm_W1.6mm_P2.50mm")
-CP5 = ("Capacitor_THT", "CP_Radial_D5.0mm_P2.00mm")
+CD6 = ("Capacitor_THT", "C_Disc_D6.0mm_W4.4mm_P5.00mm")   # 10u 50 V X7R radial MLCC (no electrolytics)
 LED3 = ("LED_THT", "LED_D3.0mm")
 QC = (SERIES, "Keystone_1287-ST_QuickFit_6.35mm_Vertical")
 JST3 = ("Connector_JST", "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical")   # as RS485 J6 / J7
@@ -150,7 +150,7 @@ PARTS = [
     # VMID = VREF / 2 for both CTs
     ("R25", RV, "22k", (66.6, 50.6), 0, {"1": "VMID", "2": "VREF"}),
     ("R26", RV, "22k", (66.6, 54.2), 0, {"1": "VMID", "2": "GND"}),
-    ("C23", CP5, "10u", (73.2, 51.0), 0, {"1": "VMID", "2": "GND"}),
+    ("C23", CD6, "10u", (73.2, 51.0), 0, {"1": "VMID", "2": "GND"}),
     # CT1, CT2: JST-XH 3-pin (the series' RS485 connector) on the right edge,
     # rotated like J6 / J7 (pins downward); front end beside U6
     ("J10", JST3, "CT1", (JX, J10_Y - 2.5), 270, {"1": "CT1T", "2": "VMID", "3": "GND"}),

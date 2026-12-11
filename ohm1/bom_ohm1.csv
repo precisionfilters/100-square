@@ -24,7 +24,7 @@ D5,1,1N4734A (5.6 V 1 W Zener),DO-41 mounted upright,"Holds AVDD when the clamps
 D6,1,1N5819 (Schottky),DO-41 mounted upright,"AVDD -> 9 V: stops the clamps back-feeding the LDO with the board off; band = square pad"
 C1,1,1u 25 V X7R,Ceramic (MLCC) 2.5 mm pitch,NME0509 input (5 V)
 C3 C4 C6,3,1u 25 V X7R,Ceramic (MLCC) 2.5 mm pitch,"LP2950 output (AVDD), the LDOs' shared 9 V input, LP2950 output (DVDD)"
-C5,1,10u 16 V,Radial electrolytic 5 mm (2 mm pitch),AVDD bulk at the ADS1220
+C5,1,10u 50 V X7R (TDK FG20X7R1H106KRT06),"Radial MLCC, 5.5 x 4 mm, 5 mm pitch","AVDD bulk at the ADS1220. Ceramic, no electrolytics (series rule, 2026-12-11); the LP2950-50LPR is stable with ceramics"
 C7 C13,2,100n,Ceramic disc 2.5 mm pitch,ADS1220 DVDD / AVDD decoupling
 C8 C9,2,100n,Ceramic disc 2.5 mm pitch,ISO7741 side 1 (3V3) / side 2 (DVDD) decoupling
 C10,1,100n,Ceramic disc 2.5 mm pitch,MCP6022 decoupling

@@ -264,7 +264,7 @@ far less: about 3 C/W.
 | U1 | TI LM338T/NOPB, TO-220 | Active: datasheet revised May 2025 |
 | U2 | TI TL431ACLP, TO-92 | Pins on the copper checked (2026-12-06): flat toward you, leads down, left to right REF, A, K. TI's table numbers them 1 K, 2 A, 3 REF and onsemi's 1 REF, 2 A, 3 K: the same part, and the same order physically |
 | Q2 | WeEn BT152-600R, TO-220 | Chosen for the crowbar pulse (section 3): 200 A surge, 200 A2s |
-| **Still to check at BOM time** | SB560 (and its surge rating), BT152-600R (current status), BC327-40, 1N5822, 1N4001, 1N5401, the 10,000 uF 35 V snap-ins (25 mm, 10 mm pitch, 3 A ripple), 470 uF 25 V, 10 uF 25 V, LEDs, 1287-ST, 178.6165 holders, the toroid, the inlet | |
+| **Still to check at BOM time** | SB560 (and its surge rating), BT152-600R (current status), BC327-40, 1N5822, 1N4001, 1N5401, the 10,000 uF 35 V snap-ins (25 mm, 10 mm pitch, 3 A ripple), 470 uF 25 V, LEDs, 1287-ST, 178.6165 holders, the toroid, the inlet | |
 
 ## 9. Layout
 
