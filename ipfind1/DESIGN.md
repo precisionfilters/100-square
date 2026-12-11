@@ -8,14 +8,16 @@ ARP, DHCP, mDNS. It shows the IP, the likely gateway, the hostname and the
 MAC on a 20x4 display. It sends nothing in v1 (listen only).
 
 It breaks the series' mould: battery-powered and handheld, no 12 V tabs, no
-RS485. It keeps the 99.5 mm board, the W5500-EVB-Pico2 (as on gpib1, so the
-ioLibrary and the module's power path carry over), C on the Pico SDK,
+RS485. It keeps the 99.5 mm board, a WIZnet EVB-Pico2 module (the
+W6100-EVB-Pico2; gpib1's W5500-EVB-Pico2 fits the same sockets and the
+firmware builds for either, so the ioLibrary and the module's power path
+carry over), C on the Pico SDK,
 through-hole parts where there is a choice, no electrolytics, and known
 protection on every connection.
 
 Status: **circuit reviewed and laid out (2026-12-11), DRC clean; firmware
-0.1 written 2026-12-11** (host-tested on synthetic frames, real SDK build
-clean; not yet run on hardware or on captures from real chassis). Parts
+0.1 written 2026-12-11, moved to the W6100 the same day** (host-tested on
+synthetic frames, real SDK builds clean for both chips; not yet run on hardware or on captures from real chassis). Parts
 marked CHECK still need their datasheet, stock or a real part confirmed
 (section 11). Bench bring-up: [TESTING.md](TESTING.md).
 
@@ -32,7 +34,7 @@ marked CHECK still need their datasheet, stock or a real part confirmed
                                                               D1 1N5819
  SW1 POWER ── module 3V3_EN to GND (off) ── the module's buck-boost off
 
- U1 W5500-EVB-Pico2 ── RJ45 ── patch cable ── chassis (Pi 3B, LAN9514)
+ U1 W6100-EVB-Pico2 ── RJ45 ── patch cable ── chassis (Pi 3B, LAN9514)
    GP2-GP7 ── DS1 20x4 LCD (4-bit, write-only, 3.3 V)
    GP10    ── Q2 backlight current sink (11 mA)
    GP14, GP15 ── SW2 CAPTURE, SW3 NEXT
@@ -84,13 +86,16 @@ marked CHECK still need their datasheet, stock or a real part confirmed
 
 | Load | Current |
 |---|---|
-| Module (W5500 at 100 Mbit about 130 mA, RP2350), 3.3 V, through its buck-boost | about 175 mA from the cell |
+| Module (W6100 at 100 Mbit about 100 mA, RP2350), 3.3 V, through its buck-boost | about 145 mA from the cell |
 | DS1 logic | 1.5 mA |
 | DS1 backlight (from VSYS, current sink) | 11 mA |
-| **Total** | **about 190 mA: about 15 h on 3000 mAh** |
+| **Total** | **about 160 mA: about 18 h on 3000 mAh** |
 
-The W5500 can be forced to 10 Mbit (PHYCFGR) to save some of its 130 mA;
-the Pi 3B's link comes up at 10 Mbit just as well. Firmware option, to try.
+Datasheet typicals at 3.3 V, W6100 (v1.0.5) against W5500 (v1.1.0): 98 /
+128 mA with a 100 Mbit link, 112 / 75 mA at 10 Mbit, 50 / 65 mA with no
+link. So the W6100 isn't worth forcing to 10 Mbit; it's best left to
+auto-negotiate. With a W5500-EVB-Pico2 fitted instead: about 190 mA, about
+15 h.
 
 ## 3. Display (DS1)
 
@@ -140,7 +145,7 @@ the Pi 3B's link comes up at 10 Mbit just as well. Firmware option, to try.
 | GP14 | BTN_CAP | SW2, 10k to 3V3 | in |
 | GP15 | BTN_NEXT | SW3, 10k to 3V3 | in |
 | GP26 | CHG_STAT | U2 STAT through 22k | ADC0, read with the pull-up then the pull-down: under 1.8 V with the pull-up = charging; over 3.1 V with the pull-down = charged (STAT drives 5 V); between = no cell (D2 leaks into the pin) |
-| GP16-21 | W5500 | on the module | - |
+| GP16-21 | W6100 (or W5500) | on the module | - |
 | GP24 / GP29 | VBUS sense / VSYS / 3 | on the module | in |
 | GP25 | module LED | on the module | out (frame seen) |
 
@@ -157,8 +162,11 @@ Free: GP0, GP1 (a UART for debugging), GP8, GP9, GP11-13, GP22, GP27, GP28.
 
 ## 7. What the firmware reads (listen only, v1)
 
-The W5500 in MACRAW mode on socket 0, MAC filter and multicast blocking off,
-its own IP left at 0.0.0.0 (so it never answers anything on the link). No
+The W6100 (or W5500) in MACRAW mode on socket 0, MAC filter and multicast
+blocking off, its own IPv4 (and IPv6) addresses left at zero, so it never
+answers anything on the link. On the W6100 the firmware also blocks its
+automatic ping replies, TCP resets, unreachables and ICMPv6 (NET4MR, NET6MR,
+ICMP6BLKR). The chip is a build option (`IPFIND_CHIP`, TESTING.md). No
 TCP/IP stack. One frame parser in plain C, shared with a PC tool on
 libpcap / Npcap later, and host-tested on recorded frames.
 
@@ -207,9 +215,10 @@ gateway), which needs transmit.
   that `text2pcap` turns into a capture for Wireshark: a way to
   collect test vectors with the tool itself).
 
-**Cable:** the W5500 has no auto-MDIX. The Pi 3B's LAN9514 has, so a
-straight patch cable works on a chassis; for old 10/100 gear without it,
-keep a crossover adapter with the tool.
+**Cable:** the W6100 has auto-MDIX when it auto-negotiates (its default),
+and so does the Pi 3B's LAN9514: a straight patch cable works. (The W5500
+has none; with that module, keep a crossover adapter for old 10/100 gear
+that has none either.)
 
 ## 8. Board (as laid out)
 
@@ -240,6 +249,10 @@ purpose).
 
 ## 9. Before building: check on real chassis
 
+First, the firmware runs on a bare W6100-EVB-Pico2 with nothing else
+fitted: results on the USB serial port (TESTING.md section 0). That tries
+the whole listening side on real chassis before any board is ordered.
+
 Before the firmware: a laptop with Wireshark straight into a few real
 chassis (static and DHCP; dhcpcd and NetworkManager images), re-plug, 30 s
 captures, filter `arp || dhcp || mdns`. Saved as .pcapng, those captures
@@ -254,7 +267,7 @@ Full list with order numbers: [bom_ipfind1.csv](bom_ipfind1.csv).
 
 | Ref | Part | Note |
 |---|---|---|
-| U1 | WIZnet W5500-EVB-Pico2 | in 2 x 1x20 sockets, as gpib1 |
+| U1 | WIZnet W6100-EVB-Pico2 | in 2 x 1x20 sockets, as gpib1 (its W5500-EVB-Pico2 fits too) |
 | U2 | Microchip MCP73831-2ACI/OT | SOT-23-5, hand-solder pads |
 | Q1 | Diodes DMG2305UX | SOT-23, hand-solder pads; CHECK status |
 | Q2 | BC337-25 | TO-92 (series part) |
@@ -298,3 +311,12 @@ Full list with order numbers: [bom_ipfind1.csv](bom_ipfind1.csv).
    tool switched off, the same current back-feeds the unpowered RP2350.
    That's probably harmless at this level, but confirm against the RP2350
    datasheet; a v2 could clamp it (e.g. a BAT54 to 3V3, or a divider).
+8. The module outline: the footprint is gpib1's W5500-EVB-Pico2. WIZnet
+   gives the W6100-EVB-Pico2 the same Pico 2 form factor and pinout, but
+   its drawings are images only. CHECK the RJ45 position (it stands 5 mm
+   past the right edge) on a real module, or in WIZnet's STEP file
+   W6100-EVB-Pico2_V100.step, before ordering boards.
+9. The W6100's MACRAW length header: its datasheet reads as if the length
+   counts the frame only (the W5500's counts its own 2 bytes too), but
+   doesn't say so outright. The firmware measures it (`status`: "measured",
+   resyncs staying at 0). CHECK on the bare module (TESTING.md section 0).

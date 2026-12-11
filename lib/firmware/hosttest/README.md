@@ -74,7 +74,7 @@ lines, errors, status registers, `!LOC`), the fixed address and mode
 settings, the console settings and telnet line assembly.
 
 ipfind1's test (`test_ipfind1.c`) is not Modbus either: it includes the
-frame reader (`sniff.c`) and the screens (`pages.c`), not `main.c` (W5500,
+frame reader (`sniff.c`) and the screens (`pages.c`), not `main.c` (W6100 / W5500,
 LCD, buttons). Frames are built byte by byte to the protocols' layouts:
 dhcpcd's ARP probe / announcement / requests, DHCP DISCOVER / REQUEST /
 DECLINE and a server's ACK (mask, router), option 81, mDNS responses,

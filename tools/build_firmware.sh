@@ -11,6 +11,10 @@
 #   picotool/2.3.1/picotool    picotool-2.3.1-x64-win.zip
 # CMake and Ninja come from the CMake install. Stay on GCC 14: GCC 15 makes C23
 # the default.
+#
+# ipfind1 builds for the W6100-EVB-Pico2; IPFIND_CHIP=W5500 bash
+# tools/build_firmware.sh ipfind1 builds it for the W5500-EVB-Pico2 instead
+# (CMake remembers the choice until it's given again).
 set -u
 PICO_HOME=${PICO_HOME:-$HOME/.pico-sdk}
 SDK=${SDK_VER:-2.3.1}
@@ -23,7 +27,9 @@ for b in $BOARDS; do
   echo "=== $b"
   cd "$HERE/$b/firmware" || { FAIL="$FAIL $b"; continue; }
   mkdir -p build
-  if ! cmake -B build -G Ninja         -DPICO_SDK_PATH="$PICO_HOME/sdk/$SDK"         -DPICO_TOOLCHAIN_PATH="$PICO_HOME/toolchain/$TC"         -Dpioasm_DIR="$PICO_HOME/tools/$SDK/pioasm"         -Dpicotool_DIR="$PICO_HOME/picotool/$SDK/picotool" > build/cmake.log 2>&1; then
+  EXTRA=""
+  if [ "$b" = ipfind1 ] && [ -n "${IPFIND_CHIP:-}" ]; then EXTRA="-DIPFIND_CHIP=$IPFIND_CHIP"; fi
+  if ! cmake -B build -G Ninja $EXTRA         -DPICO_SDK_PATH="$PICO_HOME/sdk/$SDK"         -DPICO_TOOLCHAIN_PATH="$PICO_HOME/toolchain/$TC"         -Dpioasm_DIR="$PICO_HOME/tools/$SDK/pioasm"         -Dpicotool_DIR="$PICO_HOME/picotool/$SDK/picotool" > build/cmake.log 2>&1; then
     tail -20 build/cmake.log; FAIL="$FAIL $b"; continue
   fi
   cmake --build build > build/build.log 2>&1

@@ -1,4 +1,4 @@
-# 100-square IPFIND1 (Chassis IP Finder, W5500-EVB-Pico2)
+# 100-square IPFIND1 (Chassis IP Finder, W6100-EVB-Pico2)
 
 A handheld tool that finds a chassis' IP address without logging in. Plug
 it into the chassis' Ethernet port with a patch cable, power-cycle or
@@ -20,7 +20,7 @@ pass on synthetic frames, real SDK build clean; not yet run on hardware
 | 20-pin bank headers (2) | None |
 | 12 V on quick-connect tabs or the bus connector (3) | None: a protected 18650 on the back, charged from the module's USB-C (MCP73831, 213 mA) |
 | RS485 Modbus port (4) | None: Ethernet (on the module, listen only) and USB |
-| Raspberry Pi Pico (RP2040) | WIZnet W5500-EVB-Pico2 (RP2350 + W5500 + RJ45), as gpib1 |
+| Raspberry Pi Pico (RP2040) | WIZnet W6100-EVB-Pico2 (RP2350 + W6100 + RJ45); gpib1's W5500-EVB-Pico2 fits too (build option) |
 | Through-hole parts (3a) | U2 (charger) and Q1 (P-MOSFET) are SOT-23 on hand-solder pads: no through-hole part does either job at 3 V |
 | No debug-only LEDs | D2 CHG stays: with the tool off it's the only sign that it's charging |
 

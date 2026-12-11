@@ -1,5 +1,5 @@
 Refs,Qty,Value,Package,Notes
-U1,1,WIZnet W5500-EVB-Pico2,"Module, 80 x 21 mm, Pico 2 pinout, on 2 x 20-pin female headers","RP2350 + W5500 + RJ45 + USB-C, as gpib1. GP16-21 = W5500, GP24 = VBUS sense, GP29 = VSYS / 3. USB-C charges the cell (through U2) and is the serial / firmware port. RJ45 stands 5 mm past the right edge"
+U1,1,WIZnet W6100-EVB-Pico2,"Module, 80 x 21 mm, Pico 2 pinout, on 2 x 20-pin female headers","RP2350 + W6100 + RJ45 + USB-C (a W5500-EVB-Pico2 fits too: firmware build option IPFIND_CHIP). GP16-21 = W6100, GP24 = VBUS sense, GP29 = VSYS / 3. USB-C charges the cell (through U2) and is the serial / firmware port. RJ45 stands 5 mm past the right edge"
 -,2,20-pin female header 2.54 mm,THT vertical,Socket for U1
 U2,1,Microchip MCP73831-2ACI/OT,"SOT-23-5, hand-solder pads","Li-ion charger, 4.20 V, from VBUS; I = 1000 V / R2 = 213 mA. Top side, over the holder"
 Q1,1,Diodes DMG2305UX-7,"SOT-23, hand-solder pads","P-MOSFET, reverse-cell block in the cell's + line (G 10k to GND). Top side, over the holder. CHECK status (any SOT-23 P-FET, -20 V, Vgs(th) under 1 V, tens of mOhm at -2.5 V)"

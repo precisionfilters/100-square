@@ -6,6 +6,35 @@ the module's BOOTSEL button, plug in USB-C and drag
 (any terminal, any baud rate) takes `help`, `status`, `hosts`, `clear` and
 `dump`.
 
+The build is for the W6100-EVB-Pico2. For a W5500-EVB-Pico2:
+`IPFIND_CHIP=W5500 bash tools/build_firmware.sh ipfind1` (and `IPFIND_CHIP=W6100`
+to go back; CMake remembers the last one). With the wrong build, `status`
+says the chip is NOT ANSWERING.
+
+## 0. A bare module first (no board)
+
+The firmware runs on a W6100-EVB-Pico2 with nothing else fitted, powered
+from the PC's USB. The display, buttons and battery parts are simply absent:
+the LCD lines are outputs into nothing, GP14 / GP15 have the RP2350's own
+pull-ups, and the battery and charge readings in `status` mean nothing.
+
+1. Flash it and open the serial port. `status` should say `W6100 ok  link
+   down`. Its second line shows the MACRAW length header as "assumed".
+2. Patch cable from the module to a chassis, then power-cycle the chassis.
+   `status`: `link up 100M`. `hosts` should list the Pi (MAC with "Pi") and
+   its IP within a few seconds of its link coming up, with the gateway it
+   ARPs for and its name if it sends mDNS. Compare with what the chassis
+   really has.
+3. `status` again: the length header should now say "measured", and
+   resyncs should be 0 and stay there across a few chassis restarts
+   (DESIGN.md open item 9). If resyncs climb, `hosts` will miss frames: note
+   what the header line says.
+4. Try a switch port too (many hosts): `hosts` should still rank the Pi
+   first.
+5. Take captures with `dump` (section 3, step 4) while you're at it.
+
+If that all works, the board is worth building.
+
 ## 1. Before the cell goes in
 
 1. **Holder polarity (DESIGN.md open item 1):** with a meter, find which

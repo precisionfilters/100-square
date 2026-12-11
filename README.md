@@ -29,7 +29,7 @@ tow7 (a wiring board), psu1 and lps1 (supplies) share only the outline and holes
 | [lps1/](lps1/) | LPS1: linear 12 V / 9 V / 5 V supply, 3 A, for the CNC machine: off-board 120 V toroid, LM338 on an off-board heatsink, voltage by jumpers, crowbar, three fused outputs, one 0 V-to-earth bond (no Pico) | Layout; not built |
 | [rs485mod/](rs485mod/) | RS485 module: the RS485 port of every Pico board (THVD2410 +-70 V transceiver, TERM / BIAS jumpers, SM24CANB TVS; v2) on a 23 x 16 mm plug-in for the boards' U4 socket | Layout; not built |
 | [gpib1/](gpib1/) | GPIB1: lab bridge, not an RV board: Keysight / HP 3458A on GPIB as a SCPI DMM over raw TCP (port 5025), W5500-EVB-Pico2, SN75160B + SN75161B, 12 V tabs; its exceptions to the series rules are in its README | Laid out, DRC clean, reviewed; firmware 1.0 (host-tested); not built |
-| [ipfind1/](ipfind1/) | IPFIND1: Chassis IP Finder, handheld, not an RV board: plugs into a chassis' Ethernet port and listens (ARP, DHCP, mDNS) to show its IP, gateway, hostname and MAC on a 20x4 LCD; W5500-EVB-Pico2, protected 18650 + USB-C charging; its exceptions to the series rules are in its README | Laid out, DRC clean; firmware 0.1 (host-tested); not built |
+| [ipfind1/](ipfind1/) | IPFIND1: Chassis IP Finder, handheld, not an RV board: plugs into a chassis' Ethernet port and listens (ARP, DHCP, mDNS) to show its IP, gateway, hostname and MAC on a 20x4 LCD; W6100-EVB-Pico2, protected 18650 + USB-C charging; its exceptions to the series rules are in its README | Laid out, DRC clean; firmware 0.1 (host-tested); not built |
 
 Earlier designs are in [archive/](archive/).
 

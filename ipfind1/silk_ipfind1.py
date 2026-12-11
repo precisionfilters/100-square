@@ -39,7 +39,7 @@ fps["Q2"].Reference().SetTextAngleDegrees(90)
 # --- notes on the back ---
 BACK = pcbnew.B_SilkS
 for k, txt in enumerate((
-        "IPFIND1: listen-only IP finder (W5500 MACRAW)",
+        "IPFIND1: listen-only IP finder (W6100 MACRAW)",
         "18650 PROTECTED cells only; Q1 blocks a reversed cell",
         "charge: VBUS -> MCP73831, I = 1000V / R2 (4k7: 213mA)",
         "LCD 3.3V: GP7 RS, GP6 E, GP5-2 DB4-7, R/W = GND",

@@ -1,6 +1,7 @@
-// ipfind1 firmware: Chassis IP Finder on a W5500-EVB-Pico2.
+// ipfind1 firmware: Chassis IP Finder on a W6100-EVB-Pico2 (or a W5500-EVB-Pico2:
+// IPFIND_CHIP in CMakeLists.txt).
 //
-// Listens on the Ethernet port (W5500 socket 0 in MACRAW mode, MAC filter and
+// Listens on the Ethernet port (socket 0 in MACRAW mode, MAC filter and
 // multicast blocking off, own IP 0.0.0.0, nothing ever sent) and shows what
 // the chassis says about itself on the 20x4 display (sniff.c reads the frames,
 // pages.c draws the screens).
@@ -14,7 +15,7 @@
 // Pins (ipfind1 DESIGN.md section 5): GP2-5 LCD D7-D4, GP6 E, GP7 RS (R/W to
 // GND: write only), GP10 backlight (Q2 base divider), GP14 / GP15 buttons
 // (10k pull-ups, 100n), GP26 CHG_STAT (U2 STAT through R4 22k; ADC0),
-// GP16-21 W5500, GP24 VBUS sense, GP25 module LED, GP29 VSYS / 3 (ADC3).
+// GP16-21 the Ethernet chip, GP24 VBUS sense, GP25 module LED, GP29 VSYS / 3 (ADC3).
 #include <stdio.h>
 #include <string.h>
 
@@ -176,7 +177,16 @@ static enum chg read_chg(bool usb) {
     return CHG_NO_CELL;
 }
 
-// ---- W5500 in MACRAW ------------------------------------------------------------------------
+// ---- Ethernet chip in MACRAW (W6100 or W5500: IPFIND_CHIP in CMakeLists.txt) ------------
+// Both sit on GP16-21 of their EVB-Pico2 and take the same SPI callbacks; they
+// differ in the chip ID, the network-register lock (W6100), the PHY status
+// register and the MACRAW length header (see raw_recv).
+#if _WIZCHIP_ == W6100
+#define CHIP_NAME "W6100"
+#else
+#define CHIP_NAME "W5500"
+#endif
+
 static void w_cs_sel(void) { gpio_put(PIN_W_CS, 0); }
 static void w_cs_desel(void) { gpio_put(PIN_W_CS, 1); }
 static uint8_t w_rb(void) {
@@ -188,7 +198,7 @@ static void w_wb(uint8_t b) { spi_write_blocking(spi0, &b, 1); }
 static void w_rbuf(uint8_t *p, uint16_t n) { spi_read_blocking(spi0, 0xFF, p, n); }
 static void w_wbuf(uint8_t *p, uint16_t n) { spi_write_blocking(spi0, p, n); }
 
-static bool w5500_ok;
+static bool eth_ok;
 
 static void raw_open(void) {
     close(0);
@@ -198,7 +208,61 @@ static void raw_open(void) {
     ctlsocket(0, CS_SET_IOMODE, &nb);
 }
 
-static void w5500_start(const uint8_t mac[6]) {
+// link up, and 100 Mbit?
+static void eth_phy(bool *up, bool *fast) {
+    *up = *fast = false;
+    if (!eth_ok) return;
+#if _WIZCHIP_ == W6100
+    uint8_t s = getPHYSR();
+    *up = s & PHYSR_LNK;
+    *fast = !(s & PHYSR_SPD);   // W6100: SPD set = 10 Mbit
+#else
+    uint8_t s = getPHYCFGR();
+    *up = s & PHYCFGR_LNK_ON;
+    *fast = s & PHYCFGR_SPD_100;
+#endif
+}
+
+// One frame out of socket 0's RX buffer: a 2-byte length header, then the
+// frame (no FCS). The W5500's length counts the header too. The W6100
+// datasheet (6.5) reads as if its length is the frame only, but doesn't say so
+// outright, so it's measured: when exactly one frame is waiting, the bytes
+// waiting equal either the length (it counts itself) or the length + 2 (it
+// doesn't). `status` shows what was found. A frame bigger than buf is cut
+// short (the rest skipped). Returns its length, 0 if there is none, -1 if the
+// buffer makes no sense (then the caller reopens the socket).
+#if _WIZCHIP_ == W6100
+static int8_t hdr_self = 0;      // until measured, as the datasheet reads
+#else
+static int8_t hdr_self = 1;
+#endif
+static bool hdr_measured;
+static uint32_t raw_resyncs;
+
+static int32_t raw_recv(uint8_t *buf, uint16_t cap) {
+    uint16_t have = getSn_RX_RSR(0);
+    if (have < 2) return 0;
+    uint8_t h[2];
+    wiz_recv_data(0, h, 2);
+    uint16_t v = (uint16_t)(h[0] << 8 | h[1]);
+    if (v >= 60 && (v == have || v + 2 == have)) {   // just this one frame waiting
+        hdr_self = v == have;
+        hdr_measured = true;
+    }
+    uint16_t n = hdr_self ? (uint16_t)(v - 2) : v;
+    if (v < 2 || n > have - 2 || n > 2047) {   // out of step with the chip
+        raw_resyncs++;
+        return -1;
+    }
+    uint16_t take = n < cap ? n : cap;
+    wiz_recv_data(0, buf, take);
+    if (n > take) wiz_recv_ignore(0, (uint16_t)(n - take));
+    setSn_CR(0, Sn_CR_RECV);
+    while (getSn_CR(0)) tight_loop_contents();
+    return take;
+}
+
+static void eth_start(const uint8_t mac[6]) {
     spi_init(spi0, 25 * 1000 * 1000);
     gpio_set_function(PIN_W_MISO, GPIO_FUNC_SPI);
     gpio_set_function(PIN_W_SCK, GPIO_FUNC_SPI);
@@ -211,19 +275,38 @@ static void w5500_start(const uint8_t mac[6]) {
     gpio_set_dir(PIN_W_RST, GPIO_OUT);
     sleep_ms(2);
     gpio_put(PIN_W_RST, 1);
-    sleep_ms(50);
+    sleep_ms(100);   // ready after reset: W6100 60.3 ms max (datasheet 8.4.1), W5500 1 ms
     reg_wizchip_cs_cbfunc(w_cs_sel, w_cs_desel);
+#if _WIZCHIP_ == W6100
+    reg_wizchip_spi_cbfunc(w_rb, w_wb, w_rbuf, w_wbuf);   // its ioLibrary takes all four at once
+#else
     reg_wizchip_spi_cbfunc(w_rb, w_wb);
     reg_wizchip_spiburst_cbfunc(w_rbuf, w_wbuf);
+#endif
     // all 16 KB of receive buffer to socket 0; it never transmits
     uint8_t tx[8] = {2, 0, 0, 0, 0, 0, 0, 0}, rx[8] = {16, 0, 0, 0, 0, 0, 0, 0};
-    w5500_ok = wizchip_init(tx, rx) == 0 && getVERSIONR() == 0x04;
-    if (!w5500_ok) return;
+#if _WIZCHIP_ == W6100
+    eth_ok = getCIDR() == 0x6100 && wizchip_init(tx, rx) == 0;
+#else
+    eth_ok = wizchip_init(tx, rx) == 0 && getVERSIONR() == 0x04;
+#endif
+    if (!eth_ok) return;
     wiz_NetInfo ni;
-    memset(&ni, 0, sizeof ni);   // IP, mask, gateway 0.0.0.0: it answers nothing
+    memset(&ni, 0, sizeof ni);   // IPv4 (and IPv6) addresses all zero: it answers nothing
     memcpy(ni.mac, mac, 6);
     ni.dhcp = NETINFO_STATIC;
+#if _WIZCHIP_ == W6100
+    setNETLCKR(0x3A);            // unlock the network registers (datasheet 6.1.1)
     wizchip_setnetinfo(&ni);
+    setNETLCKR(0xC5);            // and lock them again
+    // belt and braces: no ping replies, TCP resets or unreachables, and none of
+    // its automatic ICMPv6 (echo, MLD, RA, NA, NS)
+    setNET4MR(NETxMR_UNRB | NETxMR_RSTB | NETxMR_PB);
+    setNET6MR(NETxMR_UNRB | NETxMR_RSTB | NETxMR_PB);
+    setICMP6BLKR(ICMP6BLKR_PING6 | ICMP6BLKR_MLD | ICMP6BLKR_RA | ICMP6BLKR_NA | ICMP6BLKR_NS);
+#else
+    wizchip_setnetinfo(&ni);
+#endif
     raw_open();
 }
 
@@ -282,9 +365,12 @@ static void console_line(char *l) {
         printf("dump %s%s\n", dump ? "on" : "off",
                dump ? ": every frame as hex (text2pcap file.txt out.pcap); dump again to stop" : "");
     } else if (!strcmp(l, "status")) {
-        uint8_t phy = w5500_ok ? getPHYCFGR() : 0;
-        printf("ipfind1 %s  W5500 %s  link %s%s\n", FW_VERSION, w5500_ok ? "ok" : "NOT ANSWERING",
-               phy & PHYCFGR_LNK_ON ? "up" : "down", phy & PHYCFGR_LNK_ON ? (phy & PHYCFGR_SPD_100 ? " 100M" : " 10M") : "");
+        bool up, fast;
+        eth_phy(&up, &fast);
+        printf("ipfind1 %s  %s %s  link %s\n", FW_VERSION, CHIP_NAME, eth_ok ? "ok" : "NOT ANSWERING",
+               up ? (fast ? "up 100M" : "up 10M") : "down");
+        printf("MACRAW length %s header (%s), resyncs %lu\n", hdr_self ? "includes" : "excludes",
+               hdr_measured ? "measured" : "assumed", (unsigned long)raw_resyncs);
         printf("VSYS %.2f V, USB %s, CHG_STAT %.2f V (pull-up) %.2f V (pull-down)\n",
                (double)(adc_volts(ADC_VSYS) * 3.0f), gpio_get(PIN_VBUS) ? "yes" : "no", (double)chg_up,
                (double)chg_dn);
@@ -356,8 +442,8 @@ int main(void) {
     gpio_init_mask(outs | (1u << PIN_CAP) | (1u << PIN_NEXT) | (1u << PIN_VBUS));
     gpio_set_dir_out_masked(outs);
     gpio_put(PIN_BL, 1);
-    gpio_disable_pulls(PIN_CAP);   // R9 / R10 pull them up
-    gpio_disable_pulls(PIN_NEXT);
+    gpio_pull_up(PIN_CAP);   // R9 / R10 pull them up; these too, for a bare module with no board
+    gpio_pull_up(PIN_NEXT);
     gpio_disable_pulls(PIN_VBUS);
     adc_init();
     adc_gpio_init(PIN_CHG);
@@ -365,7 +451,7 @@ int main(void) {
 
     pico_unique_board_id_t id;
     pico_get_unique_board_id(&id);
-    uint8_t mac[6] = {0x02};   // locally administered; it never sends, but the W5500 wants one
+    uint8_t mac[6] = {0x02};   // locally administered; it never sends, but the chip wants one
     memcpy(mac + 1, id.id + PICO_UNIQUE_BOARD_ID_SIZE_BYTES - 5, 5);
 
     for (int i = 0; i < LCD_CHARS; i++) lcd.shown[i] = -1;
@@ -373,7 +459,7 @@ int main(void) {
     lcd_begin(LCD_INIT_STEPS, 50000);   // > 40 ms after power-up
     memset(text, ' ', sizeof text);
     watchdog_enable(3000, true);
-    w5500_start(mac);
+    eth_start(mac);
     clear_capture();
 
     static uint8_t frame[1536];
@@ -387,11 +473,10 @@ int main(void) {
         console_poll();
 
         // frames: up to 8 per pass, so the buttons and display keep up with a busy link
-        for (int k = 0; w5500_ok && k < 8 && getSn_RX_RSR(0) > 0; k++) {
-            uint8_t addr[4];
-            uint16_t port;
-            int32_t n = recvfrom(0, frame, sizeof frame, addr, &port);
-            if (n <= 0) {   // an oversize frame closes the socket (SOCKFATAL_PACKLEN)
+        for (int k = 0; eth_ok && k < 8; k++) {
+            int32_t n = raw_recv(frame, sizeof frame);
+            if (n == 0) break;
+            if (n < 0) {   // lost step with the chip: start the socket afresh
                 raw_open();
                 break;
             }
@@ -399,17 +484,17 @@ int main(void) {
             if (dump) dump_frame(frame, (size_t)n);
             led_until = now + 30;
         }
-        if (w5500_ok && getSn_SR(0) != SOCK_MACRAW) raw_open();
+        if (eth_ok && getSn_SR(0) != SOCK_MACRAW) raw_open();
         gpio_put(PIN_LED, (int32_t)(led_until - now) > 0);
 
         if (now - t_link >= 100) {
             t_link = now;
-            uint8_t phy = w5500_ok ? getPHYCFGR() : 0;
-            bool up = phy & PHYCFGR_LNK_ON;
+            bool up, fast;
+            eth_phy(&up, &fast);
             if (up && !link && t_down && now - t_down >= 1000) clear_capture();   // re-plugged
             if (!up && link) t_down = now;
             link = up;
-            link_100 = phy & PHYCFGR_SPD_100;
+            link_100 = fast;
         }
         if (now - t_power >= 500) {
             t_power = now;

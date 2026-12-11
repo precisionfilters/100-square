@@ -1,9 +1,10 @@
 """IPFIND1: Chassis IP Finder. A handheld, battery-powered tool that listens on
-a chassis' Ethernet port (W5500 in MACRAW mode) and shows the IP it finds on a
+a chassis' Ethernet port (W6100 in MACRAW mode) and shows the IP it finds on a
 20x4 display. On the series outline but outside its usual rules (no 12 V
 tabs, no RS485): see DESIGN.md.
 
-  - U1 W5500-EVB-Pico2 along the top edge, RJ45 standing 5 mm past the right
+  - U1 W6100-EVB-Pico2 (gpib1's W5500-EVB-Pico2 footprint: same outline and
+    pinout) along the top edge, RJ45 standing 5 mm past the right
     edge, USB-C at x 19.5 (charging and USB serial)
   - DS1 NHD-0420H1Z-FSW-GBW-33V3 20x4 (3.3 V) on two 1x8 sockets and two M2
     standoffs, in the middle; 4-bit write-only, GP7 RS, GP6 E, GP5-2 DB4-7
@@ -87,7 +88,7 @@ ROW_U1, ROW_U2 = 66.04, 62.23    # under the LCD glass (8.5 mm up): flat parts o
 QX = 94.996
 
 PARTS = [
-    ("U1", MODULE, "W5500-EVB-Pico2", (MOD_X, MOD_Y), 90, pico),
+    ("U1", MODULE, "W6100-EVB-Pico2", (MOD_X, MOD_Y), 90, pico),
     ("DS1", LCD, "NHD-0420H1Z-FSW-GBW-33V3", (LCD_X, LCD_Y), 0, ds1),
     ("BT1", HOLDER, "18650 protected", (BT_X, BT_Y), 180, {"1": "BATT+", "2": "GND"}),
     # power: reverse-cell FET and charger (SMD, over the holder), diode into VSYS, switch
@@ -136,6 +137,11 @@ for g, k in PICO_GP.items():
     assert abs(pcbnew.ToMM(pad.GetPosition().x) - (MOD_X + 2.54 * (k - 1))) < 0.01, g
     assert abs(pcbnew.ToMM(pad.GetPosition().y) - MOD_Y) < 0.01, g
 # and the cell's + must be the left contact after the flip
+# The module footprint is gpib1's and labels itself W5500-EVB-Pico2 on the silk
+_lbl = [t for t in fps["U1"].GraphicalItems()
+        if isinstance(t, pcbnew.PCB_TEXT) and t.GetText() == "W5500-EVB-Pico2"]
+assert len(_lbl) == 1, len(_lbl)
+_lbl[0].SetText("W6100-EVB-Pico2")
 _bp = {p.GetNumber(): pcbnew.ToMM(p.GetPosition().x) for p in fps["BT1"].Pads() if p.GetNumber()}
 assert _bp["1"] < _bp["2"], _bp
 print("BT1 holes", [(round(pcbnew.ToMM(p.GetPosition().x), 2), round(pcbnew.ToMM(p.GetPosition().y), 2))
